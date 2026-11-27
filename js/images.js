@@ -46,7 +46,11 @@ export function wishImage(path, className = 'wish-img') {
   const img = document.createElement('img');
   img.className = className;
   img.alt = '';
-  img.loading = 'lazy';
-  imageUrl(path).then((url) => { img.src = url; }).catch(() => img.remove());
+  const cached = urlCache.get(path);
+  if (cached && cached.expires > Date.now()) {
+    img.src = cached.url;
+  } else {
+    imageUrl(path).then((url) => { img.src = url; }).catch(() => img.remove());
+  }
   return img;
 }

@@ -16,7 +16,8 @@ export function renderList(ownerId) {
     listHeader(owner, 'wishes'),
     h('p', { class: 'secret-note' }, icon('lock'),
       `${owner.display_name} sieht nicht, was hier besorgt wird, und auch nicht den Chat.`),
-    open.length ? h('p', { class: 'muted' }, `${taken} von ${open.length} Wünschen sind schon vergeben.`) : null,
+    open.length ? h('p', { class: 'muted' },
+      `${taken} von ${open.length} ${open.length === 1 ? 'Wunsch' : 'Wünschen'} schon vergeben.`) : null,
     deletedMine.length ? h('ul', { class: 'cards' }, deletedMine.map((w) => deletedCard(w, owner))) : null,
     open.length
       ? h('ul', { class: 'cards' }, open.map(giverWishCard))

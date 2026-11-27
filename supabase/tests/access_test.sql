@@ -107,6 +107,10 @@ begin
   total := total + 1; if n <> 2 then fails := fails + 1; report := report || ' | Dora sees people outside her circle'; end if;
   select count(*) into n from public.wishes where owner_id in (pA, pB);
   total := total + 1; if n <> 0 then fails := fails + 1; report := report || ' | Dora sees wishes outside her circle'; end if;
+  select count(*) into n from public.circles;
+  total := total + 1; if n <> 1 then fails := fails + 1; report := report || ' | Dora sees wrong circles'; end if;
+  select count(*) into n from public.circle_members;
+  total := total + 1; if n <> 2 then fails := fails + 1; report := report || ' | Dora sees wrong circle members'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', uX, 'role', 'authenticated')::text, true);
   select (select count(*) from public.persons) + (select count(*) from public.wishes)
        + (select count(*) from public.reservations) + (select count(*) from public.messages) into n;

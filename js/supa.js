@@ -5,7 +5,7 @@ const { createClient } = await import(SUPABASE_JS);
 
 // `?as=name` keeps a separate sign-in per name on one device (e.g. a parent managing a child's list).
 const profile = new URLSearchParams(location.search).get('as');
-const suffix = profile ? `-${profile.replace(/[^a-z0-9]/gi, '').slice(0, 20)}` : '';
+export const suffix = profile ? `-${profile.replace(/[^a-z0-9]/gi, '').slice(0, 20)}` : '';
 const CODE_KEY = `wunschliste-code${suffix}`;
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {

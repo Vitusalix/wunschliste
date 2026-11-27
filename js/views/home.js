@@ -59,7 +59,7 @@ function greeting() {
   const now = new Date();
   const christmas = new Date(now.getFullYear(), 11, 24);
   const days = Math.ceil((christmas - now) / 86400000);
-  if (now.getMonth() === 11 && days > 1) return `Noch ${days} Tage bis Heiligabend`;
+  if (days > 1 && days <= 40) return `Noch ${days} Tage bis Heiligabend`;
   if (now.getMonth() === 11 && days === 1) return 'Morgen ist Heiligabend';
   if (now.getMonth() === 11 && days === 0) return 'Frohe Weihnachten!';
   return 'Schön, dass du da bist';

@@ -1,5 +1,5 @@
 // App state: everything this person may see, kept fresh via Supabase Realtime.
-import { sb } from './supa.js';
+import { sb, suffix } from './supa.js';
 
 export const state = {
   me: null,
@@ -68,6 +68,9 @@ export function startRealtime() {
     if (!document.hidden) scheduleReload();
   });
   addEventListener('online', scheduleReload);
+  // Rows that become invisible to someone (e.g. their own wish marked as gifted) send them no live event,
+  // so refresh once a minute while the app is open.
+  setInterval(() => { if (!document.hidden) scheduleReload(); }, 60000);
 }
 
 // ---------- selectors ----------
@@ -102,7 +105,7 @@ export function messagesOf(listOwnerId) {
   return state.messages.filter((m) => m.list_owner_id === listOwnerId);
 }
 
-const SEEN_KEY = 'wunschliste-seen';
+const SEEN_KEY = `wunschliste-seen${suffix}`;
 function seenMap() {
   try { return JSON.parse(localStorage.getItem(SEEN_KEY)) || {}; } catch { return {}; }
 }

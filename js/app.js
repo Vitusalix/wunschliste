@@ -17,6 +17,7 @@ function route() {
   const hash = location.hash.replace(/^#\/?/, '');
   const parts = hash.split('/').filter(Boolean);
   if (parts[0] === 'me') return { key: 'me' };
+  if (parts[0] === 'p' && parts[1] === state.me?.id) return { key: 'me' };
   if (parts[0] === 'p' && parts[1]) return { key: parts[2] === 'chat' ? `chat:${parts[1]}` : `list:${parts[1]}` };
   if (parts[0] === 'admin') return { key: 'admin' };
   if (parts[0] === 'hilfe') return { key: 'help' };
@@ -85,15 +86,23 @@ async function start() {
     if (data.session && await enter()) return;
     const setup = location.hash === '#setup';
     root.replaceChildren(renderGate(async () => {
-      if (!(await enter())) toast('Anmeldung fehlgeschlagen. Bitte nochmal versuchen.', 'error');
+      try {
+        if (!(await enter())) toast('Anmeldung fehlgeschlagen. Bitte nochmal versuchen.', 'error');
+      } catch (error) {
+        showError(error);
+      }
     }, { setup }));
   } catch (error) {
-    console.error(error);
-    root.replaceChildren(h('div', { class: 'page gate' },
-      h('h1', null, 'Hoppla'),
-      h('p', null, friendlyError(error)),
-      h('button', { class: 'btn primary', type: 'button', onClick: () => location.reload() }, 'Neu laden')));
+    showError(error);
   }
+}
+
+function showError(error) {
+  console.error(error);
+  root.replaceChildren(h('div', { class: 'page gate' },
+    h('h1', null, 'Hoppla'),
+    h('p', null, friendlyError(error)),
+    h('button', { class: 'btn primary', type: 'button', onClick: () => location.reload() }, 'Neu laden')));
 }
 
 start();

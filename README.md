@@ -22,7 +22,7 @@ No personal data lives in this repository. Names, wishes and messages are stored
 |---|---|
 | `index.html`, `css/`, `js/` | the app (`js/views/*` one file per screen) |
 | `supabase/migrations/` | schema, access rules, functions, realtime/storage, ping |
-| `supabase/tests/access_test.sql` | 29 access checks, run as one statement; ends with `RESULT x/y passed` and rolls back |
+| `supabase/tests/access_test.sql` | 31 access checks, run as one statement; ends with `RESULT x/y passed` and rolls back |
 | `.github/workflows/keep-alive.yml` | pings the free project every 3 days so it does not pause |
 
 ## Develop
