@@ -4,7 +4,8 @@ import { sb, loadMe, claimCode, extractCode } from './supa.js';
 import { state, onChange, loadAll, startRealtime } from './store.js';
 import { renderGate, renderClaiming } from './views/gate.js';
 import { renderHome } from './views/home.js';
-import { renderMyList } from './views/mylist.js';
+import { renderMyList, openWishForm } from './views/mylist.js';
+import { findUrl } from './preview.js';
 import { renderList } from './views/list.js';
 import { mountChat } from './views/chat.js';
 import { renderAdmin } from './views/admin.js';
@@ -66,12 +67,34 @@ async function enter() {
   addEventListener('hashchange', () => render(true));
   await loadAll();
   startRealtime();
+  if (pendingShare) {
+    history.replaceState(null, '', `${location.pathname}${location.search}#/me`);
+  }
   render(true);
+  if (pendingShare) {
+    openWishForm(null, pendingShare);
+    pendingShare = null;
+  }
   return true;
+}
+
+// Android "Teilen -> Wunschliste" opens ./?share_url=…&share_text=…&share_title=… (see manifest share_target).
+let pendingShare = null;
+function takeShare() {
+  const params = new URLSearchParams(location.search);
+  const sharedTitle = params.get('share_title') || '';
+  const text = [params.get('share_url'), params.get('share_text'), sharedTitle].filter(Boolean).join(' ');
+  if (!text) return;
+  for (const key of ['share_url', 'share_text', 'share_title']) params.delete(key);
+  const query = params.toString();
+  history.replaceState(null, '', `${location.pathname}${query ? `?${query}` : ''}${location.hash || '#/'}`);
+  const url = findUrl(text);
+  pendingShare = url ? { url, title: '' } : { title: text.trim().slice(0, 120) };
 }
 
 async function start() {
   try {
+    takeShare();
     const hash = location.hash;
     if (/[#&]k=/.test(hash)) {
       root.replaceChildren(renderClaiming());

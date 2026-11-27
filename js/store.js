@@ -128,6 +128,13 @@ async function act(promise) {
 
 export const actions = {
   addWish: (fields) => act(sb.from('wishes').insert({ ...fields, owner_id: state.me.id })),
+  addWishes: async (rows) => {
+    const created = must(await sb.from('wishes')
+      .insert(rows.map((row) => ({ ...row, owner_id: state.me.id })))
+      .select('id, title, url, price'));
+    await loadAll();
+    return created;
+  },
   updateWish: (id, fields) => act(sb.from('wishes').update(fields).eq('id', id)),
   deleteWish: (id) => act(sb.rpc('delete_wish', { wish: id })),
   reserve: (wishId) => act(sb.from('reservations').insert({ wish_id: wishId, reserved_by: state.me.id })),

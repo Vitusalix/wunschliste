@@ -1,7 +1,8 @@
 // Someone else's list: reserve wishes, see who gets what. The owner never receives any of this.
 import { h, icon, busy, toast, confirmSheet, safeUrl, hostOf, avatar } from '../ui.js';
 import { state, person, nameOf, reservationOf, unreadCount, actions } from '../store.js';
-import { wishImage } from '../images.js';
+import { wishCover } from '../images.js';
+import { openGallery } from '../gallery.js';
 
 export function renderList(ownerId) {
   const owner = person(ownerId);
@@ -43,7 +44,7 @@ export function listHeader(owner, active) {
 function wishInfo(wish) {
   const url = safeUrl(wish.url);
   return [
-    wish.image_path ? wishImage(wish.image_path) : null,
+    wishCover(wish, openGallery),
     h('div', { class: 'wish-title' }, wish.favorite ? h('span', { class: 'fav', title: 'Herzenswunsch' }, '★') : null,
       wish.title),
     wish.price ? h('div', { class: 'wish-price' }, `ca. ${wish.price}`) : null,
