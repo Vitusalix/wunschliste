@@ -1,0 +1,121 @@
+// Someone else's list: reserve wishes, see who gets what. The owner never receives any of this.
+import { h, icon, busy, toast, confirmSheet, safeUrl, hostOf, avatar } from '../ui.js';
+import { state, person, nameOf, reservationOf, unreadCount, actions } from '../store.js';
+import { wishImage } from '../images.js';
+
+export function renderList(ownerId) {
+  const owner = person(ownerId);
+  if (!owner) return notFound();
+  const all = state.wishes.filter((w) => w.owner_id === ownerId);
+  const open = all.filter((w) => !w.deleted_at && !w.gifted_at);
+  const deletedMine = all.filter((w) => w.deleted_at && !w.gifted_at && reservationOf(w.id)?.reserved_by === state.me.id);
+  const gifted = all.filter((w) => w.gifted_at);
+  const taken = open.filter((w) => reservationOf(w.id)).length;
+
+  return h('div', { class: 'page' },
+    listHeader(owner, 'wishes'),
+    h('p', { class: 'secret-note' }, icon('lock'),
+      `${owner.display_name} sieht nicht, was hier besorgt wird, und auch nicht den Chat.`),
+    open.length ? h('p', { class: 'muted' }, `${taken} von ${open.length} Wünschen sind schon vergeben.`) : null,
+    deletedMine.length ? h('ul', { class: 'cards' }, deletedMine.map((w) => deletedCard(w, owner))) : null,
+    open.length
+      ? h('ul', { class: 'cards' }, open.map(giverWishCard))
+      : h('div', { class: 'empty' },
+        h('p', { class: 'empty-title' }, `${owner.display_name} hat noch keine Wünsche eingetragen.`),
+        h('p', null, 'Ihr könnt im Chat schon mal Ideen sammeln.')),
+    gifted.length ? h('details', { class: 'gifted' },
+      h('summary', null, `Schon verschenkt (${gifted.length})`),
+      h('ul', { class: 'cards' }, gifted.map(giftedCard))) : null);
+}
+
+export function listHeader(owner, active) {
+  const unread = unreadCount(owner.id);
+  return h('header', { class: 'page-head' },
+    h('a', { class: 'back', href: '#/' }, icon('back'), 'Übersicht'),
+    h('div', { class: 'title-row' }, avatar(owner.display_name, 'big'), h('h1', null, owner.display_name)),
+    h('nav', { class: 'tabs', 'aria-label': 'Ansicht' },
+      h('a', { class: `tab ${active === 'wishes' ? 'active' : ''}`, href: `#/p/${owner.id}` }, icon('gift'), 'Wünsche'),
+      h('a', { class: `tab ${active === 'chat' ? 'active' : ''}`, href: `#/p/${owner.id}/chat` }, icon('chat'), 'Chat',
+        unread ? h('span', { class: 'badge' }, String(unread)) : null)));
+}
+
+function wishInfo(wish) {
+  const url = safeUrl(wish.url);
+  return [
+    wish.image_path ? wishImage(wish.image_path) : null,
+    h('div', { class: 'wish-title' }, wish.favorite ? h('span', { class: 'fav', title: 'Herzenswunsch' }, '★') : null,
+      wish.title),
+    wish.price ? h('div', { class: 'wish-price' }, `ca. ${wish.price}`) : null,
+    wish.note ? h('p', { class: 'wish-note' }, wish.note) : null,
+    url ? h('a', { class: 'btn ghost small', href: url, target: '_blank', rel: 'noopener noreferrer' },
+      icon('link'), hostOf(url)) : null,
+  ];
+}
+
+function giverWishCard(wish) {
+  const res = reservationOf(wish.id);
+  const mine = res?.reserved_by === state.me.id;
+  let status;
+  if (!res) {
+    const btn = h('button', { class: 'btn primary', type: 'button' }, icon('gift'), 'Ich besorge das');
+    btn.addEventListener('click', () => busy(btn, async () => {
+      await actions.reserve(wish.id);
+      toast('Eingetragen. Die anderen sehen jetzt, dass du das besorgst.');
+    }));
+    status = h('div', { class: 'status free' }, h('span', { class: 'pill free' }, 'noch frei'), btn);
+  } else if (mine) {
+    const release = h('button', { class: 'btn ghost small', type: 'button' }, 'Doch nicht');
+    release.addEventListener('click', () => busy(release, async () => {
+      await actions.release(res.id);
+      toast('Wieder freigegeben');
+    }));
+    const done = h('button', { class: 'btn ghost small', type: 'button' }, icon('check'), 'Ist verschenkt');
+    done.addEventListener('click', async () => {
+      const ok = await confirmSheet('Schon übergeben?',
+        'Erst antippen, wenn das Geschenk übergeben ist. Dann verschwindet der Wunsch von der Liste.',
+        'Ja, ist verschenkt');
+      if (ok) busy(done, () => actions.setGifted(wish.id, true));
+    });
+    status = h('div', { class: 'status mine' }, h('span', { class: 'pill mine' }, icon('gift'), 'Du besorgst das'),
+      h('div', { class: 'row' }, release, done));
+  } else {
+    status = h('div', { class: 'status taken' }, h('span', { class: 'pill taken' }, icon('check'),
+      `${nameOf(res.reserved_by)} besorgt das`));
+  }
+  return h('li', { class: `card wish ${res ? (mine ? 'is-mine' : 'is-taken') : ''}` },
+    h('div', { class: 'wish-body' }, wishInfo(wish), status));
+}
+
+function deletedCard(wish, owner) {
+  const res = reservationOf(wish.id);
+  const release = h('button', { class: 'btn ghost small', type: 'button' }, 'Freigeben');
+  release.addEventListener('click', () => busy(release, () => actions.release(res.id)));
+  const done = h('button', { class: 'btn ghost small', type: 'button' }, icon('check'), 'Habe ich trotzdem');
+  done.addEventListener('click', () => busy(done, () => actions.setGifted(wish.id, true)));
+  return h('li', { class: 'card wish warn' },
+    h('div', { class: 'wish-body' },
+      h('p', { class: 'warn-text' }, `${owner.display_name} hat diesen Wunsch gelöscht, du hattest ihn reserviert.`),
+      wishInfo(wish),
+      h('div', { class: 'row' }, release, done)));
+}
+
+function giftedCard(wish) {
+  const res = reservationOf(wish.id);
+  const mine = res?.reserved_by === state.me.id;
+  let undo = null;
+  if (mine) {
+    undo = h('button', { class: 'btn ghost small', type: 'button' }, 'Rückgängig');
+    undo.addEventListener('click', () => busy(undo, () => actions.setGifted(wish.id, false)));
+  }
+  return h('li', { class: 'card wish gifted-card' },
+    h('div', { class: 'wish-body' },
+      h('div', { class: 'wish-title' }, wish.title),
+      h('div', { class: 'muted' }, res ? `verschenkt von ${nameOf(res.reserved_by)}` : 'verschenkt'),
+      undo));
+}
+
+export function notFound() {
+  return h('div', { class: 'page' },
+    h('header', { class: 'page-head' }, h('a', { class: 'back', href: '#/' }, icon('back'), 'Übersicht')),
+    h('div', { class: 'empty' }, h('p', { class: 'empty-title' }, 'Diese Liste gibt es hier nicht.')));
+}

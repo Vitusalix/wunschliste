@@ -1,0 +1,99 @@
+// Start-up and hash router.
+import { h, toast, friendlyError, avatar } from './ui.js';
+import { sb, loadMe, claimCode, extractCode } from './supa.js';
+import { state, onChange, loadAll, startRealtime } from './store.js';
+import { renderGate, renderClaiming } from './views/gate.js';
+import { renderHome } from './views/home.js';
+import { renderMyList } from './views/mylist.js';
+import { renderList } from './views/list.js';
+import { mountChat } from './views/chat.js';
+import { renderAdmin } from './views/admin.js';
+import { renderHelp } from './views/help.js';
+
+const root = document.getElementById('app');
+let current = { key: null, update: null };
+
+function route() {
+  const hash = location.hash.replace(/^#\/?/, '');
+  const parts = hash.split('/').filter(Boolean);
+  if (parts[0] === 'me') return { key: 'me' };
+  if (parts[0] === 'p' && parts[1]) return { key: parts[2] === 'chat' ? `chat:${parts[1]}` : `list:${parts[1]}` };
+  if (parts[0] === 'admin') return { key: 'admin' };
+  if (parts[0] === 'hilfe') return { key: 'help' };
+  return { key: 'home' };
+}
+
+function topBar() {
+  return h('div', { class: 'topbar' },
+    h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand-star' }, '★'), 'Wunschliste'),
+    h('nav', { class: 'top-actions' },
+      state.me.is_admin ? h('a', { class: 'btn ghost small', href: '#/admin' }, 'Verwaltung') : null,
+      h('a', { class: 'btn ghost small icon-only', href: '#/hilfe', 'aria-label': 'Hilfe' }, '?'),
+      avatar(state.me.display_name, 'small')));
+}
+
+function render(force = false) {
+  if (!state.me) return;
+  const { key } = route();
+  if (!state.loaded) {
+    root.replaceChildren(topBar(), h('div', { class: 'page' }, h('p', { class: 'muted' }, 'Lädt …')));
+    return;
+  }
+  // Chat keeps its composer; only its message list is refreshed.
+  if (!force && key === current.key && current.update) {
+    current.update();
+    return;
+  }
+  let view;
+  let update = null;
+  if (key === 'me') view = renderMyList();
+  else if (key.startsWith('list:')) view = renderList(key.slice(5));
+  else if (key.startsWith('chat:')) ({ node: view, update } = mountChat(key.slice(5)));
+  else if (key === 'admin') view = renderAdmin(() => render(true));
+  else if (key === 'help') view = renderHelp();
+  else view = renderHome();
+  if (key !== current.key) scrollTo(0, 0);
+  current = { key, update };
+  root.replaceChildren(topBar(), h('main', null, view));
+}
+
+async function enter() {
+  state.me = await loadMe();
+  if (!state.me) return false;
+  root.replaceChildren(h('div', { class: 'page' }, h('p', { class: 'muted' }, 'Lädt …')));
+  onChange(() => render());
+  addEventListener('hashchange', () => render(true));
+  await loadAll();
+  startRealtime();
+  render(true);
+  return true;
+}
+
+async function start() {
+  try {
+    const hash = location.hash;
+    if (/[#&]k=/.test(hash)) {
+      root.replaceChildren(renderClaiming());
+      try {
+        await claimCode(extractCode(hash));
+      } catch (error) {
+        toast(friendlyError(error), 'error');
+      }
+      history.replaceState(null, '', `${location.pathname}${location.search}#/`);
+    }
+    const { data } = await sb.auth.getSession();
+    if (data.session && await enter()) return;
+    const setup = location.hash === '#setup';
+    root.replaceChildren(renderGate(async () => {
+      if (!(await enter())) toast('Anmeldung fehlgeschlagen. Bitte nochmal versuchen.', 'error');
+    }, { setup }));
+  } catch (error) {
+    console.error(error);
+    root.replaceChildren(h('div', { class: 'page gate' },
+      h('h1', null, 'Hoppla'),
+      h('p', null, friendlyError(error)),
+      h('button', { class: 'btn primary', type: 'button', onClick: () => location.reload() }, 'Neu laden')));
+  }
+}
+
+start();

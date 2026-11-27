@@ -1,6 +1,39 @@
 # Wunschliste
 
-Small family wishlist web app: everyone has their own list, others reserve wishes and chat about gifts,
-and the person being gifted never sees reservations or chat on their own list.
+Small family wishlist web app (German UI). Everyone has their own list; the others reserve wishes
+("Ich besorge das") and chat per list, e.g. to buy something together. The person being gifted never
+receives reservations or chat messages of their own list. This is enforced by the database
+(row level security), not only hidden in the UI.
 
-Static site (GitHub Pages) + Supabase (Postgres, row level security, realtime). No personal data in this repo.
+No personal data lives in this repository. Names, wishes and messages are stored in Supabase (EU, Frankfurt).
+
+## How it works
+
+- **Static site** (plain HTML/CSS/ES modules, no build step), hosted on GitHub Pages.
+- **Supabase**: Postgres + row level security, Realtime (`postgres_changes`, checked against RLS per subscriber),
+  Storage for optional wish pictures (private bucket, signed URLs).
+- **Sign-in without accounts**: every device signs in as an anonymous Supabase user. A personal invite link
+  (`…/#k=XXXX-XXXX-XXXX`) maps that device to a person via `claim_invite()`. Codes are stored only as SHA-256
+  hashes. A new link for a person revokes the old one and signs out the devices that used it.
+- **Circles**: people only see lists of people they share a circle with (e.g. "Familie", later "Freunde").
+- **Admin**: the first person (`#setup`, works only while the database is empty) becomes admin and invites others.
+
+| Path | Purpose |
+|---|---|
+| `index.html`, `css/`, `js/` | the app (`js/views/*` one file per screen) |
+| `supabase/migrations/` | schema, access rules, functions, realtime/storage, ping |
+| `supabase/tests/access_test.sql` | 29 access checks, run as one statement; ends with `RESULT x/y passed` and rolls back |
+| `.github/workflows/keep-alive.yml` | pings the free project every 3 days so it does not pause |
+
+## Develop
+
+```
+python -m http.server 8765 --directory .
+```
+
+Open `http://localhost:8765/`. Append `?as=name` to keep a separate sign-in per name in one browser
+(handy for testing several people, or a parent managing a child's list).
+
+Supabase linter warnings "security definer function executable by authenticated" are intentional:
+every public function checks the caller itself (`private.me()`, `private.require_admin()`).
+The `invites` table has RLS without policies on purpose (no direct access).

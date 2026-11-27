@@ -1,0 +1,37 @@
+// Help: how it works, how to put it on the home screen, own code for other devices.
+import { h, icon, toast } from '../ui.js';
+import { savedCode, formatCode, inviteLink } from '../supa.js';
+
+export function renderHelp() {
+  const code = savedCode();
+  return h('div', { class: 'page' },
+    h('header', { class: 'page-head' },
+      h('a', { class: 'back', href: '#/' }, icon('back'), 'Übersicht'),
+      h('h1', null, 'So funktioniert’s')),
+    h('section', { class: 'card stack' },
+      h('h2', null, 'Das Geheimnis'),
+      h('p', null, 'Du siehst bei allen anderen, was schon besorgt wird, und kannst im Chat mit den anderen '
+        + 'planen. Bei deiner eigenen Liste siehst du davon nichts. Das prüft der Server, nicht nur die App.'),
+      h('p', null, 'Wenn ein Geschenk übergeben ist, tippt die schenkende Person „Ist verschenkt“. '
+        + 'Dann verschwindet der Wunsch von der Liste.')),
+    h('section', { class: 'card stack' },
+      h('h2', null, 'Als App auf den Startbildschirm'),
+      h('p', null, h('strong', null, 'Android (Chrome): '), 'oben rechts ⋮ antippen, dann „Zum Startbildschirm hinzufügen“.'),
+      h('p', null, h('strong', null, 'iPhone (Safari): '), 'unten das Teilen-Symbol antippen, dann „Zum Home-Bildschirm“. '
+        + 'Beim ersten Öffnen vom Home-Bildschirm fragt die App einmal nach deinem Code (steht unten).')),
+    h('section', { class: 'card stack' },
+      h('h2', null, 'Dein persönlicher Code'),
+      code
+        ? [h('code', { class: 'link-box' }, formatCode(code)),
+          h('p', { class: 'muted small' }, 'Damit kannst du dich auf einem weiteren Gerät anmelden. Bitte nicht weitergeben.'),
+          h('button', { class: 'btn ghost', type: 'button', onClick: async () => {
+            try {
+              await navigator.clipboard.writeText(inviteLink(code));
+              toast('Dein Link ist kopiert');
+            } catch {
+              toast('Kopieren ging nicht.', 'error');
+            }
+          } }, 'Meinen Link kopieren')]
+        : h('p', { class: 'muted' }, 'Auf diesem Gerät ist kein Code gespeichert. Für ein neues Gerät hilft '
+          + 'dir die Person, die die Wunschliste verwaltet.')));
+}

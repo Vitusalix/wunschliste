@@ -1,0 +1,136 @@
+// App state: everything this person may see, kept fresh via Supabase Realtime.
+import { sb } from './supa.js';
+
+export const state = {
+  me: null,
+  persons: [],
+  circles: [],
+  members: [],
+  wishes: [],
+  reservations: [],
+  messages: [],
+  loaded: false,
+};
+
+const listeners = new Set();
+export function onChange(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+function emit() {
+  for (const fn of listeners) fn();
+}
+
+function must({ data, error }) {
+  if (error) throw error;
+  return data;
+}
+
+export async function loadAll() {
+  const [persons, circles, members, wishes, reservations, messages] = await Promise.all([
+    sb.from('persons').select('id, display_name, is_admin, created_at').order('created_at'),
+    sb.from('circles').select('id, name, created_at').order('created_at'),
+    sb.from('circle_members').select('circle_id, person_id'),
+    sb.from('wishes').select('*').order('favorite', { ascending: false }).order('created_at'),
+    sb.from('reservations').select('id, wish_id, reserved_by, created_at'),
+    sb.from('messages').select('id, list_owner_id, author_id, body, created_at')
+      .order('created_at', { ascending: false }).limit(1000),
+  ]);
+  state.persons = must(persons);
+  state.circles = must(circles);
+  state.members = must(members);
+  state.wishes = must(wishes);
+  state.reservations = must(reservations);
+  state.messages = must(messages).reverse();
+  const me = state.persons.find((p) => p.id === state.me?.id);
+  if (me) state.me = me;
+  state.loaded = true;
+  emit();
+}
+
+let reloadTimer;
+function scheduleReload() {
+  clearTimeout(reloadTimer);
+  reloadTimer = setTimeout(() => loadAll().catch((e) => console.warn('reload failed', e)), 200);
+}
+
+let channel;
+export function startRealtime() {
+  if (channel) return;
+  channel = sb.channel('wunschliste-live')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'wishes' }, scheduleReload)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'reservations' }, scheduleReload)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, scheduleReload)
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') scheduleReload();
+    });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) scheduleReload();
+  });
+  addEventListener('online', scheduleReload);
+}
+
+// ---------- selectors ----------
+
+export function person(id) {
+  return state.persons.find((p) => p.id === id);
+}
+
+export function nameOf(id) {
+  if (id === state.me?.id) return 'Du';
+  return person(id)?.display_name || 'Jemand';
+}
+
+export function others() {
+  return state.persons.filter((p) => p.id !== state.me?.id);
+}
+
+export function circlesOf(personId) {
+  const ids = state.members.filter((m) => m.person_id === personId).map((m) => m.circle_id);
+  return state.circles.filter((c) => ids.includes(c.id));
+}
+
+export function openWishesOf(personId) {
+  return state.wishes.filter((w) => w.owner_id === personId && !w.deleted_at && !w.gifted_at);
+}
+
+export function reservationOf(wishId) {
+  return state.reservations.find((r) => r.wish_id === wishId);
+}
+
+export function messagesOf(listOwnerId) {
+  return state.messages.filter((m) => m.list_owner_id === listOwnerId);
+}
+
+const SEEN_KEY = 'wunschliste-seen';
+function seenMap() {
+  try { return JSON.parse(localStorage.getItem(SEEN_KEY)) || {}; } catch { return {}; }
+}
+export function markChatSeen(listOwnerId) {
+  const map = seenMap();
+  map[listOwnerId] = new Date().toISOString();
+  localStorage.setItem(SEEN_KEY, JSON.stringify(map));
+}
+export function unreadCount(listOwnerId) {
+  const seen = seenMap()[listOwnerId] || '1970-01-01';
+  return messagesOf(listOwnerId).filter((m) => m.author_id !== state.me?.id && m.created_at > seen).length;
+}
+
+// ---------- actions ----------
+
+async function act(promise) {
+  must(await promise);
+  await loadAll();
+}
+
+export const actions = {
+  addWish: (fields) => act(sb.from('wishes').insert({ ...fields, owner_id: state.me.id })),
+  updateWish: (id, fields) => act(sb.from('wishes').update(fields).eq('id', id)),
+  deleteWish: (id) => act(sb.rpc('delete_wish', { wish: id })),
+  reserve: (wishId) => act(sb.from('reservations').insert({ wish_id: wishId, reserved_by: state.me.id })),
+  release: (reservationId) => act(sb.from('reservations').delete().eq('id', reservationId)),
+  setGifted: (wishId, gifted) => act(sb.rpc('set_gifted', { wish: wishId, gifted })),
+  sendMessage: (listOwnerId, body) => act(sb.from('messages')
+    .insert({ list_owner_id: listOwnerId, author_id: state.me.id, body })),
+  deleteMessage: (id) => act(sb.from('messages').delete().eq('id', id)),
+};

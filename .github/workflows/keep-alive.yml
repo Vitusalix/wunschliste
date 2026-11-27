@@ -1,0 +1,35 @@
+# Keeps the free Supabase project awake (it pauses after 7 days without use)
+# and keeps this scheduled workflow itself alive (GitHub disables it after 60 days without commits).
+name: keep-alive
+
+on:
+  schedule:
+    - cron: "17 6 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase
+        env:
+          SUPABASE_URL: https://vyibbpccpbqkkqhvfcmg.supabase.co
+          SUPABASE_KEY: sb_publishable_Gb-vcV-fqGD4Obc5wxRb-A_sWtyv0Q-
+        run: |
+          curl -fsS -X POST "$SUPABASE_URL/rest/v1/rpc/ping" \
+            -H "apikey: $SUPABASE_KEY" -H "Content-Type: application/json" -d '{}'
+
+      - uses: actions/checkout@v4
+
+      - name: Empty commit if the repo has been quiet for 50 days
+        run: |
+          last=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - last )) -gt 4320000 ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "Keep scheduled workflow alive"
+            git push
+          fi
