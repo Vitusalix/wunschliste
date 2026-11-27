@@ -110,9 +110,9 @@ Deno.serve(async (req) => {
     await Promise.all(subs.filter((s) => PUSH_HOSTS.test(s.endpoint)).map(async (sub) => {
       try {
         const status = await sendPush(sub, payload, keys, SUBJECT, topic);
+        console.log('push status', status, new URL(sub.endpoint).hostname);
         if (status === 404 || status === 410) gone.push(sub.id);
         else if (status >= 200 && status < 300) sent += 1;
-        else console.warn('push rejected', status, new URL(sub.endpoint).hostname);
       } catch (error) {
         console.warn('push failed', String(error));
       }

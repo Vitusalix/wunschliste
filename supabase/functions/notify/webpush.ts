@@ -106,13 +106,14 @@ export async function vapidAuthorization(endpoint: string, keys: VapidKeys, subj
 }
 
 // Sends one notice. Returns the push service status (201 = accepted, 404/410 = subscription is gone).
+// Urgency "high": Android delivers right away even when the phone is idle ("normal" may wait for a while).
 export async function sendPush(sub: Subscription, payload: unknown, keys: VapidKeys, subject: string, topic?: string) {
   const body = await encrypt(te.encode(JSON.stringify(payload)), sub.p256dh, sub.auth);
   const headers: Record<string, string> = {
     'Content-Encoding': 'aes128gcm',
     'Content-Type': 'application/octet-stream',
     TTL: String(24 * 3600),
-    Urgency: 'normal',
+    Urgency: 'high',
     Authorization: await vapidAuthorization(sub.endpoint, keys, subject),
   };
   if (topic) headers.Topic = topic;
