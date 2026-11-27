@@ -8,6 +8,8 @@ import { renderMyList, openWishForm } from './views/mylist.js';
 import { findUrl } from './preview.js';
 import { renderList } from './views/list.js';
 import { mountChat } from './views/chat.js';
+import { renderChats } from './views/chats.js';
+import { startWorker } from './push.js';
 import { renderAdmin } from './views/admin.js';
 import { renderHelp } from './views/help.js';
 
@@ -20,6 +22,7 @@ function route() {
   if (parts[0] === 'me') return { key: 'me' };
   if (parts[0] === 'p' && parts[1] === state.me?.id) return { key: 'me' };
   if (parts[0] === 'p' && parts[1]) return { key: parts[2] === 'chat' ? `chat:${parts[1]}` : `list:${parts[1]}` };
+  if (parts[0] === 'chats') return { key: 'chats' };
   if (parts[0] === 'admin') return { key: 'admin' };
   if (parts[0] === 'hilfe') return { key: 'help' };
   return { key: 'home' };
@@ -51,6 +54,7 @@ function render(force = false) {
   if (key === 'me') view = renderMyList();
   else if (key.startsWith('list:')) view = renderList(key.slice(5));
   else if (key.startsWith('chat:')) ({ node: view, update } = mountChat(key.slice(5)));
+  else if (key === 'chats') view = renderChats();
   else if (key === 'admin') view = renderAdmin(() => render(true));
   else if (key === 'help') view = renderHelp();
   else view = renderHome();
@@ -67,6 +71,8 @@ async function enter() {
   addEventListener('hashchange', () => render(true));
   await loadAll();
   startRealtime();
+  // Tapping a chat notice while the app is open jumps to that chat.
+  startWorker((hash) => { location.hash = hash; });
   if (pendingShare) {
     history.replaceState(null, '', `${location.pathname}${location.search}#/me`);
   }

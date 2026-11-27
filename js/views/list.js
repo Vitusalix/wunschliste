@@ -3,6 +3,7 @@ import { h, icon, busy, toast, confirmSheet, safeUrl, hostOf, avatar } from '../
 import { state, person, nameOf, reservationOf, unreadCount, actions } from '../store.js';
 import { wishCover } from '../images.js';
 import { openGallery } from '../gallery.js';
+import { chatAbout, focusPendingWish } from '../nav.js';
 
 export function renderList(ownerId) {
   const owner = person(ownerId);
@@ -12,6 +13,7 @@ export function renderList(ownerId) {
   const deletedMine = all.filter((w) => w.deleted_at && !w.gifted_at && reservationOf(w.id)?.reserved_by === state.me.id);
   const gifted = all.filter((w) => w.gifted_at);
   const taken = open.filter((w) => reservationOf(w.id)).length;
+  focusPendingWish();
 
   return h('div', { class: 'page' },
     listHeader(owner, 'wishes'),
@@ -84,8 +86,11 @@ function giverWishCard(wish) {
     status = h('div', { class: 'status taken' }, h('span', { class: 'pill taken' }, icon('check'),
       `${nameOf(res.reserved_by)} besorgt das`));
   }
-  return h('li', { class: `card wish ${res ? (mine ? 'is-mine' : 'is-taken') : ''}` },
-    h('div', { class: 'wish-body' }, wishInfo(wish), status));
+  const talk = state.messages.filter((m) => m.wish_id === wish.id).length;
+  const chat = h('button', { class: 'btn ghost small chat-about', type: 'button',
+    onClick: () => chatAbout(wish.owner_id, wish.id) }, icon('chat'), talk ? `Im Chat (${talk})` : 'Im Chat besprechen');
+  return h('li', { class: `card wish ${res ? (mine ? 'is-mine' : 'is-taken') : ''}`, id: `w-${wish.id}` },
+    h('div', { class: 'wish-body' }, wishInfo(wish), status, chat));
 }
 
 function deletedCard(wish, owner) {
@@ -94,7 +99,7 @@ function deletedCard(wish, owner) {
   release.addEventListener('click', () => busy(release, () => actions.release(res.id)));
   const done = h('button', { class: 'btn ghost small', type: 'button' }, icon('check'), 'Habe ich trotzdem');
   done.addEventListener('click', () => busy(done, () => actions.setGifted(wish.id, true)));
-  return h('li', { class: 'card wish warn' },
+  return h('li', { class: 'card wish warn', id: `w-${wish.id}` },
     h('div', { class: 'wish-body' },
       h('p', { class: 'warn-text' }, `${owner.display_name} hat diesen Wunsch gelöscht, du hattest ihn reserviert.`),
       wishInfo(wish),
@@ -109,7 +114,7 @@ function giftedCard(wish) {
     undo = h('button', { class: 'btn ghost small', type: 'button' }, 'Rückgängig');
     undo.addEventListener('click', () => busy(undo, () => actions.setGifted(wish.id, false)));
   }
-  return h('li', { class: 'card wish gifted-card' },
+  return h('li', { class: 'card wish gifted-card', id: `w-${wish.id}` },
     h('div', { class: 'wish-body' },
       h('div', { class: 'wish-title' }, wish.title),
       h('div', { class: 'muted' }, res ? `verschenkt von ${nameOf(res.reserved_by)}` : 'verschenkt'),

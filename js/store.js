@@ -33,7 +33,7 @@ export async function loadAll() {
     sb.from('circle_members').select('circle_id, person_id'),
     sb.from('wishes').select('*').order('favorite', { ascending: false }).order('created_at'),
     sb.from('reservations').select('id, wish_id, reserved_by, created_at'),
-    sb.from('messages').select('id, list_owner_id, author_id, body, created_at')
+    sb.from('messages').select('id, list_owner_id, author_id, body, reply_to, wish_id, created_at')
       .order('created_at', { ascending: false }).limit(1000),
   ]);
   state.persons = must(persons);
@@ -118,6 +118,26 @@ export function unreadCount(listOwnerId) {
   const seen = seenMap()[listOwnerId] || '1970-01-01';
   return messagesOf(listOwnerId).filter((m) => m.author_id !== state.me?.id && m.created_at > seen).length;
 }
+export function totalUnread() {
+  return others().reduce((sum, p) => sum + unreadCount(p.id), 0);
+}
+
+export function messageById(id) {
+  return state.messages.find((m) => m.id === id);
+}
+
+export function wishById(id) {
+  return state.wishes.find((w) => w.id === id);
+}
+
+// One entry per chat I may read, newest activity first.
+export function chatSummaries() {
+  return others().map((p) => {
+    const list = messagesOf(p.id);
+    return { person: p, last: list[list.length - 1] || null, unread: unreadCount(p.id), count: list.length };
+  }).sort((a, b) => (b.last?.created_at || '').localeCompare(a.last?.created_at || '')
+    || a.person.display_name.localeCompare(b.person.display_name, 'de'));
+}
 
 // ---------- actions ----------
 
@@ -140,7 +160,13 @@ export const actions = {
   reserve: (wishId) => act(sb.from('reservations').insert({ wish_id: wishId, reserved_by: state.me.id })),
   release: (reservationId) => act(sb.from('reservations').delete().eq('id', reservationId)),
   setGifted: (wishId, gifted) => act(sb.rpc('set_gifted', { wish: wishId, gifted })),
-  sendMessage: (listOwnerId, body) => act(sb.from('messages')
-    .insert({ list_owner_id: listOwnerId, author_id: state.me.id, body })),
+  // extra: { reply_to, wish_id } (both optional). Resolves with the new message id.
+  sendMessage: async (listOwnerId, body, extra = {}) => {
+    const row = must(await sb.from('messages')
+      .insert({ list_owner_id: listOwnerId, author_id: state.me.id, body, ...extra })
+      .select('id').single());
+    await loadAll();
+    return row.id;
+  },
   deleteMessage: (id) => act(sb.from('messages').delete().eq('id', id)),
 };

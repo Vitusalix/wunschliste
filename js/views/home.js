@@ -1,6 +1,6 @@
 // Overview: my own list on top, then everyone I share a circle with.
 import { h, icon, avatar, plural } from '../ui.js';
-import { state, others, openWishesOf, reservationOf, unreadCount, circlesOf } from '../store.js';
+import { state, others, openWishesOf, reservationOf, unreadCount, circlesOf, totalUnread } from '../store.js';
 
 export function renderHome() {
   const mine = openWishesOf(state.me.id).length;
@@ -27,6 +27,7 @@ export function renderHome() {
         h('span', { class: 'card-title' }, 'Meine Wünsche'),
         h('span', { class: 'muted' }, mine ? plural(mine, 'Wunsch', 'Wünsche') : 'Noch leer, trag etwas ein')),
       h('span', { class: 'chev' }, '›')),
+    chatsCard(),
     groups.map((group) => h('section', { class: 'group' },
       h('h2', null, group.title),
       group.people.length
@@ -34,6 +35,18 @@ export function renderHome() {
         : h('p', { class: 'muted' }, state.me.is_admin
           ? 'Noch niemand da. Lade die anderen unter „Verwaltung“ ein.'
           : 'Hier ist noch niemand.'))));
+}
+
+function chatsCard() {
+  const unread = totalUnread();
+  return h('a', { class: 'card mine-card chats-card', href: '#/chats' },
+    h('span', { class: 'mine-icon' }, icon('chat')),
+    h('span', { class: 'grow' },
+      h('span', { class: 'card-title' }, 'Alle Chats'),
+      h('span', { class: 'muted' }, unread ? plural(unread, 'neue Nachricht', 'neue Nachrichten')
+        : 'Absprachen zu allen Listen, Benachrichtigungen')),
+    unread ? h('span', { class: 'badge' }, icon('chat'), String(unread)) : null,
+    h('span', { class: 'chev' }, '›'));
 }
 
 function personCard(p) {

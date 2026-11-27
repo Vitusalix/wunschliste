@@ -1,0 +1,111 @@
+// Pieces of the chat: message bubble, clickable links, reply quote, wish reference, wish picker.
+import { h, icon, sheet, safeUrl, hostOf, relTime, avatar } from '../ui.js';
+import { state, person, nameOf, reservationOf, messageById, wishById } from '../store.js';
+import { wishImage, pathsOf } from '../images.js';
+import { showWish } from '../nav.js';
+
+const URL_RE = /\bhttps?:\/\/[^\s<>"']+|\bwww\.[a-z0-9-]+\.[^\s<>"']+/gi;
+
+// Text with web links turned into real links. Everything else stays plain text.
+export function linkify(text) {
+  const out = [];
+  let last = 0;
+  for (const match of text.matchAll(URL_RE)) {
+    const raw = match[0].replace(/[),.;:!?»"']+$/, '');
+    const href = safeUrl(/^https?:/i.test(raw) ? raw : `https://${raw}`);
+    if (!href) continue;
+    out.push(text.slice(last, match.index));
+    out.push(h('a', { class: 'chat-link', href, target: '_blank', rel: 'noopener noreferrer' }, shortLink(href)));
+    last = match.index + raw.length;
+  }
+  out.push(text.slice(last));
+  return out;
+}
+
+function shortLink(href) {
+  const url = new URL(href);
+  const rest = decodeURIComponent(url.pathname + url.search).replace(/\/$/, '');
+  const shown = hostOf(href) + rest;
+  return shown.length > 38 ? `${shown.slice(0, 36)}…` : shown;
+}
+
+export function snippet(text, max = 70) {
+  const flat = String(text || '').replace(/\s+/g, ' ').trim();
+  return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
+}
+
+// Status of a wish as the givers see it.
+export function wishStatus(wish) {
+  if (wish.gifted_at) return { text: 'verschenkt', kind: 'taken' };
+  if (wish.deleted_at) return { text: 'gelöscht', kind: 'taken' };
+  const res = reservationOf(wish.id);
+  if (!res) return { text: 'noch frei', kind: 'free' };
+  if (res.reserved_by === state.me.id) return { text: 'du besorgst das', kind: 'mine' };
+  return { text: `${nameOf(res.reserved_by)} besorgt das`, kind: 'taken' };
+}
+
+// Small card for a wish inside a message or above the composer.
+export function wishRef(wish, { link = true } = {}) {
+  const paths = pathsOf(wish);
+  const status = wishStatus(wish);
+  const inner = [
+    paths.length ? wishImage(paths[0], 'wish-ref-img') : h('span', { class: 'wish-ref-icon' }, icon('gift')),
+    h('span', { class: 'wish-ref-text' },
+      h('span', { class: 'wish-ref-title' }, wish.title),
+      h('span', { class: `pill small ${status.kind}` }, status.text)),
+  ];
+  if (!link) return h('span', { class: 'wish-ref' }, inner);
+  return h('button', { class: 'wish-ref', type: 'button', 'aria-label': `Wunsch ansehen: ${wish.title}`,
+    onClick: (event) => {
+      event.stopPropagation();
+      showWish(wish.owner_id, wish.id);
+    } }, inner);
+}
+
+function quote(message) {
+  const original = messageById(message.reply_to);
+  if (!original) return null;
+  return h('button', { class: 'quote', type: 'button', onClick: (event) => {
+    event.stopPropagation();
+    const target = document.getElementById(`m-${original.id}`);
+    if (!target) return;
+    target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    target.classList.add('flash');
+    setTimeout(() => target.classList.remove('flash'), 1600);
+  } },
+  h('span', { class: 'quote-name' }, nameOf(original.author_id)),
+  h('span', { class: 'quote-text' }, snippet(original.body, 90)));
+}
+
+// onTap(message) opens the actions (reply, copy, delete).
+export function bubble(message, onTap) {
+  const mine = message.author_id === state.me.id;
+  const author = person(message.author_id);
+  const wish = message.wish_id ? wishById(message.wish_id) : null;
+  const body = h('div', { class: 'bubble-body', role: 'button', tabindex: '0',
+    'aria-label': 'Nachricht: antworten oder mehr' },
+  h('div', { class: 'bubble-meta' }, mine ? 'Du' : nameOf(message.author_id), ' · ', relTime(message.created_at)),
+  message.reply_to ? quote(message) : null,
+  wish ? wishRef(wish) : null,
+  h('div', { class: 'bubble-text' }, linkify(message.body)));
+  body.addEventListener('click', (event) => {
+    if (event.target.closest('a, button')) return;
+    onTap(message);
+  });
+  body.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && event.target === body) onTap(message);
+  });
+  return h('li', { class: `bubble ${mine ? 'mine' : ''}`, id: `m-${message.id}` },
+    mine ? null : avatar(author?.display_name || '?', 'small'),
+    body);
+}
+
+// Sheet listing the open wishes of this list. Resolves with the chosen wish id (or undefined).
+export function pickWish(ownerId) {
+  const wishes = state.wishes.filter((w) => w.owner_id === ownerId && !w.gifted_at && !w.deleted_at);
+  return sheet('Über welchen Wunsch?', (close) => h('div', { class: 'stack' },
+    wishes.length
+      ? h('ul', { class: 'pick-list' }, wishes.map((wish) => h('li', null,
+        h('button', { class: 'pick-item', type: 'button', onClick: () => close(wish.id) }, wishRef(wish, { link: false })))))
+      : h('p', { class: 'muted' }, 'Auf dieser Liste steht noch kein Wunsch.')));
+}

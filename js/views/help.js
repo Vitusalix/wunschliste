@@ -15,6 +15,13 @@ export function renderHelp() {
       h('p', null, 'Wenn ein Geschenk übergeben ist, tippt die schenkende Person „Ist verschenkt“. '
         + 'Dann verschwindet der Wunsch von der Liste.')),
     h('section', { class: 'card stack' },
+      h('h2', null, 'Chat'),
+      h('p', null, 'Zu jeder Liste gibt es einen Chat der Schenkenden. Eine Nachricht antippen, um darauf zu antworten. '
+        + 'Mit dem Geschenk-Knopf neben dem Eingabefeld hängst du einen Wunsch an, über den ihr reden wollt. '
+        + 'Links in Nachrichten lassen sich antippen.'),
+      h('p', null, 'Unter „Alle Chats“ (Übersicht) siehst du alle Chats auf einen Blick und kannst Benachrichtigungen '
+        + 'einschalten. Auf dem iPhone geht das nur, wenn die Wunschliste auf dem Home-Bildschirm liegt.')),
+    h('section', { class: 'card stack' },
       h('h2', null, 'Als App auf den Startbildschirm'),
       h('p', null, h('strong', null, 'Android (Chrome): '), 'oben rechts ⋮ antippen, dann „Zum Startbildschirm hinzufügen“.'),
       h('p', null, h('strong', null, 'iPhone (Safari): '), 'unten das Teilen-Symbol antippen, dann „Zum Home-Bildschirm“. '

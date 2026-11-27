@@ -197,11 +197,23 @@ async function proxyImage(raw: string) {
   });
 }
 
+// New publishable key first; the legacy anon key only as fallback (legacy keys end with 2026).
+function publishableKey(): string {
+  try {
+    const keys = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') || '{}');
+    if (keys.default) return keys.default;
+  } catch {
+    // fall through
+  }
+  return Deno.env.get('SUPABASE_ANON_KEY') ?? '';
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
-    const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+    const sb = createClient(Deno.env.get('SUPABASE_URL')!, publishableKey(), {
       global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
+      auth: { persistSession: false },
     });
     const { data: { user } } = await sb.auth.getUser();
     if (!user) return json({ error: 'not signed in' }, 401);

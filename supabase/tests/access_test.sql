@@ -6,7 +6,7 @@ declare
   uA uuid := gen_random_uuid(); uB uuid := gen_random_uuid(); uC uuid := gen_random_uuid();
   uD uuid := gen_random_uuid(); uX uuid := gen_random_uuid();
   pA uuid; pB uuid; pC uuid; pD uuid; cF uuid; cG uuid;
-  wA1 uuid; wA2 uuid; wB1 uuid;
+  wA1 uuid; wA2 uuid; wB1 uuid; mB uuid;
   n int; ok boolean; code text; claimed uuid;
   total int := 0; fails int := 0; report text := '';
 begin
@@ -46,6 +46,42 @@ begin
   ok := false;
   begin insert into public.reservations (wish_id, reserved_by) values (wA1, pC); exception when others then ok := true; end;
   total := total + 1; if not ok then fails := fails + 1; report := report || ' | double reservation possible'; end if;
+
+  -- ---------- Cara replies about wish A1; references must stay inside the same list ----------
+  select id into mB from public.messages where list_owner_id = pA limit 1;
+  ok := true;
+  begin
+    insert into public.messages (list_owner_id, author_id, body, reply_to, wish_id) values (pA, pC, 'Ja!', mB, wA1);
+  exception when others then ok := false; end;
+  total := total + 1; if not ok then fails := fails + 1; report := report || ' | reply with wish reference fails'; end if;
+  ok := false;
+  begin insert into public.messages (list_owner_id, author_id, body, reply_to) values (pB, pC, 'x', mB);
+  exception when others then ok := true; end;
+  total := total + 1; if not ok then fails := fails + 1; report := report || ' | reply into another chat possible'; end if;
+  ok := false;
+  begin insert into public.messages (list_owner_id, author_id, body, wish_id) values (pA, pC, 'x', wB1);
+  exception when others then ok := true; end;
+  total := total + 1; if not ok then fails := fails + 1; report := report || ' | wish of another list referenced'; end if;
+
+  -- ---------- push: only known push services, tables never readable by app users ----------
+  ok := true;
+  begin perform public.save_push('https://fcm.googleapis.com/fcm/send/test-cara', repeat('k', 87), repeat('a', 22));
+  exception when others then ok := false; end;
+  total := total + 1; if not ok then fails := fails + 1; report := report || ' | push subscription not saved'; end if;
+  ok := false;
+  begin perform public.save_push('https://fcm.googleapis.com.evil.example/x', repeat('k', 87), repeat('a', 22));
+  exception when others then ok := true; end;
+  total := total + 1; if not ok then fails := fails + 1; report := report || ' | foreign push host accepted'; end if;
+  ok := false;
+  begin select count(*) into n from public.push_subscriptions; exception when others then ok := true; end;
+  total := total + 1; if not ok then fails := fails + 1; report := report || ' | push subscriptions readable'; end if;
+  ok := false;
+  begin select count(*) into n from public.push_config; exception when others then ok := true; end;
+  total := total + 1; if not ok then fails := fails + 1; report := report || ' | push keys readable'; end if;
+  -- Ben cannot remove Cara's subscription (checked at the end)
+  perform set_config('request.jwt.claims', json_build_object('sub', uB, 'role', 'authenticated')::text, true);
+  perform public.delete_push('https://fcm.googleapis.com/fcm/send/test-cara');
+  perform set_config('request.jwt.claims', json_build_object('sub', uC, 'role', 'authenticated')::text, true);
 
   -- ---------- Anna: the gifted person ----------
   perform set_config('request.jwt.claims', json_build_object('sub', uA, 'role', 'authenticated')::text, true);
@@ -116,6 +152,10 @@ begin
        + (select count(*) from public.reservations) + (select count(*) from public.messages) into n;
   total := total + 1; if n <> 0 then fails := fails + 1; report := report || ' | stranger sees data'; end if;
   ok := false;
+  begin perform public.save_push('https://fcm.googleapis.com/fcm/send/test-x', repeat('k', 87), repeat('a', 22));
+  exception when others then ok := true; end;
+  total := total + 1; if not ok then fails := fails + 1; report := report || ' | stranger can register push'; end if;
+  ok := false;
   begin perform public.bootstrap('X', 'X'); exception when others then ok := true; end;
   total := total + 1; if not ok then fails := fails + 1; report := report || ' | bootstrap works twice'; end if;
   -- stranger claims Ben's new link and becomes Ben
@@ -136,6 +176,8 @@ begin
   reset role;
   select count(*) into n from public.wishes where id = wA1;
   total := total + 1; if n <> 0 then fails := fails + 1; report := report || ' | released deleted wish not cleaned up'; end if;
+  select count(*) into n from public.push_subscriptions where person_id = pC;
+  total := total + 1; if n <> 1 then fails := fails + 1; report := report || ' | push subscription removed by someone else'; end if;
 
   raise exception 'RESULT %/% passed%', total - fails, total, report;
 end;
