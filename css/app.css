@@ -78,7 +78,7 @@ strong { font-weight: 650; }
 }
 .btn.primary { background: var(--accent-fill); color: var(--accent-ink); }
 .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line-strong); }
-.btn.danger { background: var(--danger); color: #ffffff; }
+.btn.danger { background: var(--danger-fill); color: #ffffff; }
 .btn.danger-ghost { background: transparent; color: var(--danger); border-color: var(--danger); }
 .btn.small { min-height: 38px; padding: 6px 13px; font-size: 0.92rem; }
 .btn.wide { width: 100%; margin: 6px 0 14px; }
@@ -150,4 +150,4 @@ a.card { display: flex; align-items: center; gap: 14px; }
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); transition: opacity var(--t) var(--ease), transform var(--t) var(--spring);
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
-.toast.error { background: var(--danger); color: #ffffff; }
+.toast.error { background: var(--danger-fill); color: #ffffff; }

@@ -12,7 +12,7 @@
   --accent: #ff3d9a; --accent-ink: #0a0b0f; --accent-soft: rgba(255, 61, 154, 0.14); --accent-fill: #ff3d9a; --accent-2: #22e4ff;
   --gold: #ffc14d; --gold-bright: #ffd27a; --ok: #3dffa0; --ok-soft: rgba(61, 255, 160, 0.12);
   --free: #22e4ff; --free-soft: rgba(34, 228, 255, 0.12); --taken: #a2a9b6; --taken-soft: rgba(162, 169, 182, 0.12);
-  --danger: #ff5a6a; --warn-ink: #ffc14d;
+  --danger: #ff5a6a; --danger-fill: #c4162c; --warn-ink: #ffc14d;
   --topbar-bg: rgba(10, 11, 15, 0.88); --head-bg: transparent; --head-solid: #0a0b0f;
   --head-ink: #e9ecf2; --head-muted: #a2a9b6; --head-title: #ffe3f1; --head-line: #3a404d; --seg-bg: #050608;
   --tab-bg: rgba(10, 11, 15, 0.92); --tab-border: #242833; --tab-ink: #8b92a0; --tab-active: #ff3d9a;
@@ -41,7 +41,7 @@
   --accent: #a8004f; --accent-ink: #ffffff; --accent-soft: #f3dfe3; --accent-fill: #a8004f; --accent-2: #005f70;
   --gold: #7d5300; --gold-bright: #a06c00; --ok: #22642f; --ok-soft: #dfe9d3;
   --free: #005f70; --free-soft: #d8e9e6; --taken: #5c5448; --taken-soft: #e4dccd;
-  --danger: #a3122a; --warn-ink: #7d5300;
+  --danger: #a3122a; --danger-fill: #a3122a; --warn-ink: #7d5300;
   --topbar-bg: rgba(235, 228, 214, 0.9); --head-solid: #ebe4d6;
   --head-ink: #1f1b16; --head-muted: #574f43; --head-title: #1f1b16; --head-line: #b5a78d; --seg-bg: #b5a78d;
   --tab-bg: rgba(247, 242, 232, 0.94); --tab-border: #cdc1ab; --tab-ink: #5f574b; --tab-active: #a8004f;
@@ -146,3 +146,8 @@
 [data-look="neon"] .toast { border-radius: 2px; font-family: var(--font-mono); font-size: 0.86rem; }
 [data-look="neon"] .fx-ring { border-radius: 0; border-color: var(--accent-2); box-shadow: var(--glow-2); }
 [data-look="neon"] .gate-star { color: var(--accent); text-shadow: var(--glow); }
+/* narrow phones: the admin has one more button in the top bar, so everything moves closer together */
+@media (max-width: 430px) {
+  [data-look="neon"] .brand { font-size: 0.78rem; letter-spacing: 0.04em; gap: 6px; }
+  [data-look="neon"] .top-actions .btn:not(.icon-only) { padding-inline: 9px; font-size: 0.72rem; letter-spacing: 0.02em; }
+}

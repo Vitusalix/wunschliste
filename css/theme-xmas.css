@@ -11,7 +11,7 @@
   --accent: #ff6275; --accent-ink: #ffffff; --accent-soft: rgba(255, 98, 117, 0.16); --accent-fill: #c41d3a; --accent-2: #ffd77a;
   --gold: #f0c45a; --gold-bright: #ffd77a; --ok: #8fcfa6; --ok-soft: rgba(143, 207, 166, 0.13);
   --free: #f3cd7a; --free-soft: rgba(243, 205, 122, 0.14); --taken: #c9aea6; --taken-soft: rgba(201, 174, 166, 0.12);
-  --danger: #ff6275; --warn-ink: #f3cd7a;
+  --danger: #ff6275; --danger-fill: #c4162c; --warn-ink: #f3cd7a;
   --head-solid: #3a0711; --topbar-bg: #3a0711; --head-bg: linear-gradient(180deg, #3a0711 0%, #5a0c1a 100%);
   --head-ink: #fbefe2; --head-muted: rgba(255, 236, 210, 0.78); --head-title: #ffd77a; --head-line: rgba(255, 236, 210, 0.3);
   --seg-bg: rgba(255, 255, 255, 0.12);
@@ -19,7 +19,7 @@
   --bubble-other: #331820; --bubble-other-ink: #fbefe2; --bubble-mine: #8f1a2e; --bubble-mine-ink: #fff3f4;
   --composer-bg: rgba(26, 11, 15, 0.95);
   --sheet-bg: #2a1218; --backdrop: rgba(0, 0, 0, 0.6);
-  --av-sat: 42%; --av-light: 44%; --av-ink-sat: 0%; --av-ink-light: 100%;
+  --av-sat: 42%; --av-light: 34%; --av-ink-sat: 0%; --av-ink-light: 100%;
   --radius: 18px; --radius-sm: 12px; --btn-radius: 999px;
   --font-display: "Young Serif", Georgia, "Times New Roman", serif;
   --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -41,14 +41,14 @@
   --accent: #b3122e; --accent-ink: #ffffff; --accent-soft: #fbe3e3; --accent-fill: #b3122e; --accent-2: #a8741a;
   --gold: #a8741a; --gold-bright: #f6cf6b; --ok: #2f6b4a; --ok-soft: #e2efe6;
   --free: #8a5a00; --free-soft: #fbefd2; --taken: #6a5a55; --taken-soft: #efe6da;
-  --danger: #a3122a; --warn-ink: #8a5a00;
+  --danger: #a3122a; --danger-fill: #a3122a; --warn-ink: #8a5a00;
   --head-solid: #7d0f22; --topbar-bg: #7d0f22; --head-bg: linear-gradient(180deg, #7d0f22 0%, #a3102b 100%);
   --head-ink: #fff4e0; --head-muted: rgba(255, 240, 215, 0.88); --head-title: #f6cf6b;
   --tab-bg: rgba(255, 250, 242, 0.95); --tab-border: rgba(168, 116, 26, 0.3); --tab-ink: #7a625e; --tab-active: #b3122e;
   --bubble-other: #fffaf2; --bubble-other-ink: #2a1416; --bubble-mine: #b3122e; --bubble-mine-ink: #ffffff;
   --composer-bg: rgba(246, 239, 228, 0.95);
   --sheet-bg: #fffaf2; --backdrop: rgba(40, 10, 14, 0.45);
-  --av-sat: 48%; --av-light: 38%;
+  --av-sat: 48%; --av-light: 32%;
   --focus: #b3122e;
   --light-1: rgba(201, 146, 40, 0.6); --light-2: rgba(179, 18, 46, 0.4); --light-3: rgba(233, 185, 73, 0.7);
   --sparkle-opacity: 0.6;
@@ -85,8 +85,13 @@
 }
 [data-look="xmas"] .btn.primary { box-shadow: inset 0 0 0 1px rgba(246, 207, 107, 0.7), 0 8px 18px -10px rgba(163, 16, 43, 0.9); }
 [data-look="xmas"] .badge { background: var(--accent-fill); color: #ffffff; box-shadow: 0 0 0 1.5px var(--gold-bright); }
-[data-look="xmas"] .fav { color: var(--gold-bright); }
+[data-look="xmas"] .fav { color: var(--gold); }
 [data-look="xmas"] .tabbar { border-top-width: 2px; }
 [data-look="xmas"] .tabbar-item[aria-current="page"]::before { background: var(--gold-bright); box-shadow: 0 0 8px rgba(255, 211, 107, 0.8); }
 [data-look="xmas"] .bubble.mine .quote { border-left-color: var(--gold-bright); }
 [data-look="xmas"] .fx-ring { border-color: var(--gold-bright); }
+/* narrow phones: the admin has one more button in the top bar */
+@media (max-width: 430px) {
+  [data-look="xmas"] .brand { font-size: 1.02rem; gap: 6px; }
+  [data-look="xmas"] .top-actions .btn:not(.icon-only) { padding-inline: 10px; font-size: 0.84rem; }
+}
