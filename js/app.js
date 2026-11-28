@@ -77,7 +77,8 @@ async function enter() {
   root.replaceChildren(h('div', { class: 'page' }, h('p', { class: 'muted' }, 'Lädt …')));
   onChange(() => render());
   addEventListener('hashchange', () => render(true));
-  addEventListener('wishlist-look', () => render(true));
+  // Colors follow by themselves; the chat is left alone so a half-typed message is never lost.
+  addEventListener('wishlist-look', () => { if (!current.key?.startsWith('chat:')) render(true); });
   await loadAll();
   startRealtime();
   // Tapping a chat notice while the app is open jumps to that chat.

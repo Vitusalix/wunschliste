@@ -3,7 +3,7 @@ import { h, icon, sheet, field, busy, toast, confirmSheet, safeUrl } from '../ui
 import { state, actions } from '../store.js';
 import { uploadImage, removeImages, wishImage, pathsOf, MAX_IMAGES } from '../images.js';
 import { fetchPreview, fetchImageFile, findUrl } from '../preview.js';
-import { formatPrice, detectCurrency } from '../price.js';
+import { formatPrice, detectCurrency, stripCurrency } from '../price.js';
 
 // wish: existing wish to edit, or null. prefill: { url, title } for a new wish (quick add, share, import).
 export function openWishForm(wish = null, prefill = {}) {
@@ -25,7 +25,7 @@ export function openWishForm(wish = null, prefill = {}) {
     const preview = h('p', { class: 'price-preview', 'aria-live': 'polite' });
     const CODES = ['EUR', 'USD'];
     const curButtons = CODES.map((code) => h('button', { type: 'button', role: 'radio',
-      'aria-checked': String(code === currency), onClick: () => setCurrency(code) }, code === 'EUR' ? '€ Euro' : '$ Dollar'));
+      'aria-checked': String(code === currency), onClick: () => pickCurrency(code) }, code === 'EUR' ? '€ Euro' : '$ Dollar'));
     const showPreview = () => {
       const shown = formatPrice(price.value, currency);
       preview.textContent = shown ? `Wird angezeigt als: ca. ${shown}` : '';
@@ -34,6 +34,12 @@ export function openWishForm(wish = null, prefill = {}) {
       currency = code;
       curButtons.forEach((btn, i) => btn.setAttribute('aria-checked', String(CODES[i] === code)));
       showPreview();
+    };
+    // A tap replaces a sign already in the field ("39 €" -> "39 $"); words like "ab" stay.
+    const pickCurrency = (code) => {
+      const typed = detectCurrency(price.value);
+      if (typed && typed !== code) price.value = `${stripCurrency(price.value)} ${code === 'EUR' ? '€' : '$'}`;
+      setCurrency(code);
     };
     price.addEventListener('input', () => {
       const typed = detectCurrency(price.value);

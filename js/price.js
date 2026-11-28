@@ -7,12 +7,18 @@ export function detectCurrency(text) {
   return null;
 }
 
-// Returns the formatted amount, or null when the text has no single clear number (then keep what was typed).
+// "25 €" -> "25": used when the currency switch is tapped, so the old sign does not win over the new choice.
+export function stripCurrency(text) {
+  return String(text || '').replace(/€|(?:us-?)?\$|(?:euros?|eur|usd|(?:us-?)?dollar)(?![a-zäöüß])/gi, ' ').replace(/\s+/g, ' ').trim();
+}
+
+// Returns the formatted amount, or null when there is anything besides one number, a currency and "ca."
+// (then keep what was typed: "ab 20 €", "5 € pro Stück" and "20-30 €" must not lose words).
 export function formatPrice(raw, fallback = 'EUR') {
   const text = String(raw || '').trim();
-  if ((text.match(/\d[\d.,']*/g) || []).length !== 1) return null;
-  const match = text.match(/\d[\d.,']*/);
-  const num = match[0].replace(/'/g, '').replace(/[.,]+$/, '');
+  const bare = stripCurrency(text).replace(/^(?:ca\.?|circa|etwa|ungefähr|~)\s*/i, '').replace(/,[-–]+$/, '');
+  if (!/^\d[\d.,']*$/.test(bare)) return null;
+  const num = bare.replace(/'/g, '').replace(/[.,]+$/, '');
   const sep = Math.max(num.lastIndexOf(','), num.lastIndexOf('.'));
   const decimals = sep >= 0 ? num.length - sep - 1 : 0;
   const value = sep >= 0 && decimals > 0 && decimals <= 2
