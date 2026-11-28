@@ -1,52 +1,54 @@
-/* Chat extras: composer with reply/wish context, quotes, wish references, links, chat overview. */
+/* Chat extras: composer with reply/wish context, quotes, wish references, links, chat overview. Tokens only. */
 
 .composer { flex-direction: column; align-items: stretch; gap: 8px; }
 .composer-row { display: flex; gap: 8px; align-items: flex-end; }
-.composer .btn.composer-attach { color: var(--on-dark); border-color: rgba(251, 245, 234, 0.35); flex: none; }
-.composer-context { display: flex; flex-direction: column; gap: 6px; color-scheme: light; }
+.composer .btn.composer-attach { flex: none; }
+.composer-context { display: flex; flex-direction: column; gap: 6px; }
 .composer-context:empty { display: none; }
 .context-item {
   display: flex; align-items: center; gap: 8px; min-width: 0;
-  padding: 6px 6px 6px 12px; border-radius: 14px; background: var(--cream); color: var(--ink);
+  padding: 6px 6px 6px 12px; border-radius: 14px; background: var(--surface); color: var(--ink); border: 1px solid var(--card-border);
 }
 .context-item .wish-ref { margin: 0; flex: 1; background: transparent; padding: 0; }
 .context-label { font-weight: 700; font-size: 0.86rem; flex: none; }
 .context-text {
-  flex: 1; min-width: 0; font-size: 0.88rem; color: var(--ink-soft);
+  flex: 1; min-width: 0; font-size: 0.88rem; color: var(--muted);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .context-close {
   flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; cursor: pointer;
-  background: rgba(43, 31, 26, 0.1); color: var(--ink); font-size: 1.2rem; line-height: 1;
+  background: var(--surface-2); color: var(--ink); font-size: 1.2rem; line-height: 1;
 }
 
 .bubble-body { cursor: pointer; min-width: 0; }
-.bubble-body:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-.chat-link { color: var(--berry-dark); font-weight: 600; text-decoration: underline; overflow-wrap: anywhere; }
+.bubble-body:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.chat-link { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 
+/* reply quote: the side bar is the usual chat sign for "answer to" */
 .quote {
   display: block; width: 100%; margin: 4px 0 6px; padding: 5px 9px; text-align: left; cursor: pointer;
-  border: 0; border-left: 3px solid var(--berry); border-radius: 8px;
-  background: rgba(43, 31, 26, 0.07); color: var(--ink); font: inherit; font-size: 0.86rem;
+  border: 0; border-left: 3px solid var(--accent); border-radius: 8px;
+  background: rgba(127, 127, 127, 0.14); color: inherit; font: inherit; font-size: 0.86rem;
 }
+.bubble.mine .quote { border-left-color: currentColor; }
 .quote-name { display: block; font-weight: 700; }
-.quote-text { display: block; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quote-text { display: block; opacity: 0.78; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .wish-ref {
   display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0;
   margin: 6px 0 4px; padding: 6px; border: 0; border-radius: 12px; text-align: left; cursor: pointer;
-  background: rgba(255, 255, 255, 0.75); color: var(--ink); font: inherit;
+  background: rgba(127, 127, 127, 0.14); color: inherit; font: inherit;
 }
 span.wish-ref { cursor: default; }
 .wish-ref-img, .wish-ref-icon { flex: none; width: 44px; height: 44px; border-radius: 8px; object-fit: cover; }
-.wish-ref-icon { display: grid; place-items: center; background: var(--berry-soft); color: var(--berry); }
+.wish-ref-icon { display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
 .wish-ref-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .wish-ref-title { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wish-ref .pill.small { margin-top: 0; }
 
 .pick-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.pick-item { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
-.pick-item .wish-ref { margin: 0; background: var(--cream-2); padding: 8px; }
+.pick-item { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.pick-item .wish-ref { margin: 0; background: var(--surface-2); padding: 8px; }
 
 .chat-about { align-self: flex-start; margin-top: 2px; }
 
@@ -54,14 +56,12 @@ span.wish-ref { cursor: default; }
 .flash { animation: flash 1.6s ease; }
 .bubble.flash .bubble-body { animation: flash 1.6s ease; }
 .bubble.flash { animation: none; }
-@keyframes flash { 0%, 60% { box-shadow: 0 0 0 4px var(--gold), var(--shadow); } }
 
 /* Overview of all chats */
-.push-card { margin: 4px 0 18px; }
+.push-card { margin: 0 0 18px; }
 .push-card h2 { margin: 0; }
 .push-card p { margin: 0; }
 .chat-row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.chat-row-time { flex: none; font-size: 0.8rem; color: var(--ink-soft); }
+.chat-row-time { flex: none; font-size: 0.8rem; color: var(--muted); }
 .chat-row-line { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-row.has-unread .chat-row-line { color: var(--ink); font-weight: 600; }
-.chats-card .mine-icon .icon { fill: none; stroke: currentColor; stroke-width: 2; }
