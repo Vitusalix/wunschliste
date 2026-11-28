@@ -1,5 +1,6 @@
-// Overview: my own list on top, then everyone I share a circle with.
+// Overview: two tiles (my list, chats), then everyone I share a circle with, each with a progress bar.
 import { h, icon, avatar, plural } from '../ui.js';
+import { christmasButton } from '../chrome.js';
 import { state, others, openWishesOf, reservationOf, unreadCount, circlesOf, totalUnread } from '../store.js';
 
 export function renderHome() {
@@ -20,33 +21,32 @@ export function renderHome() {
   return h('div', { class: 'page' },
     h('section', { class: 'hello' },
       h('p', { class: 'hello-small' }, greeting()),
-      h('h1', null, `Hallo ${state.me.display_name}!`)),
-    h('a', { class: 'card mine-card', href: '#/me' },
-      h('span', { class: 'mine-icon' }, icon('star')),
-      h('span', { class: 'grow' },
-        h('span', { class: 'card-title' }, 'Meine Wünsche'),
-        h('span', { class: 'muted' }, mine ? plural(mine, 'Wunsch', 'Wünsche') : 'Noch leer, trag etwas ein')),
-      h('span', { class: 'chev' }, '›')),
-    chatsCard(),
+      h('h1', null, `Hallo ${state.me.display_name}!`),
+      christmasButton()),
+    h('div', { class: 'tiles' },
+      h('a', { class: 'card tile', href: '#/me' },
+        h('span', { class: 'tile-icon' }, icon('star')),
+        h('span', null,
+          h('span', { class: 'card-title' }, 'Meine Wünsche'),
+          h('span', { class: 'tile-meta' }, mine ? plural(mine, 'Wunsch', 'Wünsche') : 'Noch leer'))),
+      chatsTile()),
     groups.map((group) => h('section', { class: 'group' },
       h('h2', null, group.title),
       group.people.length
-        ? h('ul', { class: 'cards' }, group.people.map(personCard))
+        ? h('ul', { class: 'cards tray' }, group.people.map(personCard))
         : h('p', { class: 'muted' }, state.me.is_admin
           ? 'Noch niemand da. Lade die anderen unter „Verwaltung“ ein.'
           : 'Hier ist noch niemand.'))));
 }
 
-function chatsCard() {
+function chatsTile() {
   const unread = totalUnread();
-  return h('a', { class: 'card mine-card chats-card', href: '#/chats' },
-    h('span', { class: 'mine-icon' }, icon('chat')),
-    h('span', { class: 'grow' },
+  return h('a', { class: 'card tile', href: '#/chats' },
+    h('span', { class: 'tile-icon' }, icon('chat')),
+    h('span', null,
       h('span', { class: 'card-title' }, 'Alle Chats'),
-      h('span', { class: 'muted' }, unread ? plural(unread, 'neue Nachricht', 'neue Nachrichten')
-        : 'Absprachen zu allen Listen, Benachrichtigungen')),
-    unread ? h('span', { class: 'badge' }, icon('chat'), String(unread)) : null,
-    h('span', { class: 'chev' }, '›'));
+      h('span', { class: 'tile-meta' }, unread ? plural(unread, 'neue Nachricht', 'neue Nachrichten') : 'Alles gelesen')),
+    unread ? h('span', { class: 'badge', 'aria-label': `${unread} neue Nachrichten` }, String(unread)) : null);
 }
 
 function personCard(p) {
@@ -57,12 +57,14 @@ function personCard(p) {
   const lines = [];
   if (!open.length) lines.push('noch keine Wünsche');
   else lines.push(`${plural(open.length, 'Wunsch', 'Wünsche')}, ${taken} vergeben`);
+  const pct = open.length ? Math.round((taken / open.length) * 100) : 0;
   return h('li', null,
     h('a', { class: 'card person-card', href: `#/p/${p.id}` },
       avatar(p.display_name),
       h('span', { class: 'grow' },
         h('span', { class: 'card-title' }, p.display_name),
-        h('span', { class: 'muted' }, lines.join(' · ')),
+        h('span', { class: 'person-meta' }, lines.join(' · ')),
+        open.length ? h('span', { class: 'progress', 'aria-hidden': 'true' }, h('span', { style: `--p:${pct}%` })) : null,
         mineCount ? h('span', { class: 'pill mine small' }, icon('gift'), `du besorgst ${mineCount}`) : null),
       unread ? h('span', { class: 'badge', title: 'neue Nachrichten' }, icon('chat'), String(unread)) : null,
       h('span', { class: 'chev' }, '›')));

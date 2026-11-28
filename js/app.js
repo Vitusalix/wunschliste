@@ -1,5 +1,6 @@
 // Start-up and hash router.
-import { h, toast, friendlyError, avatar } from './ui.js';
+import { h, toast, friendlyError } from './ui.js';
+import { topBar, tabBar } from './chrome.js';
 import { sb, loadMe, claimCode, extractCode } from './supa.js';
 import { state, onChange, loadAll, startRealtime } from './store.js';
 import { renderGate, renderClaiming } from './views/gate.js';
@@ -28,13 +29,16 @@ function route() {
   return { key: 'home' };
 }
 
-function topBar() {
-  return h('div', { class: 'topbar' },
-    h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand-star' }, '★'), 'Wunschliste'),
-    h('nav', { class: 'top-actions' },
-      state.me.is_admin ? h('a', { class: 'btn ghost small', href: '#/admin' }, 'Verwaltung') : null,
-      h('a', { class: 'btn ghost small icon-only', href: '#/hilfe', 'aria-label': 'Hilfe' }, '?'),
-      avatar(state.me.display_name, 'small')));
+// Which tab of the bottom bar is lit for a screen (none for help and admin).
+function tabOf(key) {
+  if (key === 'home' || key.startsWith('list:')) return 'home';
+  return key === 'me' || key === 'chats' ? key : null;
+}
+
+// New screen: its cards and tiles get a running number so they can appear one after another.
+function markEntrance(main) {
+  main.classList.add('enter');
+  main.querySelectorAll('.cards > li, .tiles > *').forEach((el, i) => el.style.setProperty('--i', Math.min(i, 12)));
 }
 
 function render(force = false) {
@@ -58,9 +62,13 @@ function render(force = false) {
   else if (key === 'admin') view = renderAdmin(() => render(true));
   else if (key === 'help') view = renderHelp();
   else view = renderHome();
-  if (key !== current.key) scrollTo(0, 0);
+  const main = h('main', null, view);
+  if (key !== current.key) {
+    scrollTo(0, 0);
+    markEntrance(main);
+  }
   current = { key, update };
-  root.replaceChildren(topBar(), h('main', null, view));
+  root.replaceChildren(topBar(), main, key.startsWith('chat:') ? null : tabBar(tabOf(key)));
 }
 
 async function enter() {
@@ -69,6 +77,7 @@ async function enter() {
   root.replaceChildren(h('div', { class: 'page' }, h('p', { class: 'muted' }, 'Lädt …')));
   onChange(() => render());
   addEventListener('hashchange', () => render(true));
+  addEventListener('wishlist-look', () => render(true));
   await loadAll();
   startRealtime();
   // Tapping a chat notice while the app is open jumps to that chat.

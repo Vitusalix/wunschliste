@@ -4,6 +4,7 @@ import { state, person, nameOf, reservationOf, unreadCount, actions } from '../s
 import { wishCover } from '../images.js';
 import { openGallery } from '../gallery.js';
 import { chatAbout, focusPendingWish } from '../nav.js';
+import { celebrate } from '../fx.js';
 
 export function renderList(ownerId) {
   const owner = person(ownerId);
@@ -19,8 +20,10 @@ export function renderList(ownerId) {
     listHeader(owner, 'wishes'),
     h('p', { class: 'secret-note' }, icon('lock'),
       `${owner.display_name} sieht nicht, was hier besorgt wird, und auch nicht den Chat.`),
-    open.length ? h('p', { class: 'muted' },
-      `${taken} von ${open.length} ${open.length === 1 ? 'Wunsch' : 'Wünschen'} schon vergeben.`) : null,
+    open.length ? h('div', { class: 'summary' },
+      h('span', null, `${taken} von ${open.length} ${open.length === 1 ? 'Wunsch' : 'Wünschen'} schon vergeben`),
+      h('span', { class: 'progress', 'aria-hidden': 'true' },
+        h('span', { style: `--p:${Math.round((taken / open.length) * 100)}%` }))) : null,
     deletedMine.length ? h('ul', { class: 'cards' }, deletedMine.map((w) => deletedCard(w, owner))) : null,
     open.length
       ? h('ul', { class: 'cards' }, open.map(giverWishCard))
@@ -63,7 +66,9 @@ function giverWishCard(wish) {
   if (!res) {
     const btn = h('button', { class: 'btn primary', type: 'button' }, icon('gift'), 'Ich besorge das');
     btn.addEventListener('click', () => busy(btn, async () => {
+      const spot = btn.getBoundingClientRect();
       await actions.reserve(wish.id);
+      celebrate(spot);
       toast('Eingetragen. Die anderen sehen jetzt, dass du das besorgst.');
     }));
     status = h('div', { class: 'status free' }, h('span', { class: 'pill free' }, 'noch frei'), btn);
@@ -89,7 +94,8 @@ function giverWishCard(wish) {
   const talk = state.messages.filter((m) => m.wish_id === wish.id).length;
   const chat = h('button', { class: 'btn ghost small chat-about', type: 'button',
     onClick: () => chatAbout(wish.owner_id, wish.id) }, icon('chat'), talk ? `Im Chat (${talk})` : 'Im Chat besprechen');
-  return h('li', { class: `card wish ${res ? (mine ? 'is-mine' : 'is-taken') : ''}`, id: `w-${wish.id}` },
+  const statusClass = res ? (mine ? 'is-mine st-mine' : 'is-taken st-taken') : 'st-free';
+  return h('li', { class: `card wish ${statusClass}`, id: `w-${wish.id}` },
     h('div', { class: 'wish-body' }, wishInfo(wish), status, chat));
 }
 

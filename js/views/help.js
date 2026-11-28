@@ -19,8 +19,13 @@ export function renderHelp() {
       h('p', null, 'Zu jeder Liste gibt es einen Chat der Schenkenden. Eine Nachricht antippen, um darauf zu antworten. '
         + 'Mit dem Geschenk-Knopf neben dem Eingabefeld hängst du einen Wunsch an, über den ihr reden wollt. '
         + 'Links in Nachrichten lassen sich antippen.'),
-      h('p', null, 'Unter „Alle Chats“ (Übersicht) siehst du alle Chats auf einen Blick und kannst Benachrichtigungen '
+      h('p', null, 'Unter „Chats“ (unten in der Leiste) siehst du alle Chats auf einen Blick und kannst Benachrichtigungen '
         + 'einschalten. Auf dem iPhone geht das nur, wenn die Wunschliste auf dem Home-Bildschirm liegt.')),
+    h('section', { class: 'card stack' },
+      h('h2', null, 'Aussehen'),
+      h('p', null, 'Oben rechts öffnet das Kreis-Symbol die Darstellung: Neon Bento oder Weihnachten, hell oder dunkel. '
+        + 'Vom 1. bis 26. Dezember ist von selbst Weihnachten. Mit der Christbaumkugel auf der Übersicht schaltest du '
+        + 'es an oder aus. Das gilt nur auf deinem Gerät.')),
     h('section', { class: 'card stack' },
       h('h2', null, 'Als App auf den Startbildschirm'),
       h('p', null, h('strong', null, 'Android (Chrome): '), 'oben rechts ⋮ antippen, dann „Zum Startbildschirm hinzufügen“.'),

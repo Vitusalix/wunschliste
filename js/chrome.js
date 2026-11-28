@@ -1,0 +1,72 @@
+// The frame around every screen: top bar, bottom tab bar, the bauble button and the "Darstellung" sheet.
+// The look itself (colors, light/dark, Christmas) is handled by js/look.js (window.wishlistLook).
+import { h, icon, sheet, toast } from './ui.js';
+import { state, totalUnread } from './store.js';
+import { celebrate } from './fx.js';
+
+const look = () => window.wishlistLook;
+
+export function topBar() {
+  return h('div', { class: 'topbar' },
+    h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand-star', 'aria-hidden': 'true' }, '★'), 'Wunschliste'),
+    h('nav', { class: 'top-actions' },
+      state.me.is_admin ? h('a', { class: 'btn ghost small', href: '#/admin' }, 'Verwaltung') : null,
+      h('button', { class: 'btn ghost small icon-only', type: 'button', 'aria-label': 'Darstellung', title: 'Darstellung',
+        onClick: openLookSheet }, icon('look')),
+      h('a', { class: 'btn ghost small icon-only', href: '#/hilfe', 'aria-label': 'Hilfe' }, '?')));
+}
+
+const TABS = [
+  { key: 'home', href: '#/', icon: 'home', label: 'Übersicht' },
+  { key: 'me', href: '#/me', icon: 'star', label: 'Meine Wünsche' },
+  { key: 'chats', href: '#/chats', icon: 'chat', label: 'Chats' },
+];
+
+export function tabBar(active) {
+  const unread = totalUnread();
+  return h('nav', { class: 'tabbar', 'aria-label': 'Bereiche' },
+    h('div', { class: 'tabbar-inner' }, TABS.map((tab) => h('a', {
+      class: 'tabbar-item', href: tab.href, 'aria-current': tab.key === active ? 'page' : null,
+    }, icon(tab.icon), tab.label,
+    tab.key === 'chats' && unread ? h('span', { class: 'badge', 'aria-label': `${unread} neue Nachrichten` }, String(unread)) : null))));
+}
+
+// Bauble in the home header: switches the Christmas look on and off on this device.
+export function christmasButton() {
+  const on = look().currentLook() === 'xmas';
+  const btn = h('button', { class: 'head-action', type: 'button', 'aria-pressed': String(on),
+    'aria-label': 'Weihnachtsmodus', title: 'Weihnachtsmodus' }, icon('bauble'));
+  btn.addEventListener('click', () => {
+    const turnOn = look().currentLook() !== 'xmas';
+    const spot = btn.getBoundingClientRect();
+    look().setLook(turnOn ? 'xmas' : 'neon');
+    btn.setAttribute('aria-pressed', String(turnOn));
+    if (turnOn) celebrate(spot);
+    toast(turnOn ? 'Weihnachtsmodus an' : 'Weihnachtsmodus aus');
+  });
+  return btn;
+}
+
+function choiceGroup(label, options, current, onPick) {
+  const id = `choice-${label.replace(/\W/g, '')}`;
+  return h('div', { class: 'field' },
+    h('span', { class: 'field-label', id }, label),
+    h('div', { class: 'choice', role: 'radiogroup', 'aria-labelledby': id },
+      options.map(([value, text]) => h('button', { type: 'button', role: 'radio',
+        'aria-checked': String(value === current), onClick: () => onPick(value) }, text))));
+}
+
+export function openLookSheet() {
+  sheet('Darstellung', () => {
+    const body = h('div', { class: 'stack' });
+    const draw = () => body.replaceChildren(
+      choiceGroup('Stil', [['auto', 'Automatisch'], ['neon', 'Neon Bento'], ['xmas', 'Weihnachten']],
+        look().lookChoice(), (value) => { look().setLook(value); draw(); }),
+      h('p', { class: 'field-hint' }, 'Automatisch heißt: vom 1. bis 26. Dezember Weihnachten, sonst Neon Bento.'),
+      choiceGroup('Hell oder dunkel', [['dark', 'Dunkel'], ['light', 'Hell'], ['auto', 'Wie das Handy']],
+        look().modeChoice(), (value) => { look().setMode(value); draw(); }),
+      h('p', { class: 'field-hint' }, 'Gilt nur auf diesem Gerät.'));
+    draw();
+    return body;
+  });
+}

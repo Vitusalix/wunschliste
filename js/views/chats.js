@@ -16,7 +16,7 @@ export function renderChats() {
       'Zu jeder Liste gibt es einen eigenen Chat. Die Person, der die Liste gehört, sieht ihn nie.'),
     pushCard(),
     chats.length
-      ? h('ul', { class: 'cards' }, chats.map(chatRow))
+      ? h('ul', { class: 'cards tray' }, chats.map(chatRow))
       : h('div', { class: 'empty' }, h('p', { class: 'empty-title' }, 'Noch niemand da'),
         h('p', null, 'Sobald andere dabei sind, findest du hier ihre Chats.')));
 }
