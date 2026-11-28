@@ -3,6 +3,7 @@ import { h, icon, sheet, field, busy, toast, confirmSheet, safeUrl } from '../ui
 import { state, actions } from '../store.js';
 import { uploadImage, removeImages, wishImage, pathsOf, MAX_IMAGES } from '../images.js';
 import { fetchPreview, fetchImageFile, findUrl } from '../preview.js';
+import { formatPrice, detectCurrency } from '../price.js';
 
 // wish: existing wish to edit, or null. prefill: { url, title } for a new wish (quick add, share, import).
 export function openWishForm(wish = null, prefill = {}) {
@@ -18,7 +19,28 @@ export function openWishForm(wish = null, prefill = {}) {
       placeholder: 'Link aus dem Shop einfügen', autocomplete: 'off' });
     const title = h('input', { maxlength: 120, value: wish?.title || prefill.title || '',
       placeholder: 'z. B. Kuschelsocken', autocomplete: 'off' });
-    const price = h('input', { maxlength: 30, value: wish?.price || '', placeholder: 'z. B. 25 €', autocomplete: 'off' });
+    const price = h('input', { maxlength: 30, value: wish?.price || '', placeholder: 'z. B. 25', autocomplete: 'off' });
+    // Currency switch with a live preview; typing $ or € flips the switch by itself.
+    let currency = detectCurrency(wish?.price || '') || 'EUR';
+    const preview = h('p', { class: 'price-preview', 'aria-live': 'polite' });
+    const CODES = ['EUR', 'USD'];
+    const curButtons = CODES.map((code) => h('button', { type: 'button', role: 'radio',
+      'aria-checked': String(code === currency), onClick: () => setCurrency(code) }, code === 'EUR' ? '€ Euro' : '$ Dollar'));
+    const showPreview = () => {
+      const shown = formatPrice(price.value, currency);
+      preview.textContent = shown ? `Wird angezeigt als: ca. ${shown}` : '';
+    };
+    const setCurrency = (code) => {
+      currency = code;
+      curButtons.forEach((btn, i) => btn.setAttribute('aria-checked', String(CODES[i] === code)));
+      showPreview();
+    };
+    price.addEventListener('input', () => {
+      const typed = detectCurrency(price.value);
+      if (typed && typed !== currency) setCurrency(typed);
+      else showPreview();
+    });
+    showPreview();
     const note = h('textarea', { maxlength: 1000, rows: 3, placeholder: 'Größe, Farbe, was dir wichtig ist …' },
       wish?.note || '');
     const favorite = h('input', { type: 'checkbox', checked: Boolean(wish?.favorite) });
@@ -94,7 +116,10 @@ export function openWishForm(wish = null, prefill = {}) {
         title.value = info.title;
         lastAutoTitle = info.title;
       }
-      if (info.price && !price.value.trim()) price.value = info.price;
+      if (info.price && !price.value.trim()) {
+        price.value = info.price;
+        price.dispatchEvent(new Event('input'));
+      }
       let gotImage = false;
       if (info.image && !items.length) {
         const file = await fetchImageFile(info.image).catch(() => null);
@@ -116,6 +141,8 @@ export function openWishForm(wish = null, prefill = {}) {
       status,
       field('Was wünschst du dir?', title),
       field('Ungefährer Preis (optional)', price),
+      h('div', { class: 'choice', role: 'radiogroup', 'aria-label': 'Währung' }, curButtons),
+      preview,
       field('Notiz (optional)', note),
       h('label', { class: 'check' }, favorite, h('span', null, '★ Herzenswunsch')),
       h('div', { class: 'field' },
@@ -154,7 +181,7 @@ export function openWishForm(wish = null, prefill = {}) {
       const fields = {
         title: title.value.trim(),
         url: link,
-        price: price.value.trim() || null,
+        price: price.value.trim() ? (formatPrice(price.value, currency) || price.value.trim()) : null,
         note: note.value.trim() || null,
         favorite: favorite.checked,
       };
