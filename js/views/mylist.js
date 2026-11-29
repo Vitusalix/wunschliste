@@ -11,9 +11,12 @@ import { draftList } from './draftcards.js';
 
 export { openWishForm };
 
+// Every refresh (once a minute and whenever somebody changes something) only replaces the cards: redrawing the quick
+// add field would take the text and the keyboard away from a person who is typing. That is what node.refresh is for;
+// a property, so that a cached older app.js still gets the plain node it expects.
 export function renderMyList() {
-  const wishes = openWishesOf(state.me.id);
-  return h('div', { class: 'page' },
+  let parts = [draftList(), wishList()];
+  const node = h('div', { class: 'page' },
     h('header', { class: 'page-head' },
       h('a', { class: 'back', href: '#/' }, icon('back'), 'Übersicht'),
       h('h1', null, 'Meine Wünsche')),
@@ -22,24 +25,41 @@ export function renderMyList() {
     quickAdd(),
     h('button', { class: 'btn ghost wide on-dark', type: 'button', onClick: () => openImport() },
       'Ganze Liste übernehmen (aus Docs, Word, Notizen)'),
-    draftList(),
-    wishes.length
-      ? h('ul', { class: 'cards' }, wishes.map(ownWishCard))
-      : h('div', { class: 'empty' },
-        h('p', { class: 'empty-title' }, 'Noch keine Wünsche'),
-        h('p', null, 'Füg oben einfach einen Link aus einem Shop ein. Name, Preis und Bild kommen dann von selbst.')));
+    parts);
+  node.refresh = () => {
+    const fresh = [draftList(), wishList()];
+    parts.forEach((part, i) => part.replaceWith(fresh[i]));
+    parts = fresh;
+  };
+  return node;
 }
+
+function wishList() {
+  const wishes = openWishesOf(state.me.id);
+  return wishes.length
+    ? h('ul', { class: 'cards' }, wishes.map(ownWishCard))
+    : h('div', { class: 'empty' },
+      h('p', { class: 'empty-title' }, 'Noch keine Wünsche'),
+      h('p', null, 'Füg oben einfach einen Link aus einem Shop ein. Name, Preis und Bild kommen dann von selbst.'));
+}
+
+// What is in the quick add field also survives a look at another screen.
+let typed = { owner: null, text: '' };
 
 // One field for everything: a shop link opens the form already filled in, plain text becomes the name.
 function quickAdd() {
+  const owner = state.me.id;
   const input = h('input', { class: 'quick-input', autocomplete: 'off', enterkeyhint: 'go',
+    value: typed.owner === owner ? typed.text : '',
     placeholder: 'Link einfügen oder Wunsch eintippen', 'aria-label': 'Neuer Wunsch' });
+  input.addEventListener('input', () => { typed = { owner, text: input.value }; });
   const go = h('button', { class: 'btn primary icon-only', type: 'submit', 'aria-label': 'Hinzufügen' }, icon('plus'));
   const form = h('form', { class: 'quick-add' }, input, go);
   const open = () => {
     const text = input.value.trim();
     const url = findUrl(text);
     input.value = '';
+    typed = { owner, text: '' };
     if (url) openWishForm(null, { url, title: text.replace(url, '').trim() });
     else openWishForm(null, { title: text });
   };

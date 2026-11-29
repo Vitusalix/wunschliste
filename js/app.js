@@ -48,15 +48,19 @@ function render(force = false) {
     root.replaceChildren(topBar(), h('div', { class: 'page' }, h('p', { class: 'muted' }, 'Lädt …')));
     return;
   }
-  // Chat keeps its composer; only its message list is refreshed.
+  // The chat keeps its composer and the own list its quick add field; only what they show is refreshed.
   if (!force && key === current.key && current.update) {
+    root.querySelector('main')?.classList.remove('enter'); // replaced cards must not make their entrance again
     current.update();
+    root.querySelector('.tabbar')?.replaceWith(tabBar(tabOf(key)));
     return;
   }
   let view;
   let update = null;
-  if (key === 'me') view = renderMyList();
-  else if (key.startsWith('list:')) view = renderList(key.slice(5));
+  if (key === 'me') {
+    view = renderMyList();
+    update = view.refresh || null;
+  } else if (key.startsWith('list:')) view = renderList(key.slice(5));
   else if (key.startsWith('chat:')) ({ node: view, update } = mountChat(key.slice(5)));
   else if (key === 'chats') view = renderChats();
   else if (key === 'admin') view = renderAdmin(() => render(true));
