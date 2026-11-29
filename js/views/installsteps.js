@@ -1,8 +1,12 @@
 // What to do by hand, one short sentence per drawing. Menu texts differ between versions, so the sentences name the
 // word to look for instead of the whole line.
-import { drawMenu, drawRow, drawDialog, drawHome, drawShare, drawAdd, drawMessage, drawAddress } from './installart.js';
+// Nobody is ever sent to an address bar: what people copy there is the whole message, the browser takes that for a
+// search, and the personal code would end up at a search engine.
+import { drawMenu, drawRow, drawDialog, drawHome, drawShare, drawAdd, drawMessage, drawField } from './installart.js';
 
 const home = { art: drawHome, text: 'Auf deinem Startbildschirm liegt jetzt dieses Zeichen. Tippe ab jetzt immer darauf.' };
+
+const ONLY_HERE = 'Bitte nur in dieses Feld, nicht oben in die Adresszeile und nicht in eine Suche.';
 
 const STEPS = {
   chrome: {
@@ -21,7 +25,7 @@ const STEPS = {
       { art: () => drawMenu({ bottom: true, lines: true }), text: 'Tippe unten rechts auf die drei Striche.' },
       { art: () => drawRow('Seite hinzufügen zu', 'plus'), text: 'Tippe auf „Seite hinzufügen zu“ und dann auf „Startbildschirm“.' },
       { art: () => drawDialog('Hinzufügen', 'Abbrechen'), text: 'Tippe auf „Hinzufügen“ oder „Installieren“.',
-        hint: 'Warnt dein Handy vor der App? Dann öffne den Link aus deiner Nachricht lieber in Chrome.' },
+        hint: 'Warnt dein Handy vor der App? Dann tippe unten auf „Später“ und frag die Person, die dir den Link geschickt hat.' },
       home,
     ],
   },
@@ -40,30 +44,38 @@ const STEPS = {
       { art: () => drawRow('Zum Home-Bildschirm', 'plus'), text: 'Wische in der Liste nach oben und tippe auf „Zum Home-Bildschirm“.' },
       { art: drawAdd, text: 'Tippe oben rechts auf „Hinzufügen“.' },
       { art: drawHome, text: 'Öffne die Wunschliste über das neue Zeichen. Sie fragt dich einmal nach deinem Link.' },
-      { art: () => drawMessage('Kopieren'), text: 'Geh zu der Nachricht mit deinem Link. Drück lange darauf und tippe auf „Kopieren“. '
-        + 'Füge ihn dann in der Wunschliste ein.' },
-    ],
-  },
-  'android-inapp': {
-    note: 'Diese Seite ist in einer anderen App geöffnet. Von hier geht das Installieren nicht, aber so:',
-    steps: [
-      { art: () => drawMessage('Kopieren'), text: 'Geh zurück zu der Nachricht mit deinem Link. Drück lange darauf und tippe auf „Kopieren“.' },
-      { art: () => drawAddress('Einfügen'), text: 'Öffne Chrome. Drück lange in die Zeile ganz oben, tippe auf „Einfügen“ und dann auf der Tastatur auf „Los“ oder ↵.' },
-    ],
-  },
-  'ios-inapp': {
-    note: 'Diese Seite ist in einer anderen App geöffnet. Von hier geht es nicht, aber so:',
-    steps: [
-      { art: () => drawMessage('Kopieren'), text: 'Geh zurück zu der Nachricht mit deinem Link. Drück lange darauf und tippe auf „Kopieren“.' },
-      { art: () => drawAddress('Einsetzen'), text: 'Öffne Safari. Drück lange in die Adresszeile, tippe auf „Einsetzen“ und dann auf der Tastatur auf „Öffnen“.' },
+      { art: () => drawMessage('Kopieren'), text: 'Geh zu der Nachricht mit deinem Link. Drück lange darauf und tippe auf „Kopieren“.' },
+      { art: () => drawField('Einsetzen'), text: 'Geh zurück in die Wunschliste. Drück lange in das Feld „Dein Link oder Code“, tippe auf „Einsetzen“ '
+        + 'und dann auf „Los geht’s“.', hint: ONLY_HERE },
     ],
   },
   desktop: {
-    note: 'Am Computer brauchst du keine App: Die Seite im Browser reicht. Fürs Handy öffne dort deinen persönlichen Link.',
+    note: 'Am Computer brauchst du keine App: Die Seite im Browser reicht. Fürs Handy: Tippe dort in deiner Nachricht auf den Link.',
     steps: [],
   },
 };
 
-export function stepsFor(kind) {
+// A window inside another app cannot install anything. The way out is its menu; the real browser then asks for the link
+// on our own sign-in page. canCopy: this device knows the code, so the page has a button that copies the bare link.
+function otherBrowser(apple, canCopy) {
+  const paste = apple ? 'Einsetzen' : 'Einfügen';
+  const asks = 'Die Wunschliste öffnet sich noch einmal und fragt nach deinem Link.';
+  const intoField = `Drück lange in das Feld „Dein Link oder Code“, tippe auf „${paste}“ und dann auf „Los geht’s“.`;
+  return {
+    note: 'Diese Seite ist in einer anderen App geöffnet. Von hier geht das Installieren nicht. So klappt es:',
+    steps: [
+      ...(canCopy ? [{ copy: true, text: 'Tippe hier auf „Link kopieren“.' }] : []),
+      { art: () => drawMenu(), text: 'Tippe auf die drei Punkte. Sie sind oben oder unten am Rand.' },
+      { art: () => drawRow('… öffnen', 'out'), text: `Tippe auf „In ${apple ? 'Safari' : 'Chrome'} öffnen“ oder „Im Browser öffnen“.`,
+        hint: 'Du findest das nicht? Frag die Person, die dir den Link geschickt hat.' },
+      ...(canCopy ? [] : [{ art: () => drawMessage('Kopieren'),
+        text: `${asks} Geh zu der Nachricht mit deinem Link, drück lange darauf und tippe auf „Kopieren“.` }]),
+      { art: () => drawField(paste), text: canCopy ? `${asks} ${intoField}` : `Geh zurück zur Wunschliste. ${intoField}`, hint: ONLY_HERE },
+    ],
+  };
+}
+
+export function stepsFor(kind, { canCopy = false } = {}) {
+  if (kind.endsWith('-inapp')) return otherBrowser(kind === 'ios-inapp', canCopy);
   return STEPS[kind] || STEPS.chrome;
 }

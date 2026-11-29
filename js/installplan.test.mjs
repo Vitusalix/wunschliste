@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { browserKind, afterInvite, shouldOffer, screenFor, afterAsking, WAIT_SECONDS } from './installplan.js';
 import { inviteText } from './invitetext.js';
+import { stepsFor } from './views/installsteps.js';
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed += 1; console.log(`ok  ${name}`); };
@@ -88,5 +89,34 @@ test('the whole message pasted into the sign-in field still gives the right code
 });
 test('the message names the button exactly as it is written on the page', () => {
   assert.ok(inviteText('Mia', LINK).includes('„App installieren“'));
+});
+
+// Whoever pastes a copied message into an address bar searches for it, code included. No step may ask for that.
+const KINDS = ['chrome', 'samsung', 'firefox', 'ios', 'android-inapp', 'ios-inapp', 'desktop'];
+const all = KINDS.flatMap((k) => [true, false].map((canCopy) => ({ k, canCopy, ...stepsFor(k, { canCopy }) })));
+test('no step leads to an address bar or a search', () => {
+  for (const { k, note = '', steps } of all) {
+    for (const text of [note, ...steps.map((s) => s.text)]) assert.ok(!/adresszeile|adresse|zeile ganz oben|suche|eintippen/i.test(text), `${k}: ${text}`);
+    for (const { hint = '' } of steps) if (/adresszeile|suche/i.test(hint)) assert.match(hint, /^Bitte nur in dieses Feld, nicht /);
+  }
+});
+test('whoever pastes is told exactly where, and warned', () => {
+  for (const { k, steps } of all) {
+    for (const s of steps.filter((x) => /„Einfügen“|„Einsetzen“/.test(x.text))) {
+      assert.ok(s.text.includes('in das Feld „Dein Link oder Code“'), k);
+      assert.ok(s.hint?.includes('nicht oben in die Adresszeile'), k);
+    }
+  }
+});
+test('no step sends a link from one browser to another by hand', () => {
+  for (const { k, steps } of all) for (const s of steps) assert.ok(!/öffne (chrome|safari|den link)|link .*lieber in/i.test(`${s.text} ${s.hint || ''}`), `${k}: ${s.text}`);
+});
+test('inside another app: the copy button only with a known code, otherwise the message by hand', () => {
+  for (const k of ['android-inapp', 'ios-inapp']) {
+    assert.equal(stepsFor(k, { canCopy: true }).steps.filter((s) => s.copy).length, 1);
+    assert.ok(!stepsFor(k, { canCopy: true }).steps.some((s) => s.text.includes('„Kopieren“')));
+    assert.equal(stepsFor(k, { canCopy: false }).steps.filter((s) => s.copy).length, 0);
+    assert.ok(stepsFor(k, { canCopy: false }).steps.some((s) => s.text.includes('„Kopieren“')));
+  }
 });
 console.log(`install: ${passed}/${passed} passed`);

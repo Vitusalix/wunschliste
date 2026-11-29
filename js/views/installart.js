@@ -38,6 +38,7 @@ export function drawRow(label, sign = '') {
   const mark = {
     plus: '<path class="a-stroke" d="M62 66h22v22H62zM73 71v12M67 77h12"/>',
     phone: '<path class="a-stroke" d="M65 63h16v28H65zM73 69v11M68 76l5 5 5-5"/>',
+    out: '<path class="a-stroke" d="M73 67h-9v20h20v-9M77 64h9v9M86 64L72 78"/>',
   }[sign] || '';
   return art(154, '<rect class="a-phone" x="36" y="6" width="248" height="142" rx="16"/>'
     + `${line(60, 28, 150)}<rect class="a-hot" x="44" y="52" width="232" height="50" rx="10"/>${mark}`
@@ -84,7 +85,9 @@ export function drawMessage(action) {
     + `<rect class="a-bar" x="150" y="94" width="134" height="40" rx="10"/><text class="a-text a-mid" x="217" y="120">${action}</text>`);
 }
 
-export function drawAddress(action) {
-  return art(120, `${phoneTop(120)}<rect class="a-hot" x="52" y="26" width="216" height="38" rx="19"/><text class="a-soft" x="70" y="51">Adresse eingeben</text>`
-    + `<rect class="a-bar" x="70" y="72" width="110" height="38" rx="10"/><text class="a-text a-mid" x="125" y="97">${action}</text>`);
+// The sign-in page of the wish list, named like its field in gate.js. Never a drawing of an address bar (see installsteps.js).
+export function drawField(action) {
+  return art(170, `${phoneTop(170)}<text class="a-text a-row" x="56" y="44">Dein Link oder Code</text>`
+    + '<rect class="a-hot" x="52" y="56" width="216" height="44" rx="10"/>'
+    + `<rect class="a-bar" x="70" y="112" width="120" height="40" rx="10"/><text class="a-text a-mid" x="130" y="138">${action}</text>`);
 }

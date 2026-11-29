@@ -4,9 +4,9 @@ import { browserKind, afterInvite, shouldOffer, screenFor, afterAsking, WAIT_SEC
 
 const KEY = 'wunschliste-install';
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-const canOffer = 'onbeforeinstallprompt' in window;
 
 export const kind = browserKind({ ua: navigator.userAgent, platform: navigator.platform, touchPoints: navigator.maxTouchPoints });
+const canOffer = 'onbeforeinstallprompt' in window && !kind.endsWith('-inapp'); // nothing to wait for inside another app
 
 let offer = null; // the browser's own install dialog, good for one use
 let step = 'start';

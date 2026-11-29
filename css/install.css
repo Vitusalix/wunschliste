@@ -23,6 +23,7 @@
 .gate .install-steps .card { margin: 0; }
 .install-steps .lead { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
 .install-steps .art + p { margin: 12px 0 0; }
+[data-look] .install .install-steps .btn.huge { min-height: 64px; margin: 0; font-size: 1.25rem; }
 .install-no {
   flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
   background: var(--accent-fill); color: var(--accent-ink); font-weight: 800; font-size: 1.1rem; line-height: 1;

@@ -28,7 +28,7 @@ function codeForm(onReady) {
   return h('div', { class: 'page gate' },
     h('div', { class: 'gate-star', 'aria-hidden': 'true' }, logo()),
     h('h1', null, 'Unsere Wunschliste'),
-    h('p', null, 'Diese Wunschliste ist privat. Öffne einfach deinen persönlichen Link aus der Nachricht, '
+    h('p', null, 'Diese Wunschliste ist privat. Tippe in der Nachricht auf deinen persönlichen Link, '
       + 'oder füge ihn hier ein.'),
     h('div', { class: 'card' }, form),
     h('p', { class: 'muted small' }, 'Keinen Link bekommen? Frag die Person, die dich eingeladen hat.'));

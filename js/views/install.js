@@ -2,10 +2,11 @@
 // js/install.js knows where the person is; this file only shows it. Other browsers get drawn steps instead of a dialog.
 import { h, toast } from '../ui.js';
 import { state } from '../store.js';
+import { savedCode, inviteLink } from '../supa.js';
 import { kind, screen, hasOffer, isStandalone, secondsWaited, onInstallChange, begin, byHand, later, seen } from '../install.js';
 import { WAIT_SECONDS } from '../installplan.js';
 import { stepsFor } from './installsteps.js';
-import { drawDialog, drawHome } from './installart.js';
+import { drawDialog } from './installart.js';
 
 const apple = kind.startsWith('ios');
 const device = kind === 'desktop' ? 'Computer' : 'Handy';
@@ -19,6 +20,40 @@ const laterButton = () => button('Später', () => {
   home();
   toast('Du findest das jederzeit in der Hilfe: oben rechts auf ? tippen.');
 }, 'ghost later');
+
+// The bare link only, never the message around it: pasted into a browser that is an address and not a search.
+let copyFailed = false;
+let redraw = () => {};
+function ownLink() {
+  try {
+    const code = savedCode();
+    return code ? inviteLink(code) : null;
+  } catch { return null; }
+}
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch { /* windows inside other apps often forbid it, the old way may still work */ }
+  const box = h('textarea', { value: text, readonly: true, class: 'visually-hidden' });
+  document.body.append(box);
+  box.select();
+  let copied = false;
+  try { copied = document.execCommand('copy'); } catch { /* then the message has to be copied by hand */ }
+  box.remove();
+  return copied;
+}
+function copyButton() {
+  const btn = button('Link kopieren', async () => {
+    const link = ownLink();
+    if (link && await copyText(link)) btn.textContent = 'Link ist kopiert ✓';
+    else {
+      copyFailed = true;
+      redraw();
+    }
+  });
+  return btn;
+}
 
 // The icon as it will look on the home screen.
 function appIcon(size = '') {
@@ -71,15 +106,15 @@ const SCREENS = {
     laterButton(),
   ],
   manual: () => {
-    const { note, steps } = stepsFor(kind);
+    const { note, steps } = stepsFor(kind, { canCopy: Boolean(ownLink()) && !copyFailed });
     const installable = steps.length && !kind.endsWith('inapp');
     return [
       title(installable ? 'So geht es Schritt für Schritt' : 'Fast geschafft'),
       hasOffer() ? [lead('Es geht jetzt doch mit einem Tippen:'), button('App installieren', begin)] : null,
       note ? lead(note) : null,
-      steps.length ? h('ol', { class: 'install-steps' }, steps.map(({ art, text, hint }, i) => h('li', { class: 'card' },
+      steps.length ? h('ol', { class: 'install-steps' }, steps.map(({ art, copy, text, hint }, i) => h('li', { class: 'card' },
         h('p', { class: 'lead' }, h('span', { class: 'install-no', 'aria-hidden': 'true' }, String(i + 1)), h('span', null, text)),
-        art(),
+        copy ? copyButton() : art(),
         hint ? h('p', { class: 'muted' }, hint) : null))) : null,
       installable ? button('Ich sehe das Zeichen', seen) : null,
       laterButton(),
@@ -90,7 +125,8 @@ const SCREENS = {
     lead('Ab jetzt tippst du immer auf dieses Zeichen:'),
     appIcon('big'),
     h('p', { class: 'muted' }, apple
-      ? 'Beim ersten Öffnen fragt die Wunschliste einmal nach deinem Link. Kopiere dafür die Nachricht, in der er steht, und füge sie ein.'
+      ? 'Beim ersten Öffnen fragt die Wunschliste einmal nach deinem Link. Kopiere dafür die Nachricht, in der er steht, und '
+        + 'füge sie dort in das Feld „Dein Link oder Code“ ein.'
       : 'Es liegt auf deinem Startbildschirm. Siehst du es nicht, warte eine Minute. Oder wische auf dem Startbildschirm '
         + 'nach oben: Dort stehen alle deine Apps.'),
     button('Weiter zur Wunschliste', () => { seen(); home(); }),
@@ -113,7 +149,7 @@ export function renderInstall() {
   let shown = null;
   const draw = () => {
     const name = screen();
-    const now = `${name}${hasOffer()}`;
+    const now = `${name}${hasOffer()}${copyFailed}`;
     if (now !== shown) {
       const first = shown === null;
       shown = now;
@@ -125,6 +161,7 @@ export function renderInstall() {
     }
     node.querySelector('.install-bar > span')?.style.setProperty('--p', `${Math.round((secondsWaited() / WAIT_SECONDS) * 100)}%`);
   };
+  redraw = draw;
   onInstallChange(draw);
   draw();
   return node;
