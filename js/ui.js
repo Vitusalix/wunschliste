@@ -94,18 +94,22 @@ export function toast(message, kind = 'info') {
   toastTimer = setTimeout(() => { box.className = 'toast'; }, kind === 'error' ? 5000 : 2600);
 }
 
-// Everything filled in inside a sheet, as one comparable text (fields, ticks, number of pictures).
+// Everything filled in inside a sheet, as one comparable text (fields, ticks, pictures).
 function fieldState(panel) {
   const values = [...panel.querySelectorAll('input:not([type="file"]), textarea, select')]
     .map((el) => (el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.value));
-  return JSON.stringify([values, panel.querySelectorAll('.thumb').length]);
+  return JSON.stringify([values, [...panel.querySelectorAll('.thumb')].map((el) => el.dataset.key)]);
 }
 
 // Bottom sheet dialog. `build(close)` returns the content node. Resolves with the value passed to close().
-export function sheet(title, build) {
+// However a person closes it, something typed or picked is never thrown away without asking; only close() from
+// inside (saved, deleted, picked) closes right away. prefilled: it opens with input that is not saved yet.
+export function sheet(title, build, { prefilled = false, closeButton = true } = {}) {
   return new Promise((resolve) => {
     const backdrop = h('div', { class: 'sheet-backdrop' });
+    let cancelQuestion = null;
     const close = (value) => {
+      cancelQuestion?.(false); // saved in the meantime: nothing left to ask
       // Slide down from wherever a pull left it (no sheet yet when build() closes right away).
       if (backdrop.firstElementChild) backdrop.firstElementChild.style.transition = '';
       backdrop.classList.add('closing');
@@ -113,28 +117,51 @@ export function sheet(title, build) {
       document.removeEventListener('keydown', onKey);
       resolve(value);
     };
-    const onKey = (event) => { if (event.key === 'Escape') close(undefined); };
+    let untouched = null;
+    const tryClose = async (restore) => {
+      if (fieldState(panel) === untouched) { close(undefined); return; }
+      restore?.();
+      if (cancelQuestion) return;
+      const focused = document.activeElement;
+      const discard = await askDiscard((cancel) => { cancelQuestion = cancel; });
+      cancelQuestion = null;
+      if (discard) close(undefined);
+      else if (!matchMedia('(pointer: coarse)').matches) focused?.focus(); // on a phone the keyboard would pop up again
+    };
+    // Escape is for the topmost sheet only. Holding the key down must not answer the question it has just raised.
+    const onKey = (event) => {
+      const top = [...document.querySelectorAll('.sheet-backdrop:not(.closing)')].pop();
+      if (event.key === 'Escape' && !event.repeat && top === backdrop) tryClose();
+    };
     const panel = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
       h('div', { class: 'sheet-grip' }),
       h('div', { class: 'sheet-head' },
         h('h2', null, title),
-        h('button', { class: 'btn ghost small', type: 'button', onClick: () => close(undefined) }, 'Schließen')),
+        closeButton ? h('button', { class: 'btn ghost small', type: 'button', onClick: () => tryClose() }, 'Schließen') : null),
       build(close));
     backdrop.append(panel);
-    backdrop.addEventListener('click', (event) => { if (event.target === backdrop) close(undefined); });
+    backdrop.addEventListener('click', (event) => { if (event.target === backdrop) tryClose(); });
     document.addEventListener('keydown', onKey);
     document.body.append(backdrop);
-    // Pulling down closes it, but never throws away something typed or picked without asking.
-    const untouched = fieldState(panel);
-    dragToClose(panel, backdrop, async (restore) => {
-      if (fieldState(panel) === untouched) { close(undefined); return; }
-      restore();
-      if (await confirmSheet('Eingaben verwerfen?', 'Was du hier eingetragen hast, ist noch nicht gespeichert.',
-        'Verwerfen', true)) close(undefined);
-    });
+    if (!prefilled) untouched = fieldState(panel);
+    dragToClose(panel, backdrop, tryClose);
     const first = panel.querySelector('input, textarea, select');
     if (first && !matchMedia('(pointer: coarse)').matches) first.focus();
   });
+}
+
+// No "Schließen" at the top: there it would close the question, not the sheet the person wanted to close.
+function askDiscard(onOpen) {
+  return sheet('Eingaben verwerfen?', (close) => {
+    onOpen(close);
+    const keep = h('button', { class: 'btn ghost', type: 'button', onClick: () => close(false) }, 'Weiter bearbeiten');
+    // Takes the focus away from the field underneath, where Enter would save and the keyboard would stay open.
+    setTimeout(() => keep.focus({ preventScroll: true }), 0);
+    return h('div', { class: 'stack' },
+      h('p', null, 'Was du hier eingetragen hast, ist noch nicht gespeichert.'),
+      h('div', { class: 'row end' }, keep,
+        h('button', { class: 'btn danger', type: 'button', onClick: () => close(true) }, 'Verwerfen')));
+  }, { closeButton: false });
 }
 
 export function confirmSheet(title, text, okLabel, danger = false) {

@@ -11,6 +11,7 @@ export function openWishForm(wish = null, prefill = {}) {
   // Picture slots: { path } already stored, or { file } picked/pasted/fetched, not yet uploaded.
   let items = pathsOf(wish).map((path) => ({ path }));
   const removed = [];
+  let added = 0;
   let lastAutoTitle = '';
   let lastLookup = '';
 
@@ -74,7 +75,8 @@ export function openWishForm(wish = null, prefill = {}) {
         } else {
           img = wishImage(item.path, '');
         }
-        return h('div', { class: 'thumb' }, img,
+        item.key = item.key || item.path || `new-${added += 1}`; // so a swapped picture counts as a change
+        return h('div', { class: 'thumb', 'data-key': item.key }, img,
           h('button', { class: 'thumb-remove', type: 'button', 'aria-label': 'Bild entfernen', onClick: () => {
             const [gone] = items.splice(index, 1);
             if (gone.path) removed.push(gone.path);
@@ -217,5 +219,5 @@ export function openWishForm(wish = null, prefill = {}) {
       });
     });
     return form;
-  });
+  }, { prefilled: Boolean(prefill.url || prefill.title) });
 }
