@@ -5,9 +5,9 @@ import { state, actions } from '../store.js';
 import { uploadImage } from '../images.js';
 import { fetchPreview, fetchImageFile, findUrl } from '../preview.js';
 import { docxLines, htmlLines } from '../docx.js';
+import { extractPrice, tidyTitle } from '../importprice.js';
 
 const BULLET = /^\s*(?:[-–—•*·▪●○◦☐☑✓✔]+|\d{1,3}[.)]|[a-z][.)])\s+/i;
-const PRICE = /(?:ca\.?\s*)?(\d{1,5}(?:[.,]\d{1,2})?)\s*(?:€|\beuro\b|\beur\b)|€\s*(\d{1,5}(?:[.,]\d{1,2})?)/i;
 // Lines like "Meine Wunschliste 2026" or "Bücher:" are probably headings, not wishes.
 const HEADING = /wunsch\s*liste|wunschzettel|^weihnachten\b|:$/i;
 
@@ -31,20 +31,17 @@ export function parseLines(lines) {
     if (found) {
       line = line.replace(found, ' ').replace(found.replace(/^https?:\/\//, ''), ' ').replace(/https?:\/\/\S+/g, ' ');
     }
-    let price = null;
-    const priceMatch = line.match(PRICE);
-    if (priceMatch) {
-      price = `${(priceMatch[1] || priceMatch[2]).replace('.', ',')} €`;
-      line = line.replace(priceMatch[0], ' ');
-    }
-    const title = line.replace(/\s+/g, ' ').replace(/^[\s:–—-]+|[\s:–—-]+$/g, '').trim();
+    const { price, rest } = extractPrice(line);
+    const title = tidyTitle(rest);
     const last = items[items.length - 1];
     if (!title && url && !bulleted && last && !last.url) {
       last.url = url;
+      last.heading = false; // "Kuscheldecke:" with its link in the next line is a wish
       continue;
     }
     if (!title && !url) continue;
-    items.push({ title: title.slice(0, 120), url, price, heading: !url && !price && HEADING.test(title) });
+    // Tested on the untidied line: the title has lost the ":" that marks a heading.
+    items.push({ title: title.slice(0, 120), url, price, heading: !url && !price && HEADING.test(line.trim()) });
   }
   return items;
 }

@@ -12,6 +12,11 @@ export function stripCurrency(text) {
   return String(text || '').replace(/€|(?:us-?)?\$|(?:euros?|eur|usd|(?:us-?)?dollar)(?![a-zäöüß])/gi, ' ').replace(/\s+/g, ' ').trim();
 }
 
+// How a saved price is shown: "ca. 25 €", but "ab 20 €" and "max. 50 €" already say how exact they are.
+export function shownPrice(price) {
+  return /^\s*(?:\p{L}|~)/u.test(price) && !/^\s*(?:eur|usd|us\$)/i.test(price) ? price : `ca. ${price}`;
+}
+
 // Returns the formatted amount, or null when there is anything besides one number, a currency and "ca."
 // (then keep what was typed: "ab 20 €", "5 € pro Stück" and "20-30 €" must not lose words).
 export function formatPrice(raw, fallback = 'EUR') {

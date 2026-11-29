@@ -5,6 +5,7 @@ import { wishCover } from '../images.js';
 import { openGallery } from '../gallery.js';
 import { chatAbout, focusPendingWish } from '../nav.js';
 import { celebrate } from '../fx.js';
+import { shownPrice } from '../price.js';
 
 export function renderList(ownerId) {
   const owner = person(ownerId);
@@ -52,7 +53,7 @@ function wishInfo(wish) {
     wishCover(wish, openGallery),
     h('div', { class: 'wish-title' }, wish.favorite ? h('span', { class: 'fav', title: 'Herzenswunsch' }, '★') : null,
       wish.title),
-    wish.price ? h('div', { class: 'wish-price' }, `ca. ${wish.price}`) : null,
+    wish.price ? h('div', { class: 'wish-price' }, shownPrice(wish.price)) : null,
     wish.note ? h('p', { class: 'wish-note' }, wish.note) : null,
     url ? h('a', { class: 'btn ghost small', href: url, target: '_blank', rel: 'noopener noreferrer' },
       icon('link'), hostOf(url)) : null,

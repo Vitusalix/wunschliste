@@ -1,6 +1,6 @@
 // Unit test for js/price.js. Run: node js/price.test.mjs
 import assert from 'node:assert/strict';
-import { formatPrice, detectCurrency, stripCurrency } from './price.js';
+import { formatPrice, detectCurrency, stripCurrency, shownPrice } from './price.js';
 
 const NBSP = ' ';
 const cases = [
@@ -34,5 +34,10 @@ assert.equal(detectCurrency('10'), null);
 // Tapping "$ Dollar" on a saved euro price must really change it.
 assert.equal(formatPrice(stripCurrency(`39${NBSP}€`), 'USD'), `39${NBSP}$`);
 assert.equal(stripCurrency('ab 20 Euro'), 'ab 20');
+for (const [saved, shown] of [['25 €', 'ca. 25 €'], ['20-30 €', 'ca. 20-30 €'], ['ab 20 €', 'ab 20 €'],
+  ['max. 60 Euro', 'max. 60 Euro'], ['ca. 10 €', 'ca. 10 €'], ['$ 5', 'ca. $ 5'], ['EUR 5', 'ca. EUR 5']]) {
+  assert.equal(shownPrice(saved), shown);
+  passed += 1;
+}
 passed += 4;
 console.log(`price: ${passed}/${passed} passed`);

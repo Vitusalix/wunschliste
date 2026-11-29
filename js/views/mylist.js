@@ -4,6 +4,7 @@ import { state, openWishesOf } from '../store.js';
 import { wishCover } from '../images.js';
 import { openGallery } from '../gallery.js';
 import { findUrl } from '../preview.js';
+import { shownPrice } from '../price.js';
 import { openWishForm } from './wishform.js';
 import { openImport } from './import.js';
 
@@ -58,7 +59,7 @@ function ownWishCard(wish) {
     h('div', { class: 'wish-body' },
       h('div', { class: 'wish-title' }, wish.favorite ? h('span', { class: 'fav', title: 'Herzenswunsch' }, '★') : null,
         wish.title),
-      wish.price ? h('div', { class: 'wish-price' }, `ca. ${wish.price}`) : null,
+      wish.price ? h('div', { class: 'wish-price' }, shownPrice(wish.price)) : null,
       wish.note ? h('p', { class: 'wish-note' }, wish.note) : null,
       h('div', { class: 'row wrap' },
         url ? h('a', { class: 'btn ghost small', href: url, target: '_blank', rel: 'noopener noreferrer' },
