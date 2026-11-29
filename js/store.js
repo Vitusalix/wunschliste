@@ -146,17 +146,23 @@ async function act(promise) {
   await loadAll();
 }
 
+// The wish is saved by now. If only reloading fails, that must not look like a failure: trying again would add it twice.
+// On a bad connection supabase-js keeps trying for 7 seconds; nobody has to wait for that in front of the form.
+function reloadAfterAdding() {
+  const reload = loadAll().catch((e) => console.warn('reload failed', e));
+  return Promise.race([reload, new Promise((resolve) => setTimeout(resolve, 2000))]);
+}
+
 export const actions = {
   addWish: async (fields) => {
     must(await sb.from('wishes').insert({ ...fields, owner_id: state.me.id }));
-    // It is saved now. If only reloading fails, that must not look like a failure: trying again would add it twice.
-    await loadAll().catch((e) => console.warn('reload failed', e));
+    await reloadAfterAdding();
   },
   addWishes: async (rows) => {
     const created = must(await sb.from('wishes')
       .insert(rows.map((row) => ({ ...row, owner_id: state.me.id })))
       .select('id, title, url, price'));
-    await loadAll().catch((e) => console.warn('reload failed', e)); // saved all the same, see addWish
+    await reloadAfterAdding();
     return created;
   },
   updateWish: (id, fields) => act(sb.from('wishes').update(fields).eq('id', id)),

@@ -1,6 +1,6 @@
 // Take over an existing list (Google Docs, Word, notes): paste text or pick a .docx/.txt file,
 // check the preview, add all at once. Links get name, price and picture filled in afterwards.
-import { h, sheet, busy, toast, hostOf } from '../ui.js';
+import { h, sheet, busy, toast, hostOf, plural } from '../ui.js';
 import { state, actions, loadAll } from '../store.js';
 import { uploadImage } from '../images.js';
 import { fetchPreview, fetchImageFile, findUrl } from '../preview.js';
@@ -109,7 +109,7 @@ export function openImport() {
       const added = missing.length ? await actions.addWishes(missing) : [];
       const created = arrived.map((wish) => wish || added.shift());
       close(true);
-      toast(`${created.length} Wünsche übernommen`);
+      toast(`${plural(created.length, 'Wunsch', 'Wünsche')} übernommen`);
       enrich(created, chosen);
     }));
 
