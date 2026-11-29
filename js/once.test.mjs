@@ -30,6 +30,13 @@ test('link and price must fit too', () => {
   assert.deepEqual(ids(arrivedWishes(rows, [], [wish('1', 'Buch')], 'anna')), [null, null]);
   assert.deepEqual(ids(arrivedWishes(rows, [], [wish('1', 'Buch', { url: 'https://a.de' }), wish('2', 'Buch', { price: '10 €' })], 'anna')), ['2', '1']);
 });
+test('the note must fit too, also on a second try', () => {
+  const rows = [row('Schuhe', { note: 'Größe 39' }), row('Schuhe', { note: 'Größe 41' }), row('Schuhe')];
+  const there = [wish('1', 'Schuhe', { note: 'Größe 41' }), wish('2', 'Schuhe')];
+  assert.deepEqual(ids(arrivedWishes(rows, [], there, 'anna')), [null, '1', '2']);
+  assert.deepEqual(ids(arrivedWishes(rows, [], [...there, wish('3', 'Schuhe', { note: 'Größe 39' })], 'anna')), ['3', '1', '2']);
+  assert.deepEqual(ids(arrivedWishes([row('Tee', { note: null })], [], [wish('1', 'Tee')], 'anna')), ['1']);
+});
 test('missing and empty link or price are the same', () => {
   assert.deepEqual(ids(arrivedWishes([{ title: 'Buch' }], [], [wish('1', 'Buch')], 'anna')), ['1']);
 });

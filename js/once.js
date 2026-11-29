@@ -12,7 +12,8 @@ export function arrivedWishes(rows, known, wishes, owner) {
   const left = own(wishes, owner).filter((w) => !known.includes(w.id));
   return rows.map((row) => {
     const at = left.findIndex((w) => w.title === row.title
-      && (w.url ?? null) === (row.url ?? null) && (w.price ?? null) === (row.price ?? null));
+      && (w.url ?? null) === (row.url ?? null) && (w.price ?? null) === (row.price ?? null)
+      && (w.note ?? null) === (row.note ?? null));
     return at < 0 ? null : left.splice(at, 1)[0];
   });
 }

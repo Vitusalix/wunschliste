@@ -5,46 +5,17 @@ import { state, actions, loadAll } from '../store.js';
 import { uploadImage } from '../images.js';
 import { fetchPreview, fetchImageFile, findUrl } from '../preview.js';
 import { docxLines, htmlLines } from '../docx.js';
-import { extractPrice, tidyTitle } from '../importprice.js';
+import { readList, missingLines } from '../importlist.js';
 import { knownIds, arrivedWishes } from '../once.js';
 
-const BULLET = /^\s*(?:[-–—•*·▪●○◦☐☑✓✔]+|\d{1,3}[.)]|[a-z][.)])\s+/i;
-// Lines like "Meine Wunschliste 2026" or "Bücher:" are probably headings, not wishes.
-const HEADING = /wunsch\s*liste|wunschzettel|^weihnachten\b|:$/i;
-
-function unwrapGoogle(url) {
-  try {
-    const parsed = new URL(url);
-    if (/(^|\.)google\.[a-z.]+$/.test(parsed.hostname) && parsed.pathname === '/url') return parsed.searchParams.get('q') || url;
-  } catch { /* keep as is */ }
-  return url;
+// Lines -> what becomes of them, see js/importlist.js.
+export function parseLines(lines) {
+  return readList(lines, findUrl);
 }
 
-// Lines -> [{ title, url, price }]. A line with only a link belongs to the line before it.
-export function parseLines(lines) {
-  const items = [];
-  for (const raw of lines) {
-    const bulleted = BULLET.test(raw);
-    let line = raw.replace(BULLET, '').trim();
-    if (line.length < 2) continue;
-    const found = findUrl(line);
-    const url = found ? unwrapGoogle(found) : null;
-    if (found) {
-      line = line.replace(found, ' ').replace(found.replace(/^https?:\/\//, ''), ' ').replace(/https?:\/\/\S+/g, ' ');
-    }
-    const { price, rest } = extractPrice(line);
-    const title = tidyTitle(rest);
-    const last = items[items.length - 1];
-    if (!title && url && !bulleted && last && !last.url) {
-      last.url = url;
-      last.heading = false; // "Kuscheldecke:" with its link in the next line is a wish
-      continue;
-    }
-    if (!title && !url) continue;
-    // Tested on the untidied line: the title has lost the ":" that marks a heading.
-    items.push({ title: title.slice(0, 120), url, price, heading: !url && !price && HEADING.test(line.trim()) });
-  }
-  return items;
+function linkText({ url, title }) {
+  if (!url) return null;
+  return title ? hostOf(url) : 'Name wird im Shop gesucht';
 }
 
 export function openImport() {
@@ -58,14 +29,17 @@ export function openImport() {
     const add = h('button', { class: 'btn primary', type: 'button', disabled: true }, 'Hinzufügen');
 
     const show = (lines) => {
-      items = parseLines(lines).map((item) => ({ ...item, checked: !item.heading }));
+      items = parseLines(lines);
       list.replaceChildren(...items.map((item) => {
-        const box = h('input', { type: 'checkbox', checked: item.checked });
+        // What does not fit cannot be added: shortening it without asking would lose a part of the wish.
+        const box = h('input', { type: 'checkbox', checked: item.checked, disabled: Boolean(item.problem) });
         box.addEventListener('change', () => { item.checked = box.checked; update(); });
         return h('li', null, h('label', { class: 'check' }, box,
           h('span', { class: 'grow' },
             h('span', null, item.title || hostOf(item.url) || 'Link'),
-            h('span', { class: 'muted small' }, [item.price, item.url ? hostOf(item.url) : null].filter(Boolean).join(' · ')))));
+            h('span', { class: 'muted small' }, [item.price, linkText(item), item.why].filter(Boolean).join(' · ')),
+            item.note ? h('span', { class: 'import-note' }, item.note) : null,
+            item.problem ? h('span', { class: 'import-problem' }, item.problem) : null)));
       }));
       update();
     };
@@ -78,11 +52,14 @@ export function openImport() {
     text.addEventListener('paste', (event) => {
       const html = event.clipboardData?.getData('text/html');
       if (!html) return;
-      const lines = htmlLines(html);
-      if (!lines.length) return;
+      const rich = htmlLines(html);
+      if (!rich.length) return;
       event.preventDefault();
-      text.value = lines.join('\n');
-      show(lines);
+      // Rich text has the links, plain text has every word: what only the plain one knows is put at the end.
+      const lines = [...rich, ...missingLines(event.clipboardData.getData('text/plain') || '', rich)];
+      const before = text.value.slice(0, text.selectionStart); // a second part must not push out the first one
+      text.setRangeText(`${before && !before.endsWith('\n') ? '\n' : ''}${lines.join('\n')}\n`, text.selectionStart, text.selectionEnd, 'end');
+      show(text.value.split('\n'));
     });
     text.addEventListener('input', () => show(text.value.split(/\r?\n/)));
     fileInput.addEventListener('change', async () => {
@@ -101,7 +78,7 @@ export function openImport() {
     let known = null; // set by the first try; a second one only adds what has not arrived yet
     add.addEventListener('click', () => busy(add, async () => {
       const chosen = items.filter((i) => i.checked);
-      const rows = chosen.map((i) => ({ title: i.title || hostOf(i.url) || 'Wunsch', url: i.url, price: i.price }));
+      const rows = chosen.map((i) => ({ title: i.title || hostOf(i.url) || 'Wunsch', url: i.url, price: i.price, note: i.note || null }));
       if (known) await loadAll();
       else known = knownIds(state.wishes, state.me.id);
       const arrived = arrivedWishes(rows, known, state.wishes, state.me.id);
@@ -114,7 +91,7 @@ export function openImport() {
     }));
 
     return h('div', { class: 'stack' },
-      h('p', { class: 'muted' }, 'In Google Docs oder Word: alles markieren, kopieren und hier einfügen. '
+      h('p', { class: 'muted' }, 'In Google Docs, Word oder deiner Notiz-App: alles markieren, kopieren und hier einfügen. '
         + 'Oder die Datei direkt wählen (.docx oder .txt).'),
       text,
       h('div', { class: 'row wrap' },

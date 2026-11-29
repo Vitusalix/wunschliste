@@ -69,6 +69,9 @@
 .import-list:empty { display: none; }
 .import-list .check { align-items: flex-start; font-weight: 500; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .import-list .check input { margin-top: 2px; }
+.import-list .check input:disabled + .grow > :first-child { text-decoration: line-through; }
+.import-note { white-space: pre-line; overflow-wrap: anywhere; padding-left: 10px; border-left: 2px solid var(--line-strong); font-size: 0.88rem; color: var(--muted); }
+.import-problem { font-size: 0.88rem; font-weight: 650; color: var(--danger); }
 
 /* three answers below each other, readable on narrow phones */
 .choices { display: flex; flex-direction: column; gap: 10px; }

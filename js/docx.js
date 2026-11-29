@@ -83,21 +83,55 @@ export async function docxLines(file) {
   return lines;
 }
 
-// Pasted rich text (Google Docs, Word, web pages): one line per paragraph/list item, links kept.
+const BLOCK = /^(?:ADDRESS|ARTICLE|BLOCKQUOTE|DD|DIV|DL|DT|FOOTER|H[1-6]|HEADER|LI|MAIN|OL|P|PRE|SECTION|TABLE|TBODY|TD|TH|TR|UL)$/;
+const HIDDEN = /^(?:HEAD|META|NOSCRIPT|SCRIPT|STYLE|TEMPLATE|TITLE)$/;
+
+// Pasted rich text (Google Docs, Word, note apps, web pages): one line per paragraph or list item, links kept,
+// and the boxes of check lists as "[ ]" or "[x]". Everything inside one list item stays in one line.
 export function htmlLines(html) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const lines = [];
-  const blocks = doc.body.querySelectorAll('p, li, h1, h2, h3, h4, div:not(:has(p, li, div)), td');
-  const seen = new Set();
-  for (const block of blocks) {
-    if ([...seen].some((s) => s.contains(block))) continue;
-    seen.add(block);
-    let text = block.textContent.replace(/\s+/g, ' ').trim();
-    for (const a of block.querySelectorAll('a[href]')) {
-      const href = a.getAttribute('href');
-      if (/^https?:/i.test(href) && !text.includes(href)) text += ` ${href}`;
+  let text = '';
+  let urls = [];
+  let box = '';
+  const flush = () => {
+    let line = text.replace(/\s+/g, ' ').trim();
+    for (const url of urls) if (!line.includes(url)) line += ` ${url}`;
+    if (line.trim()) {
+      lines.push(box + line.trim());
+      box = '';
     }
-    if (text) lines.push(text);
-  }
+    text = '';
+    urls = [];
+  };
+  const walk = (node, inItem, pre) => {
+    for (const child of node.childNodes) {
+      if (child.nodeType === 3) {
+        const parts = pre ? child.data.split('\n') : [child.data];
+        parts.forEach((part, i) => { if (i) flush(); text += part; });
+      }
+      if (child.nodeType !== 1 || HIDDEN.test(child.tagName)) continue;
+      const tag = child.tagName;
+      const newItem = tag === 'LI' || child.getAttribute('role') === 'listitem';
+      const list = tag === 'UL' || tag === 'OL';
+      const block = BLOCK.test(tag) || newItem;
+      if (block && (!inItem || newItem || list)) flush();
+      else if (block || tag === 'BR') {
+        if (inItem) text += ' ';
+        else flush();
+      }
+      if (newItem) box = '';
+      const ticked = child.getAttribute('role') === 'checkbox' ? child.getAttribute('aria-checked') : null;
+      if (ticked !== null) box = ticked === 'true' ? '[x] ' : '[ ] ';
+      if (tag === 'INPUT' && child.type === 'checkbox') box = child.hasAttribute('checked') ? '[x] ' : '[ ] ';
+      if (tag === 'A' && /^https?:/i.test(child.getAttribute('href') || '')) urls.push(child.getAttribute('href'));
+      walk(child, (inItem || newItem) && !(list || tag === 'TD'), pre || tag === 'PRE');
+      if (block && (!inItem || newItem || list)) flush();
+      else if (block) text += ' ';
+      if (newItem) box = '';
+    }
+  };
+  walk(doc.body, false, false);
+  flush();
   return lines;
 }
