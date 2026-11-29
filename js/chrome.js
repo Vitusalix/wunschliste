@@ -3,12 +3,13 @@
 import { h, icon, sheet, toast } from './ui.js';
 import { state, totalUnread } from './store.js';
 import { celebrate } from './fx.js';
+import { logo } from './logo.js';
 
 const look = () => window.wishlistLook;
 
 export function topBar() {
   return h('div', { class: 'topbar' },
-    h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand-star', 'aria-hidden': 'true' }, '★'), 'Wunschliste'),
+    h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand-star', 'aria-hidden': 'true' }, logo()), 'Wunschliste'),
     h('nav', { class: 'top-actions' },
       state.me.is_admin ? h('a', { class: 'btn ghost small', href: '#/admin' }, 'Verwaltung') : null,
       h('button', { class: 'btn ghost small icon-only', type: 'button', 'aria-label': 'Darstellung', title: 'Darstellung',

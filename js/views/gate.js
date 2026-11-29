@@ -1,6 +1,7 @@
 // Entry without a known person: claim an invite link/code, or first-time setup (#setup).
 import { h, field, busy, toast } from '../ui.js';
 import { extractCode, claimCode, bootstrap } from '../supa.js';
+import { logo } from '../logo.js';
 
 export function renderGate(onReady, { setup = false } = {}) {
   return setup ? setupForm(onReady) : codeForm(onReady);
@@ -25,7 +26,7 @@ function codeForm(onReady) {
     });
   });
   return h('div', { class: 'page gate' },
-    h('div', { class: 'gate-star', 'aria-hidden': 'true' }, '★'),
+    h('div', { class: 'gate-star', 'aria-hidden': 'true' }, logo()),
     h('h1', null, 'Unsere Wunschliste'),
     h('p', null, 'Diese Wunschliste ist privat. Öffne einfach deinen persönlichen Link aus der Nachricht, '
       + 'oder füge ihn hier ein.'),
@@ -54,7 +55,7 @@ function setupForm(onReady) {
     });
   });
   return h('div', { class: 'page gate' },
-    h('div', { class: 'gate-star', 'aria-hidden': 'true' }, '★'),
+    h('div', { class: 'gate-star', 'aria-hidden': 'true' }, logo()),
     h('h1', null, 'Erste Einrichtung'),
     h('p', null, 'Das geht nur einmal: Wer das hier ausfüllt, verwaltet die Wunschliste und lädt die anderen ein.'),
     h('div', { class: 'card' }, form));
@@ -62,6 +63,6 @@ function setupForm(onReady) {
 
 export function renderClaiming() {
   return h('div', { class: 'page gate' },
-    h('div', { class: 'gate-star spin', 'aria-hidden': 'true' }, '★'),
+    h('div', { class: 'gate-star spin', 'aria-hidden': 'true' }, logo()),
     h('p', null, 'Einen Moment, ich melde dich an …'));
 }

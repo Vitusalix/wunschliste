@@ -1,0 +1,13 @@
+/* Logo in the top bar and on the loading and sign-in screens. */
+.logo { display: block; width: 24px; height: 24px; flex: none; --logo-leaf: #8fcfa6; --logo-berry: #fff1d6; }
+.logo .logo-xmas { display: none; }
+[data-look="xmas"] .logo .logo-plain { display: none; }
+[data-look="xmas"] .logo .logo-xmas { display: inline; }
+.brand-star { display: grid; }
+[data-look="neon"][data-mode="dark"] .brand-star .logo { filter: drop-shadow(0 0 6px rgba(255, 61, 154, 0.55)); }
+.gate-star { display: grid; place-items: center; }
+.gate-star .logo { width: 72px; height: 72px; }
+[data-look="neon"][data-mode="dark"] .gate-star .logo { filter: drop-shadow(0 0 14px rgba(255, 61, 154, 0.55)); }
+/* gold on cream is hard to see, so the light Christmas page uses the red accent */
+[data-look="xmas"][data-mode="light"] .gate-star { color: var(--accent); }
+[data-look="xmas"][data-mode="light"] .gate-star .logo { --logo-leaf: #2f6b4a; --logo-berry: #a8741a; }
