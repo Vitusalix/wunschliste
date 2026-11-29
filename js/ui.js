@@ -1,4 +1,5 @@
 // Small DOM helpers. All user content goes in as text nodes, never as HTML.
+import { dragToClose } from './sheetdrag.js';
 
 export function h(tag, props, ...children) {
   const el = document.createElement(tag);
@@ -93,13 +94,22 @@ export function toast(message, kind = 'info') {
   toastTimer = setTimeout(() => { box.className = 'toast'; }, kind === 'error' ? 5000 : 2600);
 }
 
+// Everything filled in inside a sheet, as one comparable text (fields, ticks, number of pictures).
+function fieldState(panel) {
+  const values = [...panel.querySelectorAll('input:not([type="file"]), textarea, select')]
+    .map((el) => (el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.value));
+  return JSON.stringify([values, panel.querySelectorAll('.thumb').length]);
+}
+
 // Bottom sheet dialog. `build(close)` returns the content node. Resolves with the value passed to close().
 export function sheet(title, build) {
   return new Promise((resolve) => {
     const backdrop = h('div', { class: 'sheet-backdrop' });
     const close = (value) => {
+      // Slide down from wherever a pull left it (no sheet yet when build() closes right away).
+      if (backdrop.firstElementChild) backdrop.firstElementChild.style.transition = '';
       backdrop.classList.add('closing');
-      setTimeout(() => backdrop.remove(), 180);
+      setTimeout(() => backdrop.remove(), 220);
       document.removeEventListener('keydown', onKey);
       resolve(value);
     };
@@ -114,6 +124,14 @@ export function sheet(title, build) {
     backdrop.addEventListener('click', (event) => { if (event.target === backdrop) close(undefined); });
     document.addEventListener('keydown', onKey);
     document.body.append(backdrop);
+    // Pulling down closes it, but never throws away something typed or picked without asking.
+    const untouched = fieldState(panel);
+    dragToClose(panel, backdrop, async (restore) => {
+      if (fieldState(panel) === untouched) { close(undefined); return; }
+      restore();
+      if (await confirmSheet('Eingaben verwerfen?', 'Was du hier eingetragen hast, ist noch nicht gespeichert.',
+        'Verwerfen', true)) close(undefined);
+    });
     const first = panel.querySelector('input, textarea, select');
     if (first && !matchMedia('(pointer: coarse)').matches) first.focus();
   });
