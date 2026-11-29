@@ -147,7 +147,11 @@ async function act(promise) {
 }
 
 export const actions = {
-  addWish: (fields) => act(sb.from('wishes').insert({ ...fields, owner_id: state.me.id })),
+  addWish: async (fields) => {
+    must(await sb.from('wishes').insert({ ...fields, owner_id: state.me.id }));
+    // It is saved now. If only reloading fails, that must not look like a failure: trying again would add it twice.
+    await loadAll().catch((e) => console.warn('reload failed', e));
+  },
   addWishes: async (rows) => {
     const created = must(await sb.from('wishes')
       .insert(rows.map((row) => ({ ...row, owner_id: state.me.id })))
