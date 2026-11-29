@@ -1,28 +1,65 @@
 // Add/edit sheet for a wish: a shop link fills in name, price and picture; several pictures possible.
-import { h, icon, sheet, field, busy, toast, confirmSheet, safeUrl } from '../ui.js';
-import { state, actions } from '../store.js';
+// A new wish is kept as a draft on this device while it is typed (js/drafts.js), until it is saved or thrown away.
+import { h, icon, sheet, field, busy, toast, confirmSheet, safeUrl, plural } from '../ui.js';
+import { state, actions, loadAll } from '../store.js';
 import { uploadImage, removeImages, wishImage, pathsOf, MAX_IMAGES } from '../images.js';
 import { fetchPreview, fetchImageFile, findUrl } from '../preview.js';
 import { formatPrice, detectCurrency, stripCurrency } from '../price.js';
+import { saveDraft, removeDraft, isEmpty, contentOf, makeAttempt, findSaved } from '../drafts.js';
 
-// wish: existing wish to edit, or null. prefill: { url, title } for a new wish (quick add, share, import).
+const draftsChanged = () => dispatchEvent(new Event('wishlist-drafts'));
+
+// wish: existing wish to edit, or null. prefill for a new wish: { url, title } (quick add, share) or { draft }.
 export function openWishForm(wish = null, prefill = {}) {
   const editing = Boolean(wish);
-  // Picture slots: { path } already stored, or { file } picked/pasted/fetched, not yet uploaded.
+  const draft = (!editing && prefill.draft) || null;
+  const start = draft || prefill;
+  // Picture slots: { path } already stored, { file } picked or pasted, { file, shop } fetched from the shop.
   let items = pathsOf(wish).map((path) => ({ path }));
   const removed = [];
   let added = 0;
-  let lastAutoTitle = '';
+  let lastAutoTitle = draft?.autoTitle || '';
   let lastLookup = '';
 
+  // ---------- draft of a new wish ----------
+  const owner = state.me?.id;
+  const draftId = draft?.id || crypto.randomUUID();
+  let ended = false; // saved, thrown away or closed: a late answer from the shop must not write anything any more
+  let lookedUp = draft?.looked ? draft.url : null; // the link the shop has already answered for
+  let pendingShop = draft?.shopImage || null; // shop picture that is still to be fetched
+  let attempt = draft?.attempt || null;
+  let current = null; // the form as a draft, set below as soon as the fields exist
+  const ownPhotos = () => items.filter((item) => item.file && !item.shop).length;
+  const missingPhotos = () => (ownPhotos() ? 0 : draft?.photos || 0);
+  const keep = () => {
+    if (editing || ended) return false;
+    if (isEmpty(current())) { removeDraft(owner, draftId); return false; }
+    return saveDraft(owner, current());
+  };
+  const drop = () => { ended = true; removeDraft(owner, draftId); draftsChanged(); };
+  const keeping = editing ? null : {
+    // An opened draft is kept while typing, so there is only something to ask if not everything could be kept.
+    changed: () => (draft
+      ? (!isEmpty(current()) && !keep()) || ownPhotos() > 0
+      : !isEmpty(current()) || current().favorite || items.length > 0),
+    offer: () => (keep() ? {
+      text: 'Als Entwurf bleibt es auf diesem Gerät und liegt oben in „Meine Wünsche“.'
+        + (ownPhotos() ? ' Eigene Fotos kommen nicht mit, die wählst du dann neu.' : ''),
+      dropLabel: draft ? 'Entwurf löschen' : 'Verwerfen',
+    } : null),
+    // Not offered (the device did not keep it): then an older version of an opened draft must stay.
+    drop: (offered) => { if (offered || !draft) drop(); else ended = true; },
+  };
+
   return sheet(editing ? 'Wunsch bearbeiten' : 'Neuer Wunsch', (close) => {
-    const url = h('input', { type: 'url', inputmode: 'url', maxlength: 2000, value: wish?.url || prefill.url || '',
+    const url = h('input', { type: 'url', inputmode: 'url', maxlength: 2000, value: wish?.url || start.url || '',
       placeholder: 'Link aus dem Shop einfügen', autocomplete: 'off' });
-    const title = h('input', { maxlength: 120, value: wish?.title || prefill.title || '',
+    const title = h('input', { maxlength: 120, value: wish?.title || start.title || '',
       placeholder: 'z. B. Kuschelsocken', autocomplete: 'off' });
-    const price = h('input', { maxlength: 30, value: wish?.price || '', placeholder: 'z. B. 25', autocomplete: 'off' });
+    const startPrice = wish?.price || draft?.price || '';
+    const price = h('input', { maxlength: 30, value: startPrice, placeholder: 'z. B. 25', autocomplete: 'off' });
     // Currency switch with a live preview; typing $ or € flips the switch by itself.
-    let currency = detectCurrency(wish?.price || '') || 'EUR';
+    let currency = detectCurrency(startPrice) || draft?.currency || 'EUR';
     const preview = h('p', { class: 'price-preview', 'aria-live': 'polite' });
     const CODES = ['EUR', 'USD'];
     const curButtons = CODES.map((code) => h('button', { type: 'button', role: 'radio',
@@ -41,6 +78,7 @@ export function openWishForm(wish = null, prefill = {}) {
       const typed = detectCurrency(price.value);
       if (typed && typed !== code) price.value = `${stripCurrency(price.value)} ${code === 'EUR' ? '€' : '$'}`;
       setCurrency(code);
+      keep();
     };
     price.addEventListener('input', () => {
       const typed = detectCurrency(price.value);
@@ -49,21 +87,29 @@ export function openWishForm(wish = null, prefill = {}) {
     });
     showPreview();
     const note = h('textarea', { maxlength: 1000, rows: 3, placeholder: 'Größe, Farbe, was dir wichtig ist …' },
-      wish?.note || '');
-    const favorite = h('input', { type: 'checkbox', checked: Boolean(wish?.favorite) });
+      wish?.note || draft?.note || '');
+    const favorite = h('input', { type: 'checkbox', checked: Boolean(wish?.favorite || draft?.favorite) });
     const status = h('p', { class: 'autofill-status', 'aria-live': 'polite' });
     const thumbs = h('div', { class: 'thumbs' });
+    const photoHint = h('p', { class: 'field-hint photo-hint', 'aria-live': 'polite' });
     const fileInput = h('input', { type: 'file', accept: 'image/*', multiple: true, class: 'visually-hidden' });
 
-    const addFiles = (files) => {
+    current = () => ({
+      id: draftId, title: title.value, url: url.value, price: price.value, currency, note: note.value,
+      favorite: favorite.checked, autoTitle: lastAutoTitle, looked: Boolean(lookedUp) && lookedUp === url.value.trim(),
+      shopImage: items.find((item) => item.shop)?.shop || pendingShop, photos: ownPhotos() || missingPhotos(), attempt,
+    });
+
+    const addFiles = (files, shop = null) => {
       for (const file of files) {
         if (items.length >= MAX_IMAGES) {
           toast(`Höchstens ${MAX_IMAGES} Bilder pro Wunsch.`, 'error');
           break;
         }
-        if (file && file.size > 0) items.push({ file });
+        if (file && file.size > 0) items.push({ file, shop });
       }
       renderThumbs();
+      keep();
     };
 
     const renderThumbs = () => {
@@ -81,8 +127,12 @@ export function openWishForm(wish = null, prefill = {}) {
             const [gone] = items.splice(index, 1);
             if (gone.path) removed.push(gone.path);
             renderThumbs();
+            keep();
           } }, '×'));
       }));
+      const missing = missingPhotos();
+      photoHint.textContent = missing
+        ? `${plural(missing, 'eigenes Foto ist', 'eigene Fotos sind')} nicht im Entwurf. Bitte neu wählen.` : '';
     };
     renderThumbs();
     fileInput.addEventListener('change', () => {
@@ -105,6 +155,17 @@ export function openWishForm(wish = null, prefill = {}) {
       }
     };
 
+    // Only as the first picture, except when it comes back for an opened draft: there it may join photos picked anew.
+    const addShopPicture = async (image) => {
+      pendingShop = image;
+      const file = await fetchImageFile(image).catch(() => null);
+      if (ended || pendingShop !== image || !file) return false;
+      pendingShop = null;
+      if (items.length >= (image === draft?.shopImage ? MAX_IMAGES : 1)) return false;
+      addFiles([file], image);
+      return true;
+    };
+
     // Shop link -> fill empty fields and fetch the picture.
     const lookup = async () => {
       const link = findUrl(url.value.trim());
@@ -114,12 +175,13 @@ export function openWishForm(wish = null, prefill = {}) {
       status.textContent = 'Hole Name, Preis und Bild aus dem Shop …';
       status.className = 'autofill-status busy';
       const info = await fetchPreview(link).catch(() => null);
-      if (link !== lastLookup) return;
+      if (ended || link !== lastLookup) return;
       if (!info) {
         status.textContent = 'Der Shop hat nichts verraten. Bitte Name selbst eintragen.';
         status.className = 'autofill-status';
         return;
       }
+      lookedUp = link;
       if (info.title && (!title.value.trim() || title.value === lastAutoTitle)) {
         title.value = info.title;
         lastAutoTitle = info.title;
@@ -128,20 +190,22 @@ export function openWishForm(wish = null, prefill = {}) {
         price.value = info.price;
         price.dispatchEvent(new Event('input'));
       }
-      let gotImage = false;
-      if (info.image && !items.length) {
-        const file = await fetchImageFile(info.image).catch(() => null);
-        if (file && !items.length) {
-          addFiles([file]);
-          gotImage = true;
-        }
-      }
+      pendingShop = info.image && !items.length ? info.image : null;
+      keep();
+      const gotImage = pendingShop ? await addShopPicture(pendingShop) : false;
+      if (ended || link !== lastLookup) return;
       status.textContent = gotImage || items.length ? 'Ausgefüllt. Schau kurz drüber.' : 'Ausgefüllt, aber ohne Bild.';
       status.className = 'autofill-status done';
     };
     url.addEventListener('paste', () => setTimeout(lookup, 0));
     url.addEventListener('change', lookup);
-    if (!editing && prefill.url) setTimeout(lookup, 0);
+    if (draft?.looked) {
+      // Filled in already. Asking again would only bring back what was cleared on purpose, so just fetch the picture.
+      lastLookup = findUrl(url.value.trim()) || '';
+      if (draft.shopImage) addShopPicture(draft.shopImage);
+    } else if (!editing && start.url) {
+      setTimeout(lookup, 0);
+    }
 
     const save = h('button', { class: 'btn primary', type: 'submit' }, editing ? 'Speichern' : 'Hinzufügen');
     const form = h('form', { class: 'stack', novalidate: true },
@@ -156,6 +220,7 @@ export function openWishForm(wish = null, prefill = {}) {
       h('div', { class: 'field' },
         h('span', { class: 'field-label' }, `Bilder (optional, bis zu ${MAX_IMAGES})`),
         thumbs,
+        photoHint,
         h('div', { class: 'row wrap' },
           h('button', { class: 'btn ghost small', type: 'button', onClick: () => fileInput.click() },
             icon('image'), 'Fotos wählen'),
@@ -183,6 +248,22 @@ export function openWishForm(wish = null, prefill = {}) {
       }
     });
 
+    form.addEventListener('input', keep);
+    form.addEventListener('change', keep);
+
+    // The answer to an earlier try may have got lost although the wish arrived: then change that one instead.
+    const addOnce = async (fields) => {
+      if (attempt) await loadAll();
+      const saved = findSaved(attempt, state.wishes, owner);
+      if (saved) {
+        await actions.updateWish(saved.id, fields);
+        return;
+      }
+      attempt = makeAttempt(fields, state.wishes, owner, current());
+      keep();
+      await actions.addWish(fields);
+    };
+
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       const link = url.value.trim() ? (findUrl(url.value.trim()) || url.value.trim()) : null;
@@ -207,17 +288,28 @@ export function openWishForm(wish = null, prefill = {}) {
       busy(save, async () => {
         const paths = [];
         for (const item of items) {
-          paths.push(item.path || await uploadImage(item.file, state.me.id));
+          item.path = item.path || await uploadImage(item.file, state.me.id); // not again if saving has to be repeated
+          paths.push(item.path);
         }
         fields.image_paths = paths;
         fields.image_path = null; // old single-picture column, replaced by image_paths
         if (editing) await actions.updateWish(wish.id, fields);
-        else await actions.addWish(fields);
+        else await addOnce(fields);
+        if (!editing) drop();
         if (removed.length) removeImages(removed).catch(() => {});
         close(true);
         toast(editing ? 'Gespeichert' : 'Wunsch hinzugefügt');
       });
     });
+    if (!draft) keep(); // text from the quick add field or a shared link is safe from the first moment
     return form;
-  }, { prefilled: Boolean(prefill.url || prefill.title) });
+  }, { draft: keeping }).then((result) => {
+    const last = current();
+    if (!editing && !ended && !isEmpty(last) && contentOf(last) !== (draft && contentOf(draft))) {
+      toast('Als Entwurf behalten. Liegt oben in „Meine Wünsche“.');
+    }
+    ended = true;
+    draftsChanged();
+    return result;
+  });
 }

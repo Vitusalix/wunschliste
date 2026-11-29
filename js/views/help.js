@@ -15,6 +15,12 @@ export function renderHelp() {
       h('p', null, 'Wenn ein Geschenk übergeben ist, tippt die schenkende Person „Ist verschenkt“. '
         + 'Dann verschwindet der Wunsch von der Liste.')),
     h('section', { class: 'card stack' },
+      h('h2', null, 'Entwürfe'),
+      h('p', null, 'Einen angefangenen Wunsch sichert die App von selbst auf diesem Gerät. Er liegt als „Entwurf“ oben in '
+        + '„Meine Wünsche“, die anderen sehen ihn nicht. Eigene Fotos wählst du beim Weitermachen neu.'),
+      h('p', null, 'Auf dem iPhone kann Safari Entwürfe löschen, wenn du die Wunschliste eine Woche lang nicht antippst. '
+        + 'Vom Home-Bildschirm aus geöffnet passiert das laut Apple nicht.')),
+    h('section', { class: 'card stack' },
       h('h2', null, 'Chat'),
       h('p', null, 'Zu jeder Liste gibt es einen Chat der Schenkenden. Eine Nachricht antippen, um darauf zu antworten. '
         + 'Mit dem Geschenk-Knopf neben dem Eingabefeld hängst du einen Wunsch an, über den ihr reden wollt. '

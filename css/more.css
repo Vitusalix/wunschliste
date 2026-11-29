@@ -69,3 +69,22 @@
 .import-list:empty { display: none; }
 .import-list .check { align-items: flex-start; font-weight: 500; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .import-list .check input { margin-top: 2px; }
+
+/* three answers below each other, readable on narrow phones */
+.choices { display: flex; flex-direction: column; gap: 10px; }
+.choices .btn.wide { margin: 0; }
+
+/* unfinished wishes: dashed, because they are not on the list yet */
+.drafts:empty, .drafts:empty + .cards { margin-top: 0; }
+.drafts:empty { display: none; }
+.card.draft { display: flex; align-items: flex-end; padding: 0; border: 1.5px dashed var(--line-strong); box-shadow: none; }
+.draft-open {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 8px 14px 16px;
+  border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.draft-open .wish-title { max-width: 100%; overflow-wrap: anywhere; }
+.draft-tag { font: 700 0.78rem/1.2 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+[data-look="neon"] .draft-tag { font-family: var(--font-mono); letter-spacing: 0.1em; }
+.draft-more { margin-top: 4px; color: var(--accent); font-weight: 650; }
+.draft > .btn { flex: none; margin: 0 14px 14px 0; }
+.photo-hint:empty { display: none; }

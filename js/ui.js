@@ -103,8 +103,9 @@ function fieldState(panel) {
 
 // Bottom sheet dialog. `build(close)` returns the content node. Resolves with the value passed to close().
 // However a person closes it, something typed or picked is never thrown away without asking; only close() from
-// inside (saved, deleted, picked) closes right away. prefilled: it opens with input that is not saved yet.
-export function sheet(title, build, { prefilled = false, closeButton = true } = {}) {
+// inside (saved, deleted, picked) closes right away. draft: the input can also be kept for later (see wishform.js),
+// with changed() = is there anything to ask about, offer() = keep it now (null if that is not possible), drop().
+export function sheet(title, build, { closeButton = true, draft = null } = {}) {
   return new Promise((resolve) => {
     const backdrop = h('div', { class: 'sheet-backdrop' });
     let cancelQuestion = null;
@@ -119,13 +120,15 @@ export function sheet(title, build, { prefilled = false, closeButton = true } = 
     };
     let untouched = null;
     const tryClose = async (restore) => {
-      if (fieldState(panel) === untouched) { close(undefined); return; }
+      if (!(draft ? draft.changed() : fieldState(panel) !== untouched)) { close(undefined); return; }
       restore?.();
       if (cancelQuestion) return;
       const focused = document.activeElement;
-      const discard = await askDiscard((cancel) => { cancelQuestion = cancel; });
+      const offer = draft?.offer() || null;
+      const answer = await askUnsaved((cancel) => { cancelQuestion = cancel; }, offer);
       cancelQuestion = null;
-      if (discard) close(undefined);
+      if (answer === 'discard') draft?.drop(Boolean(offer));
+      if (answer) close(undefined);
       else if (!matchMedia('(pointer: coarse)').matches) focused?.focus(); // on a phone the keyboard would pop up again
     };
     // Escape is for the topmost sheet only. Holding the key down must not answer the question it has just raised.
@@ -143,7 +146,7 @@ export function sheet(title, build, { prefilled = false, closeButton = true } = 
     backdrop.addEventListener('click', (event) => { if (event.target === backdrop) tryClose(); });
     document.addEventListener('keydown', onKey);
     document.body.append(backdrop);
-    if (!prefilled) untouched = fieldState(panel);
+    untouched = fieldState(panel);
     dragToClose(panel, backdrop, tryClose);
     const first = panel.querySelector('input, textarea, select');
     if (first && !matchMedia('(pointer: coarse)').matches) first.focus();
@@ -151,16 +154,21 @@ export function sheet(title, build, { prefilled = false, closeButton = true } = 
 }
 
 // No "Schließen" at the top: there it would close the question, not the sheet the person wanted to close.
-function askDiscard(onOpen) {
-  return sheet('Eingaben verwerfen?', (close) => {
+// Resolves with 'discard', 'keep' (only with an offer: { text, dropLabel }) or something falsy to go on editing.
+function askUnsaved(onOpen, offer) {
+  return sheet(offer ? 'Noch nicht gespeichert' : 'Eingaben verwerfen?', (close) => {
     onOpen(close);
-    const keep = h('button', { class: 'btn ghost', type: 'button', onClick: () => close(false) }, 'Weiter bearbeiten');
+    const button = (kind, label, answer) => h('button', { class: `btn ${kind}${offer ? ' wide' : ''}`, type: 'button',
+      onClick: () => close(answer) }, label);
+    const go = button('ghost', 'Weiter bearbeiten', false);
     // Takes the focus away from the field underneath, where Enter would save and the keyboard would stay open.
-    setTimeout(() => keep.focus({ preventScroll: true }), 0);
+    setTimeout(() => go.focus({ preventScroll: true }), 0);
     return h('div', { class: 'stack' },
-      h('p', null, 'Was du hier eingetragen hast, ist noch nicht gespeichert.'),
-      h('div', { class: 'row end' }, keep,
-        h('button', { class: 'btn danger', type: 'button', onClick: () => close(true) }, 'Verwerfen')));
+      h('p', null, offer ? offer.text : 'Was du hier eingetragen hast, ist noch nicht gespeichert.'),
+      offer
+        ? h('div', { class: 'choices' }, button('primary', 'Als Entwurf behalten', 'keep'), go,
+          button('danger-ghost', offer.dropLabel, 'discard'))
+        : h('div', { class: 'row end' }, go, button('danger', 'Verwerfen', 'discard')));
   }, { closeButton: false });
 }
 

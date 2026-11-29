@@ -7,6 +7,7 @@ import { findUrl } from '../preview.js';
 import { shownPrice } from '../price.js';
 import { openWishForm } from './wishform.js';
 import { openImport } from './import.js';
+import { draftList } from './draftcards.js';
 
 export { openWishForm };
 
@@ -21,6 +22,7 @@ export function renderMyList() {
     quickAdd(),
     h('button', { class: 'btn ghost wide on-dark', type: 'button', onClick: () => openImport() },
       'Ganze Liste übernehmen (aus Docs, Word, Notizen)'),
+    draftList(),
     wishes.length
       ? h('ul', { class: 'cards' }, wishes.map(ownWishCard))
       : h('div', { class: 'empty' },
