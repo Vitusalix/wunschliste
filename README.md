@@ -26,7 +26,7 @@ No personal data lives in this repository. Names, wishes and messages are stored
 | `fonts/`, `css/fonts.css` | self-hosted fonts (SIL Open Font License), so nothing is loaded from Google |
 | `js/price.js`, `js/importprice.js` | typed and imported prices become "12,50 €" or "25 $"; tests: `node js/price.test.mjs`, `node js/importprice.test.mjs` |
 | `supabase/migrations/` | schema, access rules, functions, realtime/storage, ping |
-| `supabase/tests/access_test.sql` | 31 access checks, run as one statement; ends with `RESULT x/y passed` and rolls back |
+| `supabase/tests/access_test.sql` | access checks, run as one statement; ends with `RESULT x/y passed` and rolls back |
 | `.github/workflows/keep-alive.yml` | pings the free project every 3 days so it does not pause |
 
 ## Develop
