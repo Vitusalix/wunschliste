@@ -1,11 +1,12 @@
 // Take over an existing list (Google Docs, Word, notes): paste text or pick a .docx/.txt file,
 // check the preview, add all at once. Links get name, price and picture filled in afterwards.
 import { h, sheet, busy, toast, hostOf } from '../ui.js';
-import { state, actions } from '../store.js';
+import { state, actions, loadAll } from '../store.js';
 import { uploadImage } from '../images.js';
 import { fetchPreview, fetchImageFile, findUrl } from '../preview.js';
 import { docxLines, htmlLines } from '../docx.js';
 import { extractPrice, tidyTitle } from '../importprice.js';
+import { knownIds, arrivedWishes } from '../once.js';
 
 const BULLET = /^\s*(?:[-–—•*·▪●○◦☐☑✓✔]+|\d{1,3}[.)]|[a-z][.)])\s+/i;
 // Lines like "Meine Wunschliste 2026" or "Bücher:" are probably headings, not wishes.
@@ -97,10 +98,16 @@ export function openImport() {
       }
     });
 
+    let known = null; // set by the first try; a second one only adds what has not arrived yet
     add.addEventListener('click', () => busy(add, async () => {
       const chosen = items.filter((i) => i.checked);
       const rows = chosen.map((i) => ({ title: i.title || hostOf(i.url) || 'Wunsch', url: i.url, price: i.price }));
-      const created = await actions.addWishes(rows);
+      if (known) await loadAll();
+      else known = knownIds(state.wishes, state.me.id);
+      const arrived = arrivedWishes(rows, known, state.wishes, state.me.id);
+      const missing = rows.filter((_, i) => !arrived[i]);
+      const added = missing.length ? await actions.addWishes(missing) : [];
+      const created = arrived.map((wish) => wish || added.shift());
       close(true);
       toast(`${created.length} Wünsche übernommen`);
       enrich(created, chosen);

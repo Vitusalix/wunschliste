@@ -156,7 +156,7 @@ export const actions = {
     const created = must(await sb.from('wishes')
       .insert(rows.map((row) => ({ ...row, owner_id: state.me.id })))
       .select('id, title, url, price'));
-    await loadAll();
+    await loadAll().catch((e) => console.warn('reload failed', e)); // saved all the same, see addWish
     return created;
   },
   updateWish: (id, fields) => act(sb.from('wishes').update(fields).eq('id', id)),
