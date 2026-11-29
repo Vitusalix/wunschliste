@@ -1,5 +1,6 @@
 // Start-up and hash router.
 import { h, toast, friendlyError } from './ui.js';
+import { invited, offerInstall } from './install.js';
 import { topBar, tabBar } from './chrome.js';
 import { sb, loadMe, claimCode, extractCode } from './supa.js';
 import { state, onChange, loadAll, startRealtime } from './store.js';
@@ -13,6 +14,7 @@ import { renderChats } from './views/chats.js';
 import { startWorker } from './push.js';
 import { renderAdmin } from './views/admin.js';
 import { renderHelp } from './views/help.js';
+import { renderInstall } from './views/install.js';
 
 const root = document.getElementById('app');
 let current = { key: null, update: null };
@@ -26,6 +28,7 @@ function route() {
   if (parts[0] === 'chats') return { key: 'chats' };
   if (parts[0] === 'admin') return { key: 'admin' };
   if (parts[0] === 'hilfe') return { key: 'help' };
+  if (parts[0] === 'installieren') return { key: 'install' };
   return { key: 'home' };
 }
 
@@ -65,6 +68,10 @@ function render(force = false) {
   else if (key === 'chats') view = renderChats();
   else if (key === 'admin') view = renderAdmin(() => render(true));
   else if (key === 'help') view = renderHelp();
+  else if (key === 'install') {
+    view = renderInstall();
+    update = () => {}; // it redraws itself
+  }
   else view = renderHome();
   const main = h('main', null, view);
   if (key !== current.key) {
@@ -72,7 +79,8 @@ function render(force = false) {
     markEntrance(main);
   }
   current = { key, update };
-  root.replaceChildren(topBar(), main, key.startsWith('chat:') ? null : tabBar(tabOf(key)));
+  if (key === 'install') root.replaceChildren(main); // nothing else to tap by mistake
+  else root.replaceChildren(topBar(), main, ...(key.startsWith('chat:') ? [] : [tabBar(tabOf(key))]));
 }
 
 async function enter() {
@@ -87,15 +95,19 @@ async function enter() {
   startRealtime();
   // Tapping a chat notice while the app is open jumps to that chat.
   startWorker((hash) => { location.hash = hash; });
-  if (pendingShare) {
-    history.replaceState(null, '', `${location.pathname}${location.search}#/me`);
-  }
+  if (pendingShare) goTo('#/me');
+  else if (offerInstall()) goTo('#/installieren');
+  else if (route().key === 'install') goTo('#/'); // an old address or bookmark must not bring it back
   render(true);
   if (pendingShare) {
     openWishForm(null, pendingShare);
     pendingShare = null;
   }
   return true;
+}
+
+function goTo(hash) {
+  history.replaceState(null, '', `${location.pathname}${location.search}${hash}`);
 }
 
 // Android "Teilen -> Wunschliste" opens ./?share_url=…&share_text=…&share_title=… (see manifest share_target).
@@ -120,15 +132,17 @@ async function start() {
       root.replaceChildren(renderClaiming());
       try {
         await claimCode(extractCode(hash));
+        invited();
       } catch (error) {
         toast(friendlyError(error), 'error');
       }
-      history.replaceState(null, '', `${location.pathname}${location.search}#/`);
+      goTo('#/');
     }
     const { data } = await sb.auth.getSession();
     if (data.session && await enter()) return;
     const setup = location.hash === '#setup';
     root.replaceChildren(renderGate(async () => {
+      if (!setup) invited();
       try {
         if (!(await enter())) toast('Anmeldung fehlgeschlagen. Bitte nochmal versuchen.', 'error');
       } catch (error) {

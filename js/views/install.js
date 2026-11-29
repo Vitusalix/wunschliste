@@ -1,0 +1,139 @@
+// "App installieren": one screen at a time, one big button, for people who do not like technology.
+// js/install.js knows where the person is; this file only shows it. Other browsers get drawn steps instead of a dialog.
+import { h, toast } from '../ui.js';
+import { state } from '../store.js';
+import { kind, screen, hasOffer, isStandalone, secondsWaited, onInstallChange, begin, byHand, later, seen } from '../install.js';
+import { WAIT_SECONDS } from '../installplan.js';
+import { stepsFor } from './installsteps.js';
+import { drawDialog, drawHome } from './installart.js';
+
+const apple = kind.startsWith('ios');
+const device = kind === 'desktop' ? 'Computer' : 'Handy';
+
+const button = (label, onClick, style = 'primary huge') => h('button', { class: `btn ${style}`, type: 'button', onClick }, label);
+const quiet = (label, onClick) => button(label, onClick, 'ghost wide');
+const lead = (...text) => h('p', { class: 'lead' }, text);
+const home = () => { location.replace('#/'); };
+const laterButton = () => button('Später', () => {
+  later();
+  home();
+  toast('Du findest das jederzeit in der Hilfe: oben rechts auf ? tippen.');
+}, 'ghost later');
+
+// The icon as it will look on the home screen.
+function appIcon(size = '') {
+  return h('div', { class: `install-icon ${size} ${apple ? 'square' : ''}`, 'aria-hidden': 'true' },
+    h('img', { src: apple ? 'icons/icon-180.png' : 'icons/icon-maskable-192.png', alt: '', width: 112, height: 112 }),
+    h('span', null, 'Wunschliste'));
+}
+
+const SCREENS = {
+  start: () => [
+    appIcon(),
+    title(`Hallo ${state.me.display_name}!`),
+    lead(`Du bist angemeldet. Hol dir die Wunschliste jetzt als App auf ${kind === 'desktop' ? 'deinen' : 'dein'} ${device}.`),
+    button('App installieren', begin),
+    h('p', { class: 'muted' }, 'Das kostet nichts. Danach tippst du immer nur noch auf dieses Zeichen.'),
+    laterButton(),
+  ],
+  wait: () => [
+    title('Einen Moment …'),
+    lead(`Dein ${device} macht sich bereit. Das dauert höchstens eine halbe Minute. Lass diese Seite offen.`),
+    h('div', { class: 'install-bar', role: 'progressbar', 'aria-label': 'Fortschritt' }, h('span')),
+    h('p', { class: 'muted' }, 'Gleich fragt es dich das hier. Tippe dann auf „Installieren“:'),
+    drawDialog('Installieren', 'Abbrechen'),
+    quiet('Lieber Schritt für Schritt', byHand),
+    laterButton(),
+  ],
+  ready: () => [
+    appIcon(),
+    title('Es kann losgehen'),
+    lead(`Dein ${device} fragt gleich noch einmal nach. Tippe dann auf „Installieren“.`),
+    button('Jetzt installieren', begin),
+    laterButton(),
+  ],
+  asking: () => [
+    title('Tippe auf „Installieren“'),
+    lead(`Dein ${device} zeigt gerade ein Fenster mit dieser Frage:`),
+    drawDialog('Installieren', 'Abbrechen'),
+    quiet('Ich sehe kein Fenster', byHand),
+  ],
+  installing: () => [
+    appIcon('busy'),
+    title('Wird installiert …'),
+    lead('Das dauert ein paar Sekunden.'),
+  ],
+  dismissed: () => [
+    appIcon(),
+    title('Nicht schlimm'),
+    lead('Die App ist noch nicht installiert. Möchtest du es noch einmal versuchen?'),
+    button('Nochmal versuchen', () => (hasOffer() ? begin() : byHand())),
+    laterButton(),
+  ],
+  manual: () => {
+    const { note, steps } = stepsFor(kind);
+    const installable = steps.length && !kind.endsWith('inapp');
+    return [
+      title(installable ? 'So geht es Schritt für Schritt' : 'Fast geschafft'),
+      hasOffer() ? [lead('Es geht jetzt doch mit einem Tippen:'), button('App installieren', begin)] : null,
+      note ? lead(note) : null,
+      steps.length ? h('ol', { class: 'install-steps' }, steps.map(({ art, text, hint }, i) => h('li', { class: 'card' },
+        h('p', { class: 'lead' }, h('span', { class: 'install-no', 'aria-hidden': 'true' }, String(i + 1)), h('span', null, text)),
+        art(),
+        hint ? h('p', { class: 'muted' }, hint) : null))) : null,
+      installable ? button('Ich sehe das Zeichen', seen) : null,
+      laterButton(),
+    ];
+  },
+  done: () => [
+    title('Fertig!'),
+    lead('Ab jetzt tippst du immer auf dieses Zeichen:'),
+    appIcon('big'),
+    h('p', { class: 'muted' }, apple
+      ? 'Beim ersten Öffnen fragt die Wunschliste einmal nach deinem Link. Kopiere dafür die Nachricht, in der er steht, und füge sie ein.'
+      : 'Es liegt auf deinem Startbildschirm. Siehst du es nicht, warte eine Minute. Oder wische auf dem Startbildschirm '
+        + 'nach oben: Dort stehen alle deine Apps.'),
+    button('Weiter zur Wunschliste', () => { seen(); home(); }),
+    quiet('Ich sehe das Zeichen nicht', byHand),
+  ],
+  inside: () => [
+    appIcon(),
+    title('Alles fertig'),
+    lead('Du benutzt die Wunschliste schon als App.'),
+    button('Zur Wunschliste', home),
+  ],
+};
+
+function title(text) {
+  return h('h1', { tabindex: -1 }, text);
+}
+
+export function renderInstall() {
+  const node = h('div', { class: 'page gate install' });
+  let shown = null;
+  const draw = () => {
+    const name = screen();
+    const now = `${name}${hasOffer()}`;
+    if (now !== shown) {
+      const first = shown === null;
+      shown = now;
+      node.replaceChildren(...SCREENS[name]().flat(Infinity).filter(Boolean));
+      if (!first) {
+        scrollTo(0, 0);
+        node.querySelector('h1').focus({ preventScroll: true }); // a screen reader then reads the new screen
+      }
+    }
+    node.querySelector('.install-bar > span')?.style.setProperty('--p', `${Math.round((secondsWaited() / WAIT_SECONDS) * 100)}%`);
+  };
+  onInstallChange(draw);
+  draw();
+  return node;
+}
+
+// For the help page.
+export function installEntry() {
+  return isStandalone()
+    ? h('p', null, 'Du benutzt die Wunschliste schon als App.')
+    : [h('p', null, 'Dann reicht ein Tippen auf das Zeichen auf deinem Startbildschirm. Die Anleitung zeigt jeden Schritt mit Bild.'),
+      h('a', { class: 'btn primary', href: '#/installieren' }, 'App installieren')];
+}

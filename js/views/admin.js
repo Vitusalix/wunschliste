@@ -2,6 +2,7 @@
 import { h, icon, sheet, field, busy, toast, confirmSheet, avatar } from '../ui.js';
 import { sb, inviteLink } from '../supa.js';
 import { state, circlesOf, loadAll } from '../store.js';
+import { inviteText } from '../invitetext.js';
 
 let people = null;
 
@@ -72,11 +73,10 @@ async function newLink(p, refresh) {
   if (!code) return;
   await refresh();
   const link = inviteLink(code);
-  const text = `Hallo ${p.display_name}! Hier ist dein persönlicher Link zu unserer Wunschliste `
-    + `(bitte nicht weitergeben): ${link}`;
+  const text = inviteText(p.display_name, link);
   sheet(`Link für ${p.display_name}`, () => h('div', { class: 'stack' },
     h('p', null, 'Schick diesen Link nur an die Person selbst, am besten per WhatsApp oder Signal.'),
-    h('code', { class: 'link-box' }, link),
+    h('p', { class: 'link-box message' }, text),
     h('div', { class: 'row wrap' },
       navigator.share ? h('button', { class: 'btn primary', type: 'button', onClick: () => {
         navigator.share({ title: 'Wunschliste', text }).catch(() => {});

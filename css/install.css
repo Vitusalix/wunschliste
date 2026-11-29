@@ -1,0 +1,49 @@
+/* "App installieren": big text, one big button, drawings. Tokens only. */
+.page.install { padding-top: calc(28px + env(safe-area-inset-top)); font-size: 1.12rem; }
+.install h1 { font-size: 2rem; margin: 18px 0 10px; }
+.install h1:focus { outline: none; } /* only gets the focus so that a screen reader reads the new screen */
+.install .lead { font-size: 1.2rem; line-height: 1.45; text-wrap: pretty; }
+[data-look] .install .btn { font: 650 1.1rem/1.2 var(--font-body); letter-spacing: 0; text-transform: none; min-height: 56px; }
+[data-look] .install .btn.huge { width: 100%; min-height: 76px; margin: 14px 0 18px; font-size: 1.45rem; font-weight: 700; }
+.install .btn.ghost.wide { margin: 8px 0 0; }
+.install .art + .btn.ghost.wide { margin-top: 18px; }
+[data-look] .install .btn.later { min-height: 48px; margin-top: 16px; padding-inline: 28px; font-size: 1rem; }
+
+.install-icon { display: inline-grid; justify-items: center; gap: 8px; font-weight: 600; }
+.install-icon img { width: 112px; height: 112px; border-radius: 50%; box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.55); }
+.install-icon.square img { border-radius: 26px; }
+.install-icon.big { margin: 10px 0 18px; padding: 26px 46px 18px; border: 2px dashed var(--line-strong); border-radius: 28px; font-size: 1.2rem; }
+.install-icon.big img { width: 132px; height: 132px; }
+.install-icon.busy img { animation: install-pulse 1.4s ease-in-out infinite; }
+
+.install-bar { height: 16px; margin: 6px 0 22px; border-radius: 8px; background: var(--line); overflow: hidden; }
+.install-bar > span { display: block; width: var(--p, 0%); height: 100%; border-radius: inherit; background: var(--accent-fill); transition: width 1s linear; }
+
+.install-steps { list-style: none; margin: 18px 0; padding: 0; display: flex; flex-direction: column; gap: 16px; text-align: left; }
+.gate .install-steps .card { margin: 0; }
+.install-steps .lead { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+.install-steps .art + p { margin: 12px 0 0; }
+.install-no {
+  flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: var(--accent-fill); color: var(--accent-ink); font-weight: 800; font-size: 1.1rem; line-height: 1;
+}
+
+.art { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; }
+.art .a-phone { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 2; }
+.art .a-bar { fill: var(--field-bg); stroke: var(--line-strong); stroke-width: 1; }
+.art .a-line { fill: var(--line-strong); }
+.art .a-ink { fill: var(--ink); }
+.art .a-stroke { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.art .a-hot { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 3; }
+.art .a-ring { fill: none; stroke: var(--accent); stroke-width: 4; transform-box: fill-box; transform-origin: center; animation: install-ring 1.6s ease-in-out infinite; }
+.art text { font: 650 18px/1 var(--font-body); fill: var(--ink); }
+.art .a-mid { text-anchor: middle; }
+.art text.a-row { font-size: 16px; }
+.art text.a-soft { font-weight: 500; font-size: 16px; fill: var(--muted); }
+.art text.a-link { text-decoration: underline; }
+
+@keyframes install-ring { 50% { transform: scale(1.14); opacity: 0.6; } }
+@keyframes install-pulse { 50% { transform: scale(0.92); opacity: 0.65; } }
+
+/* the message for a personal link (Verwaltung), with its line breaks */
+.link-box.message { white-space: pre-line; margin: 0; }

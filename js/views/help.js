@@ -1,6 +1,7 @@
 // Help: how it works, how to put it on the home screen, own code for other devices.
 import { h, icon, toast } from '../ui.js';
 import { savedCode, formatCode, inviteLink } from '../supa.js';
+import { installEntry } from './install.js';
 
 export function renderHelp() {
   const code = savedCode();
@@ -34,9 +35,9 @@ export function renderHelp() {
         + 'es an oder aus. Das gilt nur auf deinem Gerät.')),
     h('section', { class: 'card stack' },
       h('h2', null, 'Als App auf den Startbildschirm'),
-      h('p', null, h('strong', null, 'Android (Chrome): '), 'oben rechts ⋮ antippen, dann „Zum Startbildschirm hinzufügen“.'),
-      h('p', null, h('strong', null, 'iPhone (Safari): '), 'unten das Teilen-Symbol antippen, dann „Zum Home-Bildschirm“. '
-        + 'Beim ersten Öffnen vom Home-Bildschirm fragt die App einmal nach deinem Code (steht unten).')),
+      installEntry(),
+      h('p', { class: 'muted small' }, 'Auf dem iPhone fragt die App beim ersten Öffnen vom Home-Bildschirm einmal nach deinem '
+        + 'Code (steht unten).')),
     h('section', { class: 'card stack' },
       h('h2', null, 'Dein persönlicher Code'),
       code

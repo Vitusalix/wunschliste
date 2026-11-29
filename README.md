@@ -27,6 +27,8 @@ No personal data lives in this repository. Names, wishes and messages are stored
 | `js/price.js`, `js/importprice.js` | typed and imported prices become "12,50 €" or "25 $"; tests: `node js/price.test.mjs`, `node js/importprice.test.mjs` |
 | `js/drafts.js` | unfinished new wishes, kept on the device only (one entry per person and draft); test: `node js/drafts.test.mjs` |
 | `js/once.js` | importing a list never adds a wish twice, even if an answer got lost; test: `node js/once.test.mjs` |
+| `js/install.js`, `js/installplan.js` | "App installieren": catches the browser's install offer, once per device; drawn steps for browsers without one (`js/views/install*.js`); test: `node js/installplan.test.mjs` |
+| `js/invitetext.js` | the message that goes with a personal link |
 | `supabase/migrations/` | schema, access rules, functions, realtime/storage, ping |
 | `supabase/tests/access_test.sql` | access checks, run as one statement; ends with `RESULT x/y passed` and rolls back |
 | `.github/workflows/keep-alive.yml` | pings the free project every 3 days so it does not pause |
