@@ -7,13 +7,15 @@
   /* ---------- frame: everything that is at the bottom on a phone moves into the top bar ---------- */
   .tabbar { display: none; }
   .topbar { padding-inline: max(28px, calc(50vw - 660px)); }
-  .desk-nav { display: flex; gap: 2px; flex: 1; min-width: 0; margin: 0 12px 0 18px; overflow-x: auto; scrollbar-width: none; }
-  .desk-nav::-webkit-scrollbar { display: none; }
+  .desk-nav { display: flex; gap: 2px; flex: 1; min-width: 0; margin: 0 12px 0 18px; overflow-x: auto; scrollbar-width: thin; }
   .desk-link {
     display: flex; align-items: center; gap: 9px; flex: none; min-height: 44px; padding: 4px 12px; border-radius: var(--radius-sm);
     color: var(--head-ink); text-decoration: none; font: 600 0.96rem/1.2 var(--font-body);
   }
   .desk-link .icon { width: 20px; height: 20px; }
+  /* names get shorter before anything sticks out; the picture letter and the hint with the whole name always stay */
+  .desk-person { flex: 0 1 auto; min-width: 52px; }
+  .desk-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .desk-link:hover { background: color-mix(in srgb, var(--head-ink) 10%, transparent); }
   .desk-link[aria-current="page"] { background: color-mix(in srgb, var(--head-ink) 14%, transparent); box-shadow: inset 0 -2px 0 var(--tab-active); }
   [data-look="xmas"] .desk-link[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--gold-bright); }
@@ -111,4 +113,15 @@
   .bento-chat { margin-top: 14px; }
   .bento-talk { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; margin: 0 -8px; }
   .bento-msg { display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: var(--radius-sm); color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+}
+
+/* just wide enough: the logo without its word, everything in the menu closer together */
+@media (min-width: 1000px) and (max-width: 1279px) {
+  .topbar { padding-inline: 16px; }
+  [data-look] .topbar .brand { font-size: 0; letter-spacing: 0; gap: 0; }
+  .desk-nav { margin: 0 6px; gap: 0; }
+  .desk-link { gap: 7px; padding-inline: 8px; font-size: 0.88rem; }
+  .desk-person { min-width: 48px; }
+  .detail-title { font-size: 1.3rem; }
+  [data-look] .top-actions .btn:not(.icon-only) { padding-inline: 9px; font-size: 0.74rem; }
 }

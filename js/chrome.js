@@ -25,8 +25,8 @@ function deskNav() {
   return h('nav', { class: 'desk-nav', 'aria-label': 'Hauptmenü' },
     TABS.map((tab) => h('a', { class: 'desk-link', href: tab.href, 'aria-current': current(tab.href) }, icon(tab.icon), tab.label,
       tab.key === 'chats' ? h('span', { class: 'badge desk-unread', hidden: !totalUnread(), 'aria-label': 'neue Nachrichten' }, String(totalUnread())) : null)),
-    others().map((p) => h('a', { class: 'desk-link', href: `#/p/${p.id}`, 'aria-current': current(`#/p/${p.id}`) },
-      avatar(p.display_name, 'small'), p.display_name)));
+    others().map((p) => h('a', { class: 'desk-link desk-person', href: `#/p/${p.id}`, title: p.display_name, 'aria-current': current(`#/p/${p.id}`) },
+      avatar(p.display_name, 'small'), h('span', { class: 'desk-name' }, p.display_name))));
 }
 
 // "Meine Wünsche" and the chat keep their top bar when something changes, so the counter is set by itself.

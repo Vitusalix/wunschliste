@@ -10,7 +10,7 @@ const storage = (() => { try { return localStorage; } catch { return null; } })(
 const choice = loadChoice(storage);
 const opened = new Set(); // slim rows that are unfolded stay so while the app is open
 const picked = new Map(); // wide screen: the wish shown on the right, per list
-let focus = null; // wide screen: what had the keyboard focus, because the lists are redrawn every minute
+let focus = null; // wide screen: which task of which wish had the focus, because the lists are redrawn every minute
 
 export const isSlim = () => choice.view === 'slim' || desk.matches;
 export const pickWish = (key, id) => picked.set(key, id);
@@ -32,6 +32,7 @@ function glyph(name) {
 // changes in the background.
 export function wishSection(wishes, cards, { key = '', detail = () => [] } = {}) {
   let current = wishes;
+  let shown; // wide screen: the wish on the right
   const list = h('ul', { class: 'cards' });
   const panel = h('section', { class: 'wish-detail', 'aria-label': 'Ausgewählter Wunsch' });
   const hint = h('p', { class: 'sort-hint' }, 'Euro und Dollar stehen getrennt, sie werden nicht umgerechnet.');
@@ -60,10 +61,16 @@ export function wishSection(wishes, cards, { key = '', detail = () => [] } = {})
   const rows = () => [...list.querySelectorAll('.slim-row')];
   function showDetail() {
     const sorted = sortWishes(current, choice.sort);
-    const at = Math.max(0, sorted.findIndex((wish) => wish.id === picked.get(key)));
+    // What is shown counts as chosen, the first one, too: never let another wish slip in under somebody's mouse because the
+    // list has changed. Is the chosen one gone, the next choice is up to the person.
+    if (!picked.has(key) && sorted.length) picked.set(key, sorted[0].id);
+    if (picked.has(key) && !sorted.some((wish) => wish.id === picked.get(key))) picked.set(key, null);
+    const at = sorted.findIndex((wish) => wish.id === picked.get(key));
+    shown = sorted[at]?.id;
     const top = panel.scrollTop;
     rows().forEach((row, i) => row.setAttribute('aria-current', String(i === at)));
-    panel.replaceChildren(...(sorted.length ? detail(sorted[at], at + 1) : []).flat(Infinity).filter(Boolean));
+    panel.replaceChildren(...(sorted[at] ? detail(sorted[at], at + 1) : [h('p', { class: 'muted' }, 'Diesen Wunsch gibt es hier nicht mehr. Wähl links einen anderen.')])
+      .flat(Infinity).filter(Boolean));
     panel.scrollTop = top;
     panel.hidden = !sorted.length;
   }
@@ -82,10 +89,17 @@ export function wishSection(wishes, cards, { key = '', detail = () => [] } = {})
       const row = rows()[to];
       if (row) { row.focus(); row.click(); }
     });
+    // The focus comes back to the same task of the same wish only. By place it would land on "Doch nicht" after
+    // "Ich besorge das", and the space bar would give the present away. Otherwise: the row of the chosen wish, a harmless place.
     const stops = () => [...node.querySelectorAll('button, a[href], select')];
-    node.addEventListener('focusin', (event) => { focus = { key, at: stops().indexOf(event.target) }; });
+    const label = (el) => `${el.tagName} ${el.getAttribute('aria-label') || el.textContent.replace(/\(\d+\)/, '')} ${el.getAttribute('href') || ''}`;
+    const task = (el) => (el.matches('.slim-row') ? `row ${el.closest('li').dataset.wish}`
+      : panel.contains(el) ? `${shown} ${label(el)}` : `bar ${label(el)}`);
+    const again = (what) => stops().find((el) => task(el) === what)
+      || rows().find((row) => row.getAttribute('aria-current') === 'true');
+    node.addEventListener('focusin', (event) => { focus = { key, what: task(event.target) }; });
     node.addEventListener('focusout', (event) => setTimeout(() => { if (event.target.isConnected && !node.contains(document.activeElement)) focus = null; }));
-    node.refocus = () => { if (focus?.key === key && document.activeElement === document.body) stops()[focus.at]?.focus({ preventScroll: true }); };
+    node.refocus = () => { if (focus?.key === key && document.activeElement === document.body) again(focus.what)?.focus({ preventScroll: true }); };
     queueMicrotask(node.refocus); // by then the screen has been put in place
     // A wish tapped in the chat is the chosen one, too: nav.js lets its row glow once the list is on the screen.
     new MutationObserver(() => {
@@ -118,7 +132,7 @@ export function slimRow(wish, n, { status = null, body, props = {} }) {
         h('span', null, wish.price ? shownPrice(wish.price) : 'ohne Preis'),
         status ? h('span', { class: `slim-status ${status.kind}` }, status.text) : null)),
     glyph('down'));
-  const item = h('li', { ...props, class: `card wish slim ${props.class || ''}` }, button, content);
+  const item = h('li', { ...props, 'data-wish': wish.id, class: `card wish slim ${props.class || ''}` }, button, content);
   const show = () => {
     const open = !desk.matches && opened.has(wish.id);
     if (!desk.matches) button.setAttribute('aria-expanded', String(open));
