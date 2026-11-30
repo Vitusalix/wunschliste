@@ -1,14 +1,19 @@
 // What both list screens share: the bar with sorting and view, the number, and the slim row. Order and prices: listview.js.
+// On a wide screen (desk.js) the rows stand on the left and the chosen wish is shown in full on the right.
 import { h, icon } from './ui.js';
 import { pathsOf, wishImage } from './images.js';
 import { shownPrice } from './price.js';
+import { desk } from './desk.js';
 import { SORTS, VIEWS, sortWishes, mixedCurrencies, loadChoice, saveChoice } from './listview.js';
 
 const storage = (() => { try { return localStorage; } catch { return null; } })();
 const choice = loadChoice(storage);
 const opened = new Set(); // slim rows that are unfolded stay so while the app is open
+const picked = new Map(); // wide screen: the wish shown on the right, per list
+let focus = null; // wide screen: what had the keyboard focus, because the lists are redrawn every minute
 
-export const isSlim = () => choice.view === 'slim';
+export const isSlim = () => choice.view === 'slim' || desk.matches;
+export const pickWish = (key, id) => picked.set(key, id);
 
 // Four squares and four lines, drawn here because only this bar needs them.
 function glyph(name) {
@@ -22,18 +27,20 @@ function glyph(name) {
   return svg;
 }
 
-// cards(sorted) builds the list elements. The returned node has fill(wishes): only the cards are replaced, so that an open
-// picker keeps standing when something changes in the background.
-export function wishSection(wishes, cards) {
+// cards(sorted) builds the list elements, detail(wish, n) the right side of a wide screen; key tells the lists apart.
+// The returned node has fill(wishes): only the cards are replaced, so that an open picker keeps standing when something
+// changes in the background.
+export function wishSection(wishes, cards, { key = '', detail = () => [] } = {}) {
   let current = wishes;
   const list = h('ul', { class: 'cards' });
+  const panel = h('section', { class: 'wish-detail', 'aria-label': 'Ausgewählter Wunsch' });
   const hint = h('p', { class: 'sort-hint' }, 'Euro und Dollar stehen getrennt, sie werden nicht umgerechnet.');
   const pick = h('select', { class: 'sort-pick', 'aria-label': 'Sortieren' },
-    SORTS.map(([key, text]) => h('option', { value: key }, text)));
+    SORTS.map(([name, text]) => h('option', { value: name }, text)));
   pick.value = choice.sort;
   pick.addEventListener('change', () => { choice.sort = pick.value; changed(); });
-  const views = VIEWS.map(([key, text]) => h('button', { type: 'button', class: 'view-pick', 'aria-label': `Ansicht ${text}`,
-    title: text, onClick: () => { choice.view = key; changed(); } }, glyph(key)));
+  const views = VIEWS.map(([name, text]) => h('button', { type: 'button', class: 'view-pick', 'aria-label': `Ansicht ${text}`,
+    title: text, onClick: () => { choice.view = name; changed(); } }, glyph(name)));
   const bar = h('div', { class: 'list-bar' },
     h('span', { class: 'sort-box' }, pick, glyph('down')),
     h('span', { class: 'view-box', role: 'group', 'aria-label': 'Ansicht' }, views));
@@ -43,10 +50,49 @@ export function wishSection(wishes, cards) {
     bar.hidden = current.length < 2;
     hint.hidden = !['cheap', 'dear'].includes(choice.sort) || !mixedCurrencies(current);
     list.replaceChildren(...cards(sortWishes(current, choice.sort)));
+    if (desk.matches) showDetail();
   };
   const changed = () => { saveChoice(storage, choice); draw(); };
   const node = h('section', { class: 'wish-section' }, bar, hint, list);
   node.fill = (next) => { current = next; draw(); };
+
+  // ---------- wide screen ----------
+  const rows = () => [...list.querySelectorAll('.slim-row')];
+  function showDetail() {
+    const sorted = sortWishes(current, choice.sort);
+    const at = Math.max(0, sorted.findIndex((wish) => wish.id === picked.get(key)));
+    const top = panel.scrollTop;
+    rows().forEach((row, i) => row.setAttribute('aria-current', String(i === at)));
+    panel.replaceChildren(...(sorted.length ? detail(sorted[at], at + 1) : []).flat(Infinity).filter(Boolean));
+    panel.scrollTop = top;
+    panel.hidden = !sorted.length;
+  }
+  if (desk.matches) {
+    node.append(panel);
+    list.addEventListener('wish-pick', (event) => {
+      picked.set(key, event.detail);
+      panel.scrollTop = 0;
+      showDetail();
+    });
+    list.addEventListener('keydown', (event) => {
+      const at = rows().indexOf(document.activeElement);
+      const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: rows().length - 1 }[event.key];
+      if (at < 0 || to === undefined) return;
+      event.preventDefault();
+      const row = rows()[to];
+      if (row) { row.focus(); row.click(); }
+    });
+    const stops = () => [...node.querySelectorAll('button, a[href], select')];
+    node.addEventListener('focusin', (event) => { focus = { key, at: stops().indexOf(event.target) }; });
+    node.addEventListener('focusout', (event) => setTimeout(() => { if (event.target.isConnected && !node.contains(document.activeElement)) focus = null; }));
+    node.refocus = () => { if (focus?.key === key && document.activeElement === document.body) stops()[focus.at]?.focus({ preventScroll: true }); };
+    queueMicrotask(node.refocus); // by then the screen has been put in place
+    // A wish tapped in the chat is the chosen one, too: nav.js lets its row glow once the list is on the screen.
+    new MutationObserver(() => {
+      const called = list.querySelector('.flash')?.id.replace(/^w-/, '');
+      if (called && called !== picked.get(key)) { picked.set(key, called); showDetail(); }
+    }).observe(list, { attributes: true, subtree: true, attributeFilter: ['class'] });
+  }
   draw();
   return node;
 }
@@ -55,8 +101,11 @@ export const wishNo = (n) => h('span', { class: 'wish-no' }, `${n}.`);
 
 const star = (wish) => (wish.favorite ? h('span', { class: 'fav', title: 'Herzenswunsch' }, '★') : null);
 
-// One line per wish; tapping unfolds everything. status: { kind, text } or null (the own list knows nothing about it).
-// props: class and id of the list element. body(): the same content as in the big view.
+// Heading of the right side.
+export const detailTitle = (wish, n) => h('h2', { class: 'detail-title' }, wishNo(n), star(wish), wish.title);
+
+// One line per wish; tapping unfolds everything (wide screen: chooses it). status: { kind, text } or null (the own list
+// knows nothing about it). props: class and id of the list element. body(): the same content as in the big view.
 export function slimRow(wish, n, { status = null, body, props = {} }) {
   const paths = pathsOf(wish);
   const content = h('div', { class: 'wish-body' });
@@ -71,13 +120,17 @@ export function slimRow(wish, n, { status = null, body, props = {} }) {
     glyph('down'));
   const item = h('li', { ...props, class: `card wish slim ${props.class || ''}` }, button, content);
   const show = () => {
-    const open = opened.has(wish.id);
-    button.setAttribute('aria-expanded', String(open));
+    const open = !desk.matches && opened.has(wish.id);
+    if (!desk.matches) button.setAttribute('aria-expanded', String(open));
     item.classList.toggle('open', open);
     content.hidden = !open;
     content.replaceChildren(...(open ? body().flat(Infinity).filter(Boolean) : []));
   };
   button.addEventListener('click', () => {
+    if (desk.matches) {
+      item.dispatchEvent(new CustomEvent('wish-pick', { bubbles: true, detail: wish.id }));
+      return;
+    }
     if (!opened.delete(wish.id)) opened.add(wish.id);
     show();
   });

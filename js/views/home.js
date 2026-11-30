@@ -1,6 +1,8 @@
 // Overview: two tiles (my list, chats), then everyone I share a circle with, each with a progress bar.
 import { h, icon, avatar, plural } from '../ui.js';
 import { christmasButton } from '../chrome.js';
+import { desk } from '../desk.js';
+import { renderHomeDesk } from './homedesk.js';
 import { state, others, openWishesOf, reservationOf, unreadCount, circlesOf, totalUnread } from '../store.js';
 
 export function renderHome() {
@@ -17,6 +19,8 @@ export function renderHome() {
   } else {
     groups = [{ title: 'Wunschlisten der anderen', people }];
   }
+
+  if (desk.matches) return renderHomeDesk(groups, { greeting: greeting(), days: daysLeft(), bauble: christmasButton() });
 
   return h('div', { class: 'page' },
     h('section', { class: 'hello' },
@@ -78,4 +82,11 @@ function greeting() {
   if (now.getMonth() === 11 && days === 1) return 'Morgen ist Heiligabend';
   if (now.getMonth() === 11 && days === 0) return 'Frohe Weihnachten!';
   return 'Schön, dass du da bist';
+}
+
+// Only while the greeting counts down, too.
+function daysLeft() {
+  const now = new Date();
+  const days = Math.ceil((new Date(now.getFullYear(), 11, 24) - now) / 86400000);
+  return days > 1 && days <= 40 ? days : 0;
 }

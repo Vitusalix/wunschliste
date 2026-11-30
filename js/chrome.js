@@ -1,7 +1,7 @@
 // The frame around every screen: top bar, bottom tab bar, the bauble button and the "Darstellung" sheet.
 // The look itself (colors, light/dark, Christmas) is handled by js/look.js (window.wishlistLook).
-import { h, icon, sheet, toast } from './ui.js';
-import { state, totalUnread } from './store.js';
+import { h, icon, avatar, sheet, toast } from './ui.js';
+import { state, others, totalUnread, onChange } from './store.js';
 import { celebrate } from './fx.js';
 import { logo } from './logo.js';
 
@@ -10,12 +10,30 @@ const look = () => window.wishlistLook;
 export function topBar() {
   return h('div', { class: 'topbar' },
     h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand-star', 'aria-hidden': 'true' }, logo()), 'Wunschliste'),
+    deskNav(),
     h('nav', { class: 'top-actions' },
       state.me.is_admin ? h('a', { class: 'btn ghost small', href: '#/admin' }, 'Verwaltung') : null,
       h('button', { class: 'btn ghost small icon-only', type: 'button', 'aria-label': 'Darstellung', title: 'Darstellung',
         onClick: openLookSheet }, icon('look')),
       h('a', { class: 'btn ghost small icon-only', href: '#/hilfe', 'aria-label': 'Hilfe' }, '?')));
 }
+
+// Wide screen only (css/desktop.css): what the bottom bar does on a phone, plus everybody's list.
+function deskNav() {
+  const here = location.hash || '#/';
+  const current = (href) => (here === href || (href !== '#/' && here.startsWith(`${href}/`)) ? 'page' : null);
+  return h('nav', { class: 'desk-nav', 'aria-label': 'Hauptmenü' },
+    TABS.map((tab) => h('a', { class: 'desk-link', href: tab.href, 'aria-current': current(tab.href) }, icon(tab.icon), tab.label,
+      tab.key === 'chats' ? h('span', { class: 'badge desk-unread', hidden: !totalUnread(), 'aria-label': 'neue Nachrichten' }, String(totalUnread())) : null)),
+    others().map((p) => h('a', { class: 'desk-link', href: `#/p/${p.id}`, 'aria-current': current(`#/p/${p.id}`) },
+      avatar(p.display_name, 'small'), p.display_name)));
+}
+
+// "Meine Wünsche" and the chat keep their top bar when something changes, so the counter is set by itself.
+onChange(() => document.querySelectorAll('.desk-unread').forEach((badge) => {
+  badge.textContent = String(totalUnread());
+  badge.hidden = !totalUnread();
+}));
 
 const TABS = [
   { key: 'home', href: '#/', icon: 'home', label: 'Übersicht' },

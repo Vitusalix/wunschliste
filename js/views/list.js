@@ -1,12 +1,13 @@
 // Someone else's list: reserve wishes, see who gets what. The owner never receives any of this.
 import { h, icon, busy, toast, confirmSheet, safeUrl, hostOf, avatar } from '../ui.js';
-import { state, person, nameOf, reservationOf, unreadCount, actions } from '../store.js';
+import { state, person, nameOf, reservationOf, unreadCount, messagesOf, actions } from '../store.js';
 import { wishCover } from '../images.js';
 import { openGallery } from '../gallery.js';
 import { chatAbout, focusPendingWish } from '../nav.js';
 import { celebrate } from '../fx.js';
 import { shownPrice } from '../price.js';
-import { wishSection, isSlim, slimRow, wishNo } from '../listbar.js';
+import { wishSection, isSlim, slimRow, wishNo, detailTitle } from '../listbar.js';
+import { snippet } from './chatparts.js';
 
 export function renderList(ownerId) {
   const owner = person(ownerId);
@@ -18,7 +19,7 @@ export function renderList(ownerId) {
   const taken = open.filter((w) => reservationOf(w.id)).length;
   focusPendingWish();
 
-  return h('div', { class: 'page' },
+  return h('div', { class: 'page desk-list' },
     listHeader(owner, 'wishes'),
     h('p', { class: 'secret-note' }, icon('lock'),
       `${owner.display_name} sieht nicht, was hier besorgt wird, und auch nicht den Chat.`),
@@ -28,7 +29,7 @@ export function renderList(ownerId) {
         h('span', { style: `--p:${Math.round((taken / open.length) * 100)}%` }))) : null,
     deletedMine.length ? h('ul', { class: 'cards' }, deletedMine.map((w) => deletedCard(w, owner))) : null,
     open.length
-      ? wishSection(open, (list) => list.map((w, i) => giverWishCard(w, i + 1)))
+      ? wishSection(open, (list) => list.map((w, i) => giverWishCard(w, i + 1)), { key: ownerId, detail: giverDetail })
       : h('div', { class: 'empty' },
         h('p', { class: 'empty-title' }, `${owner.display_name} hat noch keine Wünsche eingetragen.`),
         h('p', null, 'Ihr könnt im Chat schon mal Ideen sammeln.')),
@@ -67,7 +68,8 @@ function wishMore(wish) {
   ];
 }
 
-function giverWishCard(wish, n) {
+// Status with its buttons, and the way to the chat: the same on a card, in an unfolded row and on the right of a wide screen.
+function giverParts(wish) {
   const res = reservationOf(wish.id);
   const mine = res?.reserved_by === state.me.id;
   let status;
@@ -102,6 +104,11 @@ function giverWishCard(wish, n) {
   const talk = state.messages.filter((m) => m.wish_id === wish.id).length;
   const chat = h('button', { class: 'btn ghost small chat-about', type: 'button',
     onClick: () => chatAbout(wish.owner_id, wish.id) }, icon('chat'), talk ? `Im Chat (${talk})` : 'Im Chat besprechen');
+  return { res, mine, status, chat };
+}
+
+function giverWishCard(wish, n) {
+  const { res, mine, status, chat } = giverParts(wish);
   const statusClass = res ? (mine ? 'is-mine st-mine' : 'is-taken st-taken') : 'st-free';
   const props = { class: `card wish ${statusClass}`, id: `w-${wish.id}` };
   if (!isSlim()) return h('li', props, h('div', { class: 'wish-body' }, wishInfo(wish, n), status, chat));
@@ -109,6 +116,20 @@ function giverWishCard(wish, n) {
     : { kind: 'taken', text: `besorgt ${nameOf(res.reserved_by)}` };
   return slimRow(wish, n, { status: short, body: () => [wishCover(wish, openGallery), wishMore(wish), status, chat],
     props: { ...props, class: statusClass } });
+}
+
+// Wide screen: the chosen wish on the right, with what was said last.
+function giverDetail(wish, n) {
+  const { status, chat } = giverParts(wish);
+  const talk = messagesOf(wish.owner_id).slice(-4);
+  return [wishCover(wish, openGallery),
+    h('div', { class: 'detail-text' }, detailTitle(wish, n),
+      wish.price ? h('div', { class: 'wish-price' }, shownPrice(wish.price)) : null, wishMore(wish), status, chat),
+    h('div', { class: 'detail-talk' },
+      h('h3', null, `Im Chat zur Liste von ${nameOf(wish.owner_id)}`),
+      talk.length ? talk.map((m) => h('p', null, h('strong', null, `${nameOf(m.author_id)}: `), snippet(m.body, 140)))
+        : h('p', { class: 'muted' }, 'Noch keine Nachrichten.'),
+      h('a', { class: 'btn ghost small', href: `#/p/${wish.owner_id}/chat` }, 'Zum Chat'))];
 }
 
 function deletedCard(wish, owner) {
