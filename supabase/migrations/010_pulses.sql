@@ -32,8 +32,9 @@ insert into public.pulses (person_id) select p.id from public.persons p on confl
 -- Pulse for the givers of these lists (same rule as private.is_giver_of) and for one more person, if given.
 -- Rows another transaction is pulsing right now are skipped: their person gets that pulse anyway, and a hint
 -- must never make anyone wait or fail. The app also reloads once a minute.
+-- No owner rights of its own: it only works when called by the trigger functions below.
 create function private.pulse(owners uuid[], also uuid) returns void
-language sql security definer set search_path = '' as $$
+language sql set search_path = '' as $$
   with due as (
     select p.id from public.pulses p
     where p.person_id = also
@@ -93,6 +94,7 @@ begin
 end;
 $$;
 
+-- Messages are never edited. They only lose a reference when a wish or message goes, which is a pulse already.
 create function private.pulse_messages() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -124,8 +126,6 @@ create trigger reservations_pulse_delete after delete on public.reservations
 referencing old table as old_rows for each statement execute function private.pulse_reservations();
 
 create trigger messages_pulse_insert after insert on public.messages
-referencing new table as new_rows for each statement execute function private.pulse_messages();
-create trigger messages_pulse_update after update on public.messages
 referencing new table as new_rows for each statement execute function private.pulse_messages();
 create trigger messages_pulse_delete after delete on public.messages
 referencing old table as old_rows for each statement execute function private.pulse_messages();

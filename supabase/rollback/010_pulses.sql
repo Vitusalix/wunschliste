@@ -5,7 +5,6 @@ drop trigger wishes_pulse_delete on public.wishes;
 drop trigger reservations_pulse_insert on public.reservations;
 drop trigger reservations_pulse_delete on public.reservations;
 drop trigger messages_pulse_insert on public.messages;
-drop trigger messages_pulse_update on public.messages;
 drop trigger messages_pulse_delete on public.messages;
 drop trigger persons_pulse on public.persons;
 

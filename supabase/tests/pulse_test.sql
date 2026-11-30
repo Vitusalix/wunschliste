@@ -8,7 +8,7 @@ declare
   uA uuid := gen_random_uuid(); uB uuid := gen_random_uuid(); uC uuid := gen_random_uuid();
   uD uuid := gen_random_uuid(); uP uuid := gen_random_uuid(); uX uuid := gen_random_uuid();
   pA uuid; pB uuid; pC uuid; pD uuid; pP uuid; pPia uuid; pNew uuid; cF uuid; cG uuid;
-  wFree uuid; wTaken uuid; wGift uuid; wPaul uuid; wOther uuid; wC uuid; mA uuid; mB uuid;
+  wFree uuid; wTaken uuid; wGift uuid; wPaul uuid; wOpen uuid; wOther uuid; wC uuid; mA uuid; mB uuid;
   n int; ok boolean; s1 text; s2 text; s3 text; freed text; taken text;
   rows_before int;
 begin
@@ -59,6 +59,7 @@ begin
   insert into public.wishes (owner_id, title) values (pA, 'taken') returning id into wTaken;
   insert into public.wishes (owner_id, title) values (pA, 'gift') returning id into wGift;
   insert into public.wishes (owner_id, title) values (pA, 'paul') returning id into wPaul;
+  insert into public.wishes (owner_id, title) values (pA, 'open') returning id into wOpen;
   insert into public.wishes (owner_id, title) values (pA, 'other') returning id into wOther;
   insert into public.wishes (owner_id, title) values (pC, 'cara') returning id into wC;
 
@@ -74,6 +75,10 @@ begin
   perform private.test_check(exists (select 1 from pg_publication_tables
     where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'pulses'), 'pulses not live');
   perform private.test_check((select relrowsecurity from pg_class where oid = 'public.pulses'::regclass), 'no row level security');
+
+  select count(*) into n from unnest(array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) what,
+    unnest(array['anon', 'authenticated']) r where has_table_privilege(r, 'public.pulses', what);
+  perform private.test_check(n = 0, 'rights to write pulses');
 
   -- ---------- rights on wishes ----------
   perform private.test_check(not has_table_privilege('authenticated', 'public.wishes', 'INSERT'), 'insert right on the whole table');
@@ -141,8 +146,8 @@ begin
   insert into public.messages (list_owner_id, author_id, body, wish_id, reply_to) values (pA, pB, 'm2', wFree, mA) returning id into mB;
   perform private.test_pulses(array[pA]);
   delete from public.messages where id = mA; -- the reply loses its reference
-  s1 := private.test_pulses(array[pA, pD]);
-  perform private.test_check(s1 = '0/0', 'ANNA NOTICES A DELETED MESSAGE ' || s1);
+  s1 := private.test_pulses(array[pA, pB, pC, pD]);
+  perform private.test_check(s1 = '0/1/1/0', 'ANNA NOTICES A DELETED MESSAGE ' || s1);
   insert into public.reservations (wish_id, reserved_by) values (wGift, pB);
   perform private.test_pulses(array[pA]);
   perform public.set_gifted(wGift, true);
@@ -215,7 +220,7 @@ begin
 
   -- ---------- Anna as admin removes a giver of her own hidden wish, and one who reserved nothing ----------
   perform private.test_as(uP);
-  insert into public.reservations (wish_id, reserved_by) values (wPaul, pP);
+  insert into public.reservations (wish_id, reserved_by) values (wPaul, pP), (wOpen, pP);
   insert into public.messages (list_owner_id, author_id, body) values (pA, pP, 'from Paul');
   perform private.test_as(uA);
   perform public.delete_wish(wPaul);
@@ -243,6 +248,8 @@ begin
   perform set_config('request.jwt.claims', '', true);
   update public.wishes set note = 'server' where owner_id = pA;
   perform private.test_check(private.test_pulses(array[pA, pB, pC, pD]) = '0/1/1/0', 'pulses for a change by the server');
+  update public.wishes set owner_id = pB where id = wOpen;
+  perform private.test_check(private.test_pulses(array[pA, pB, pC, pD]) = '1/1/1/0', 'pulses for a wish moved to Ben');
 
   select count(*), count(*) filter (where not r.ok), coalesce(string_agg(r.what, ' | ') filter (where not r.ok), '')
   into n, rows_before, s1 from private.test_result r;
