@@ -1,10 +1,13 @@
 // Admin: invite people, share personal links, manage circles. Reservations stay hidden here too.
 import { h, icon, sheet, field, busy, toast, confirmSheet, avatar } from '../ui.js';
-import { sb, inviteLink } from '../supa.js';
+import { sb, inviteLink, claimCode } from '../supa.js';
 import { state, circlesOf, loadAll } from '../store.js';
 import { inviteText } from '../invitetext.js';
+import { makeLinkFlow } from '../linkflow.js';
+import { pushStatus, enablePush } from '../push.js';
 
 let people = null;
+let reloadAdmin = async () => {}; // of the screen that was drawn last
 
 async function loadPeople() {
   const { data, error } = await sb.rpc('admin_people');
@@ -24,6 +27,7 @@ export function renderAdmin(rerender) {
     await loadAll();
     rerender();
   };
+  reloadAdmin = refresh;
 
   const add = h('button', { class: 'btn primary wide', type: 'button', onClick: () => addPerson(refresh) },
     icon('plus'), 'Person hinzufügen');
@@ -53,43 +57,112 @@ function personRow(p, refresh) {
         h('div', { class: 'muted small' }, status),
         circles ? h('div', { class: 'muted small' }, `Gruppen: ${circles}`) : null)),
     h('div', { class: 'row wrap' },
-      h('button', { class: 'btn primary small', type: 'button', onClick: () => newLink(p, refresh) },
+      h('button', { class: 'btn primary small', type: 'button', onClick: () => newLink(p, isMe) },
         icon('link'), 'Link teilen'),
       h('button', { class: 'btn ghost small', type: 'button', onClick: () => editPerson(p, refresh) }, 'Bearbeiten')));
 }
 
-async function newLink(p, refresh) {
+const newLink = makeLinkFlow({
+  create: createLink,
+  signIn: async (code) => {
+    await claimCode(code);
+    keepPush();
+  },
+  show: showLink,
+  reload: () => reloadAdmin(),
+  reloadFailed: () => toast('Der Link gilt. Nur die Übersicht ist noch auf dem alten Stand.', 'error'),
+  wait: () => toast('Einen Moment, ein Link wird gerade erstellt.'),
+});
+
+async function createLink(p, own) {
   if (p.has_link || p.devices) {
-    const ok = await confirmSheet('Neuen Link erstellen?',
-      `Der alte Link von ${p.display_name} funktioniert dann nicht mehr, und Geräte, die damit angemeldet sind, `
-      + 'werden abgemeldet. Den neuen Link kann die Person auf allen ihren Geräten öffnen.', 'Neuen Link erstellen');
-    if (!ok) return;
+    const ok = await confirmSheet('Neuen Link erstellen?', own
+      ? 'Dein alter Link funktioniert dann nicht mehr. Andere Geräte von dir, die damit angemeldet sind, werden abgemeldet '
+        + 'und brauchen den neuen Link. Dieses Gerät bleibt angemeldet.'
+      : `Der alte Link von ${p.display_name} funktioniert dann nicht mehr, und Geräte, die damit angemeldet sind, `
+        + 'werden abgemeldet. Den neuen Link kann die Person auf allen ihren Geräten öffnen.', 'Neuen Link erstellen');
+    if (!ok) return null;
   }
-  const code = await busy(null, async () => {
+  return busy(null, async () => {
     const { data, error } = await sb.rpc('admin_new_invite', { person: p.id });
     if (error) throw error;
     return data;
   });
-  if (!code) return;
-  await refresh();
-  const link = inviteLink(code);
-  const text = inviteText(p.display_name, link);
-  sheet(`Link für ${p.display_name}`, () => h('div', { class: 'stack' },
-    h('p', null, 'Schick diesen Link nur an die Person selbst, am besten per WhatsApp oder Signal.'),
-    h('p', { class: 'link-box message' }, text),
-    h('div', { class: 'row wrap' },
-      navigator.share ? h('button', { class: 'btn primary', type: 'button', onClick: () => {
-        navigator.share({ title: 'Wunschliste', text }).catch(() => {});
-      } }, 'Teilen …') : null,
-      h('button', { class: 'btn ghost', type: 'button', onClick: async () => {
-        try {
-          await navigator.clipboard.writeText(text);
-          toast('Kopiert');
-        } catch {
-          toast('Kopieren ging nicht, bitte von Hand markieren.', 'error');
-        }
-      } }, 'Kopieren')),
-    h('p', { class: 'muted small' }, 'Der Link wird nur jetzt angezeigt. Später kannst du jederzeit einen neuen erstellen.')));
+}
+
+// A new own link also deletes the push address of this device (it hangs on the old sign-in), so tell the server again.
+async function keepPush() {
+  try {
+    if (await pushStatus() === 'on') await enablePush();
+  } catch (error) {
+    console.warn('push refresh failed', error);
+  }
+}
+
+// What the own link means for this device. signedIn: true, false or 'late' (see linkflow.js).
+function ownNote(signedIn, retry) {
+  if (signedIn === true) {
+    return [h('p', null, 'Dieses Gerät ist mit dem neuen Link angemeldet. Schick ihn dir selbst, dann kommst du auch auf '
+      + 'deinen anderen Geräten wieder rein. Du findest ihn später auch oben rechts unter „?“.')];
+  }
+  if (signedIn === 'late') return [h('p', null, 'Dieses Gerät wird noch angemeldet. Lass dieses Fenster so lange offen.')];
+  const again = h('button', { class: 'btn ghost', type: 'button', onClick: () => busy(again, async () => {
+    if (!(await retry())) toast('Das hat noch nicht geklappt. Bitte sichere den Link.', 'error');
+  }) }, 'Hier nochmal anmelden');
+  return [h('p', { class: 'warn-text' }, 'Dieses Gerät konnte nicht mit dem neuen Link angemeldet werden. Sichere den Link '
+    + 'und öffne ihn gleich selbst auf diesem Gerät, sonst kommst du hier vielleicht nicht mehr rein.'),
+  h('div', { class: 'row wrap' }, again)];
+}
+
+function showLink(p, code, signedIn, retry) {
+  const own = signedIn !== null;
+  const text = inviteText(p.display_name, inviteLink(code));
+  const note = h('div', { class: 'stack', 'aria-live': 'polite' });
+  let state = signedIn;
+  let visible = true;
+  const open = async () => {
+    visible = true;
+    ignoreSecondTap();
+    await sheet(`Link für ${p.display_name}`, () => h('div', { class: 'stack' },
+      note,
+      h('p', { class: 'link-box message' }, text),
+      h('div', { class: 'row wrap' },
+        navigator.share ? h('button', { class: 'btn primary', type: 'button', onClick: () => {
+          navigator.share({ title: 'Wunschliste', text }).catch(() => {});
+        } }, 'Teilen …') : null,
+        h('button', { class: 'btn ghost', type: 'button', onClick: async () => {
+          try {
+            await navigator.clipboard.writeText(text);
+            toast('Kopiert');
+          } catch {
+            toast('Kopieren ging nicht, bitte von Hand markieren.', 'error');
+          }
+        } }, 'Kopieren')),
+      own ? null : h('p', { class: 'muted small' },
+        'Der Link wird nur jetzt angezeigt. Später kannst du jederzeit einen neuen erstellen.')));
+    if (state === false) {
+      const safe = await confirmSheet('Hast du den Link gesichert?', 'Dieses Gerät ist vielleicht abgemeldet. Ohne den '
+        + 'Link kommst du hier dann nicht mehr rein.', 'Ja, gesichert');
+      if (!safe && state === false) { open(); return; }
+    }
+    visible = false;
+  };
+  const update = (now) => {
+    state = now;
+    note.replaceChildren(...(own ? ownNote(state, retry)
+      : [h('p', null, 'Schick diesen Link nur an die Person selbst, am besten per WhatsApp oder Signal.')]));
+    if (state === false && !visible) open(); // closed while the sign-in was still running: the link is needed now
+  };
+  update(signedIn);
+  open();
+  return update;
+}
+
+// The second tap of a double tap lands beside the new sheet. It must not close it: the link is shown only once.
+function ignoreSecondTap() {
+  const stop = (event) => { if (event.target.classList?.contains('sheet-backdrop')) event.stopPropagation(); };
+  document.addEventListener('click', stop, true);
+  setTimeout(() => document.removeEventListener('click', stop, true), 700);
 }
 
 function addPerson(refresh) {
