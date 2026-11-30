@@ -161,7 +161,7 @@ export function checkAnswer(answer, prepared) {
   markDuplicates(items);
   nameFromLinks(items);
   for (const item of items) {
-    item.lost = lostWords(item, items, lines);
+    [item.lost, item.lostLines] = lostWords(item, items, lines);
     item.why = item.done ? 'schon abgehakt' : (item.double ? 'doppelt' : (item.fromLink ? 'Name aus dem Link ergänzt' : ''));
     item.checked = !item.done && !item.double && !item.problem && !item.invented.length && Boolean(item.lines.length);
     if (!item.lines.length) item.hints.push('Steht so nicht in deinem Text. Bitte prüfen.');
@@ -222,22 +222,30 @@ function nameFromLinks(items) {
   }
 }
 
+// What somebody reworded by hand no longer misses anything; what of the other one is missing stays visible.
+function lostOf(...parts) {
+  const open = parts.filter((i) => !i.edited);
+  return { lost: [...new Set(open.flatMap((i) => i.lost))], lostLines: [...new Set(open.flatMap((i) => i.lostLines))] };
+}
+
 // Two entries that are variants of one thing: the second one goes into the first. Nothing of it gets lost.
 export function mergeItems(items, index) {
   const keep = items[index - 1];
   const add = items[index];
   if (!keep || !add) return items;
-  const name = add.title && fold(add.title) !== fold(keep.title) ? `Oder: ${add.title}` : '';
-  const price = add.price && add.price !== keep.price ? `(${add.price})` : '';
+  const name = keep.title && add.title && fold(add.title) !== fold(keep.title) ? `Oder: ${add.title}` : '';
+  const price = keep.price && add.price && add.price !== keep.price ? add.price : '';
+  const other = name ? [name, price && `(${price})`].filter(Boolean).join(' ') : (price && `Oder: ${price}`);
   const extra = add.url && keep.url && add.url !== keep.url ? `Auch: ${add.url}` : '';
-  const lines = [keep.note, name || price ? [name, price].filter(Boolean).join(' ') : '', add.note, extra]
+  const lines = [keep.note, other, add.note, extra]
     .flatMap((text) => String(text || '').split('\n')).filter(Boolean);
   const merged = { ...keep, title: keep.title || add.title, url: keep.url || add.url, price: keep.price || add.price,
     note: [...new Set(lines)].join('\n'), lines: [...new Set([...keep.lines, ...add.lines])].sort((a, b) => a - b),
     links: [...new Set([...keep.links, ...add.links])], invented: [...keep.invented, ...add.invented],
     hints: [...new Set([...keep.hints, ...add.hints])].filter((h) => !/^Heißt wie ein anderer/.test(h)),
-    lost: [...new Set([...keep.lost, ...add.lost])], done: keep.done && add.done, double: false, why: '',
-    checked: keep.checked || add.checked };
+    done: keep.done && add.done, double: false, why: '',
+    edited: false, ...lostOf(keep, add),
+    checked: (keep.checked || add.checked) && ![keep, add].some((i) => i.invented.length && !i.edited) };
   merged.problem = problemOf(merged);
   if (merged.problem) merged.checked = false;
   return [...items.slice(0, index - 1), merged, ...items.slice(index + 1)];
@@ -250,6 +258,7 @@ const COUNT = /^\s*\d{1,3}[.)]\s*/;
 function lostWords(item, items, lines) {
   const mine = counts([item.title, item.note, item.price || ''].join(' '));
   const lost = [];
+  const from = [];
   for (const n of item.lines) {
     const line = strip(lines[n]).replace(COUNT, '');
     if (HEAD.test(line)) continue;
@@ -258,9 +267,11 @@ function lostWords(item, items, lines) {
     const words = counts(price.price && items.some((i) => i.lines.includes(n) && i.price === price.price) ? price.rest : line);
     const shared = items.filter((i) => i !== item && i.lines.includes(n));
     const theirs = shared.flatMap((i) => counts([i.title, i.note, i.price || ''].join(' ')));
-    lost.push(...words.filter((t) => !SMALL.has(t) && !within(t, mine) && !within(t, theirs)).map((t) => written(t, line)));
+    const gone = words.filter((t) => !SMALL.has(t) && !within(t, mine) && !within(t, theirs)).map((t) => written(t, line));
+    if (gone.length) from.push(n);
+    lost.push(...gone);
   }
-  return [...new Set(lost)];
+  return [[...new Set(lost)], from];
 }
 
 // What nobody claimed: lines the model ignored or forgot, and links it did not give to any wish.
@@ -282,7 +293,7 @@ function leftoversOf(answer, items, { lines, links, raw, find }, claimed, usable
 
 // "In die Notiz": what got lost from this wish's lines, taken over word for word.
 export function withLost(item, prepared) {
-  const extra = item.lines.map((n) => strip(prepared.lines[n])).filter(Boolean);
+  const extra = item.lostLines.map((n) => strip(prepared.lines[n])).filter(Boolean);
   const note = [item.note, ...extra.filter((text) => !item.note.includes(text))].filter(Boolean).join('\n');
-  return { ...item, note, lost: [] };
+  return { ...item, note, lost: [], lostLines: [] };
 }

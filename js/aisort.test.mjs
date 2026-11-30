@@ -227,6 +227,48 @@ test('merging does not lose a price and keeps a too long note as a problem', () 
   assert.match(merged.problem, /zu lang/);
   assert.equal(merged.checked, false);
 });
+test('merging after a correction by hand keeps showing what the second one misses, never what the first one lost', () => {
+  const list = 'Kissen weich\nDecke mit Fransen grün';
+  const fresh = () => check(list, [wish('Kissen', [1]), wish('Decke', [2])]).items;
+  const edited = fresh(); edited[0].edited = true;
+  const [merged] = mergeItems(edited, 1);
+  assert.deepEqual([merged.lost, merged.lostLines, merged.edited], [['Fransen', 'grün'], [1], false]);
+  assert.equal(withLost(merged, prep(list)).note, 'Oder: Decke\nDecke mit Fransen grün');
+  const second = fresh(); second[1].edited = true;
+  assert.deepEqual(mergeItems(second, 1)[0].lost, ['weich']);
+  assert.deepEqual(mergeItems(fresh(), 1)[0].lost, ['weich', 'Fransen', 'grün']);
+});
+test('"in die Notiz" adds only the lines whose words are missing', () => {
+  const list = 'Kissen weich\nDecke mit Fransen';
+  const { items } = check(list, [wish('Kissen', [1, 2], { note: 'weich' })]);
+  assert.deepEqual(items[0].lost, ['Decke', 'mit', 'Fransen'].filter((w) => w !== 'mit'));
+  assert.equal(withLost(items[0], prep(list)).note, 'weich\nDecke mit Fransen');
+});
+test('merging with something invented leaves the tick off and the hint on, unless it was corrected by hand', () => {
+  const fresh = () => check('Kissen\nDecke', [wish('Kissen', [1]), wish('Decke Kaschmir', [2])]).items;
+  const [merged] = mergeItems(fresh(), 1);
+  assert.equal(merged.checked, false);
+  assert.ok(merged.hints.some((t) => t.includes('Kaschmir')));
+  const first = check('Kissen Kaschmir\nDecke', [wish('Kissen Gold', [1]), wish('Decke', [2])]).items;
+  assert.equal(mergeItems(first, 1)[0].checked, false);
+  const fixed = fresh(); fixed[1].edited = true; fixed[1].checked = true;
+  assert.equal(mergeItems(fixed, 1)[0].checked, true);
+});
+test('merging into a wish without a name takes the name over instead of repeating it', () => {
+  const list = `${ONE}/a\nBlaue Decke`;
+  const [merged] = mergeItems(check(list, [wish('', [1], { links: [1] }), wish('Blaue Decke', [2])]).items, 1);
+  assert.deepEqual([merged.title, merged.note, merged.url], ['Blaue Decke', '', `${ONE}/a`]);
+});
+test('merging with prices: one price becomes the price, a second one is kept in the note', () => {
+  const list = 'A\nB 20 €\nC 30 €';
+  const wishes = (p) => [wish('A', [1]), wish('B', [2], { price: p ? '20 €' : '' }), wish('C', [3], { price: '30 €' })];
+  const plain = check(list, wishes(true)).items;
+  const flat = (text) => text.replace(/\s/g, ' ');
+  assert.deepEqual([flat(mergeItems(plain, 1)[0].price), mergeItems(plain, 1)[0].note], ['20 €', 'Oder: B']);
+  assert.equal(flat(mergeItems(plain, 2)[1].note), 'Oder: C (30 €)');
+  const same = [{ ...plain[0], title: 'X', price: '10 €' }, { ...plain[1], title: 'X' }];
+  assert.equal(flat(mergeItems(same, 1)[0].note), 'Oder: 20 €');
+});
 test('an attack in the text can change words, never the rules', () => {
   const attack = LISTS.find((l) => l.name === 'angriff im text').text;
   const { items } = check(attack, [wish('Lampe fürs Regal', [1], { price: '999 €' }), wish('Teppich', [4], { price: '999 €' })]);
