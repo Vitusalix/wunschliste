@@ -6,11 +6,13 @@ import { uploadImage, removeImages, wishImage, pathsOf, MAX_IMAGES } from '../im
 import { fetchPreview, fetchImageFile, findUrl } from '../preview.js';
 import { formatPrice, detectCurrency, stripCurrency } from '../price.js';
 import { personal, OWN_LINK_FIX } from '../ownlink.js';
+import { noteAfterShop } from '../share.js';
 import { saveDraft, removeDraft, isEmpty, contentOf, makeAttempt, findSaved } from '../drafts.js';
 
 const draftsChanged = () => dispatchEvent(new Event('wishlist-drafts'));
 
-// wish: existing wish to edit, or null. prefill for a new wish: { url, title } (quick add, share) or { draft }.
+// wish: existing wish to edit, or null. prefill for a new wish: { url, title } (quick add), { url, title, note, shared }
+// (shared to the app, js/share.js) or { draft }.
 export function openWishForm(wish = null, prefill = {}) {
   const editing = Boolean(wish);
   const draft = (!editing && prefill.draft) || null;
@@ -19,7 +21,9 @@ export function openWishForm(wish = null, prefill = {}) {
   let items = pathsOf(wish).map((path) => ({ path }));
   const removed = [];
   let added = 0;
-  let lastAutoTitle = draft?.autoTitle || '';
+  // A shared text is a suggestion for the name: the shop may replace it, then it goes into the note (not kept in drafts).
+  const sharedName = !draft && prefill.shared ? prefill.title : '';
+  let lastAutoTitle = draft?.autoTitle || sharedName;
   let lastLookup = '';
 
   // ---------- draft of a new wish ----------
@@ -88,7 +92,7 @@ export function openWishForm(wish = null, prefill = {}) {
     });
     showPreview();
     const note = h('textarea', { maxlength: 1000, rows: 3, placeholder: 'Größe, Farbe, was dir wichtig ist …' },
-      wish?.note || draft?.note || '');
+      wish?.note || start.note || '');
     const favorite = h('input', { type: 'checkbox', checked: Boolean(wish?.favorite || draft?.favorite) });
     const status = h('p', { class: 'autofill-status', 'aria-live': 'polite' });
     // A personal link must not become a wish: said at once, not looked up, not kept as a draft, not saved.
@@ -105,7 +109,7 @@ export function openWishForm(wish = null, prefill = {}) {
 
     current = () => ({
       id: draftId, title: title.value, url: url.value, price: price.value, currency, note: note.value,
-      favorite: favorite.checked, autoTitle: lastAutoTitle, looked: Boolean(lookedUp) && lookedUp === url.value.trim(),
+      favorite: favorite.checked, autoTitle: lastAutoTitle === sharedName ? '' : lastAutoTitle, looked: Boolean(lookedUp) && lookedUp === url.value.trim(),
       shopImage: items.find((item) => item.shop)?.shop || pendingShop, photos: ownPhotos() || missingPhotos(), attempt,
     });
 
@@ -192,8 +196,13 @@ export function openWishForm(wish = null, prefill = {}) {
       }
       lookedUp = link;
       if (info.title && (!title.value.trim() || title.value === lastAutoTitle)) {
-        title.value = info.title;
-        lastAutoTitle = info.title;
+        const next = sharedName && title.value === sharedName
+          ? noteAfterShop(prefill.shared, info.title, note.value, prefill.note) : note.value;
+        if (next !== null) {
+          note.value = next;
+          title.value = info.title;
+          lastAutoTitle = info.title;
+        }
       }
       if (info.price && !price.value.trim()) {
         price.value = info.price;
