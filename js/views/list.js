@@ -6,6 +6,7 @@ import { openGallery } from '../gallery.js';
 import { chatAbout, focusPendingWish } from '../nav.js';
 import { celebrate } from '../fx.js';
 import { shownPrice } from '../price.js';
+import { wishSection, isSlim, slimRow, wishNo } from '../listbar.js';
 
 export function renderList(ownerId) {
   const owner = person(ownerId);
@@ -27,7 +28,7 @@ export function renderList(ownerId) {
         h('span', { style: `--p:${Math.round((taken / open.length) * 100)}%` }))) : null,
     deletedMine.length ? h('ul', { class: 'cards' }, deletedMine.map((w) => deletedCard(w, owner))) : null,
     open.length
-      ? h('ul', { class: 'cards' }, open.map(giverWishCard))
+      ? wishSection(open, (list) => list.map((w, i) => giverWishCard(w, i + 1)))
       : h('div', { class: 'empty' },
         h('p', { class: 'empty-title' }, `${owner.display_name} hat noch keine Wünsche eingetragen.`),
         h('p', null, 'Ihr könnt im Chat schon mal Ideen sammeln.')),
@@ -47,20 +48,26 @@ export function listHeader(owner, active) {
         unread ? h('span', { class: 'badge' }, String(unread)) : null)));
 }
 
-function wishInfo(wish) {
-  const url = safeUrl(wish.url);
+function wishInfo(wish, n = 0) {
   return [
     wishCover(wish, openGallery),
-    h('div', { class: 'wish-title' }, wish.favorite ? h('span', { class: 'fav', title: 'Herzenswunsch' }, '★') : null,
+    h('div', { class: 'wish-title' }, n ? wishNo(n) : null, wish.favorite ? h('span', { class: 'fav', title: 'Herzenswunsch' }, '★') : null,
       wish.title),
     wish.price ? h('div', { class: 'wish-price' }, shownPrice(wish.price)) : null,
+    wishMore(wish),
+  ];
+}
+
+function wishMore(wish) {
+  const url = safeUrl(wish.url);
+  return [
     wish.note ? h('p', { class: 'wish-note' }, wish.note) : null,
     url ? h('a', { class: 'btn ghost small', href: url, target: '_blank', rel: 'noopener noreferrer' },
       icon('link'), hostOf(url)) : null,
   ];
 }
 
-function giverWishCard(wish) {
+function giverWishCard(wish, n) {
   const res = reservationOf(wish.id);
   const mine = res?.reserved_by === state.me.id;
   let status;
@@ -96,8 +103,12 @@ function giverWishCard(wish) {
   const chat = h('button', { class: 'btn ghost small chat-about', type: 'button',
     onClick: () => chatAbout(wish.owner_id, wish.id) }, icon('chat'), talk ? `Im Chat (${talk})` : 'Im Chat besprechen');
   const statusClass = res ? (mine ? 'is-mine st-mine' : 'is-taken st-taken') : 'st-free';
-  return h('li', { class: `card wish ${statusClass}`, id: `w-${wish.id}` },
-    h('div', { class: 'wish-body' }, wishInfo(wish), status, chat));
+  const props = { class: `card wish ${statusClass}`, id: `w-${wish.id}` };
+  if (!isSlim()) return h('li', props, h('div', { class: 'wish-body' }, wishInfo(wish, n), status, chat));
+  const short = !res ? { kind: 'free', text: 'noch frei' } : mine ? { kind: 'mine', text: 'besorgst du' }
+    : { kind: 'taken', text: `besorgt ${nameOf(res.reserved_by)}` };
+  return slimRow(wish, n, { status: short, body: () => [wishCover(wish, openGallery), wishMore(wish), status, chat],
+    props: { ...props, class: statusClass } });
 }
 
 function deletedCard(wish, owner) {

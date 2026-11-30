@@ -1,0 +1,81 @@
+/* Wish lists: the bar with sorting and view, the numbers, whole pictures and the slim rows. Tokens only. */
+.wish-section { margin: 0; }
+.cards + .wish-section { margin-top: 12px; }
+.drafts:empty + .wish-section { margin-top: 0; }
+
+.list-bar { display: flex; gap: 8px; align-items: center; margin: 0 0 10px; }
+.list-bar[hidden] { display: none; }
+.sort-box { position: relative; flex: 1; min-width: 0; }
+.sort-pick {
+  width: 100%; min-height: 48px; padding: 8px 38px 8px 14px; text-overflow: ellipsis; cursor: pointer;
+  -webkit-appearance: none; appearance: none;
+  border: 1.5px solid var(--line-strong); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink); font: 600 1rem/1.2 var(--font-body);
+}
+.sort-pick option { background: var(--surface); color: var(--ink); }
+.sort-box .icon { position: absolute; right: 12px; top: 50%; margin-top: -0.6em; pointer-events: none; color: var(--muted); }
+.view-box { display: flex; border: 1.5px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); overflow: hidden; }
+.view-pick {
+  display: grid; place-items: center; width: 48px; min-height: 45px; padding: 0; border: 0;
+  background: transparent; color: var(--muted); cursor: pointer;
+}
+.view-pick .icon { width: 22px; height: 22px; }
+.view-pick[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.view-pick:focus-visible { outline-offset: -3px; }
+.sort-hint { margin: -2px 0 10px; font-size: 0.88rem; color: var(--muted); }
+.sort-hint[hidden] { display: none; }
+
+/* ---------- numbers ---------- */
+.wish-no { color: var(--muted); font: 600 0.92em/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.wish-title > .wish-no { margin-right: 8px; }
+
+/* ---------- big: the whole picture instead of a strip out of its middle ----------
+   a fixed height, so that nothing jumps while the pictures are still loading */
+.wish-section .wish-cover .wish-img { height: 240px; object-fit: contain; background: #ffffff; }
+
+/* taken: the picture steps back, the words stay readable (a see-through card pushed them below a contrast of 4.5) */
+.wish-section .wish.is-taken { opacity: 1; }
+.wish-section .is-taken :is(.wish-cover, .slim-pic) { opacity: 0.55; }
+.wish-section .is-taken :is(.wish-title, .slim-title) { color: var(--muted); }
+[data-look="xmas"][data-mode="light"] .wish-section .fav { color: var(--warn-ink); }
+
+/* ---------- slim ---------- */
+.is-slim .cards { gap: 3px; }
+/* everything above the rows gets out of the way: the note moves below them, the rest closer together */
+.page:has(> .is-slim) { display: flex; flex-direction: column; }
+.page:has(> .is-slim) > .secret-note { order: 9; margin: 14px 0 0; }
+.page:has(> .is-slim) > .page-head { margin-bottom: 10px; padding-block: 8px 10px; }
+.page:has(> .is-slim) > .page-head .avatar.big { width: 40px; height: 40px; font-size: 1.2rem; }
+.page:has(> .is-slim) > .page-head .tabs { margin-top: 8px; }
+.page:has(> .is-slim) > .summary { margin-bottom: 8px; font-size: 0.72rem; }
+.page:has(> .is-slim) > .quick-add { margin-bottom: 6px; padding-block: 2px; }
+.page:has(> .is-slim) > .btn.wide { min-height: 44px; margin: 0 0 8px; padding: 4px 10px; font-size: 0.72rem; }
+.is-slim .list-bar { margin-bottom: 6px; }
+.card.wish.slim { padding: 0; }
+.slim-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 4px 10px 4px 8px;
+  border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.slim-row:focus-visible { outline-offset: -3px; }
+.slim-row > .wish-no { flex: none; width: 1.9em; text-align: right; font-size: 0.82rem; }
+.slim-pic { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 6px; overflow: hidden; background: var(--surface-2); color: var(--muted); }
+.slim-img { width: 42px; height: 42px; object-fit: contain; background: #ffffff; }
+.slim-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.slim-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 650 1rem/1.2 var(--font-card-title); }
+.slim-title .fav { margin-right: 4px; }
+.slim-meta { display: flex; gap: 10px; overflow: hidden; white-space: nowrap; font: 500 0.82rem/1.25 var(--font-mono); color: var(--muted); }
+.slim-meta > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.slim-meta > .slim-status { flex: none; max-width: 65%; font-weight: 700; } /* a long price must not push the status out */
+.slim-status.free { color: var(--free); }
+.slim-status.mine { color: var(--ok); }
+.slim-status.taken { color: var(--taken); }
+.slim-row > .icon { width: 18px; height: 18px; color: var(--muted); transition: transform var(--t-fast) var(--ease); }
+.slim.open .slim-row > .icon { transform: rotate(180deg); }
+.slim.open .slim-title { white-space: normal; }
+.slim > .wish-body { padding-top: 4px; }
+.slim > .wish-body[hidden] { display: none; }
+/* Neon Bento marks the status with a line along the top; a slim row carries it on the left edge */
+[data-look="neon"] .wish.slim::after { right: auto; bottom: 0; width: 3px; height: auto; }
+[data-look="neon"] .wish.slim { clip-path: none; }
+[data-look="xmas"] .slim-meta { font-family: var(--font-body); font-weight: 600; }
+[data-look="xmas"] .wish.slim { border-radius: 14px; }
