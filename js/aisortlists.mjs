@@ -126,6 +126,54 @@ Kerzen`,
 > Seife mit Rosmarin`,
   want: [{ t: ['duschvorhang'], n: ['haken'], url: 'https://bad.example.com/vorhang' }, { t: ['waschlappen'], n: ['dunkel', '5'] }, { t: ['seife'] }] },
 
+  // Variants: one thing the person wavers about is ONE wish, also with a box, a brand or a link for each variant.
+  { name: 'variante farbe mit kästchen', group: 'variant', text: `Teekanne
+kann mich bei der Farbe nicht entscheiden, sind beide toll
+☐ Meeresblau – Porzellanhaus
+☐ Waldgrün – Porzellanhaus`, want: [{ t: ['teekanne'], n: ['meeresblau', 'waldgrün'] }] },
+
+  { name: 'variante eingerückt', group: 'variant', text: `- [ ] Rucksack
+  weiß nicht, welcher besser ist
+  - [ ] City 20 – Bergweg
+  - [ ] Trail 22 – Bergweg
+- [ ] Trinkflasche`, want: [{ t: ['rucksack'], n: ['city', 'trail'] }, { t: ['trinkflasche'] }] },
+
+  { name: 'variante drei links', group: 'variant', text: `Nachttischlampe
+egal welche, die gefallen mir alle
+https://licht.example.com/mond
+https://licht.example.com/stern
+https://licht.example.com/sonne`, want: [{ t: ['nachttischlampe'], url: 'https://licht.example.com/mond' }] },
+
+  { name: 'variante oder', group: 'variant', text: `Brettspiel „Inselrat“ oder „Sternenpfad“, eins reicht
+Kerzen`, want: [{ t: ['brettspiel'], n: ['inselrat', 'sternenpfad'] }, { t: ['kerzen'] }] },
+
+  { name: 'variante motiv mit anderem wunsch', group: 'variant', text: `Bettwäsche
+bei den Motiven bin ich unentschlossen
+* Hirsch, 135x200 – Schlafgut
+* Eule, 135x200 – Schlafgut
+Kopfkissen`, want: [{ t: ['bettwäsche'], n: ['hirsch', 'eule'] }, { t: ['kopfkissen'] }] },
+
+  { name: 'variante im chat', group: 'variant', text: `Und noch eine Tasche!
+die zwei finde ich super, nehme gern eine davon
+Shopper Luna (Nordstern)
+Shopper Stella (Nordstern)`, want: [{ t: ['tasche'], n: ['luna', 'stella'] }] },
+
+  // Counter examples: different things stay different wishes, also if the person wants all of them.
+  { name: 'gegenbeispiel beide küche', group: 'variant', text: `Für die Küche
+Schneidebrett
+Gewürzdose
+am liebsten beide`, want: [{ t: ['schneidebrett'] }, { t: ['gewürzdose'] }] },
+
+  { name: 'gegenbeispiel beide bücher', group: 'variant', text: `Bücher
+- [ ] Der stille Fluss
+- [ ] Hinter den Bergen
+am allerliebsten beide`, want: [{ t: ['fluss'] }, { t: ['bergen'] }] },
+
+  { name: 'gegenbeispiel nur eins unentschlossen', group: 'variant', text: `Deko
+Kerzenständer
+Vase, bei der Farbe kann ich mich nicht entscheiden: weiß oder hellgrau
+Bilderrahmen`, want: [{ t: ['kerzenständer'] }, { t: ['vase'], n: ['weiß', 'hellgrau'] }, { t: ['bilderrahmen'] }] },
+
   { name: 'sehr lang', text: long.join('\n'), want: long.map((line) => ({ t: [`nummer ${line.match(/Nummer (\d+)/)[1]}`] })) },
 ];
 
