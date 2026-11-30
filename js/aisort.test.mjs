@@ -123,6 +123,11 @@ test('lost and invented words are shown as they were written', () => {
   assert.deepEqual(items[0].lost, ['Größe', 'ÜBERGROSS']);
   assert.match(items[0].hints[0], /„Grün“/);
 });
+test('no false alarms: list numbers, headings and chatty lines that several wishes share', () => {
+  assert.deepEqual(check('1. Decke\n2) Tee', [wish('Decke', [1]), wish('Tee', [2])]).items.map((i) => i.lost), [[], []]);
+  assert.deepEqual(check('## Garten\nHandschuhe', [wish('Handschuhe', [1, 2])]).items[0].lost, []);
+  assert.deepEqual(check('Schal und Mütze, beides bitte kuschelig', [wish('Schal', [1]), wish('Mütze', [1])]).items.map((i) => i.lost), [['kuschelig'], []]);
+});
 test('a comment that applies to two wishes is not lost for the second one', () => {
   const { items } = check('Blumenkasten\nGießkanne\nbeides in terracotta', [wish('Blumenkasten', [1, 3], { note: 'terracotta' }), wish('Gießkanne', [2, 3], { note: 'terracotta' })]);
   assert.deepEqual(items.map((i) => i.lost.length), [0, 0]);

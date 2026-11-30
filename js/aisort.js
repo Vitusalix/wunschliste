@@ -22,7 +22,7 @@ const SMALL = new Set(('ich du er sie es wir ihr mir mich dir dich uns euch ihm 
   + 'hatten habe haben hat mochte mochten will wollen wurde wurden ware waren ist sind bin war gibt gabs geben kann '
   + 'konnte konnten in im an auf aus bei mit nach von vom zu zum zur fur um bis ab ca circa etwa ungefahr so ein '
   + 'the a an and or of for in on to with my me i you it is please would like some any from this that one also else '
-  + 'beide beides beiden alle alles was irgendwas etwas furs ins ans '
+  + 'beide beides beiden alle alles was irgendwas etwas furs ins ans total uber freuen freue ausserdem budget about '
   + 'etc usw z b zb bzw ok okay hallo hi hey lg liebe liebes grusse gruss euro eur preis kostet kosten kostenpunkt link '
   + 'links www https http de com').split(/\s+/));
 
@@ -181,11 +181,16 @@ function markDuplicates(items) {
 }
 
 // Words of a wish's lines that show up nowhere in it: its lines may be more than its own (comments for several).
+// A line for several wishes reports only once, a heading ("## Garten", "Bücher:") and a number in front of it never.
+const HEAD = /^#|:$/;
+const COUNT = /^\s*\d{1,3}[.)]\s*/;
 function lostWords(item, items, lines) {
   const mine = counts([item.title, item.note, item.price || ''].join(' '));
   const lost = [];
   for (const n of item.lines) {
-    const line = strip(lines[n]);
+    const line = strip(lines[n]).replace(COUNT, '');
+    if (HEAD.test(line)) continue;
+    if (items.find((i) => i.lines.includes(n)) !== item) continue;
     const price = extractPrice(line);
     const words = counts(price.price && items.some((i) => i.lines.includes(n) && i.price === price.price) ? price.rest : line);
     const shared = items.filter((i) => i !== item && i.lines.includes(n));
