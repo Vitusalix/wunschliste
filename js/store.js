@@ -55,13 +55,13 @@ function scheduleReload() {
   reloadTimer = setTimeout(() => loadAll().catch((e) => console.warn('reload failed', e)), 200);
 }
 
+// One row per person that only says "something you may see has changed" (supabase/migrations/010_pulses.sql).
+// Never follow the tables themselves: Realtime tells everyone about deleted rows, whatever the access rules say.
 let channel;
 export function startRealtime() {
   if (channel) return;
   channel = sb.channel('wunschliste-live')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'wishes' }, scheduleReload)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'reservations' }, scheduleReload)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, scheduleReload)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'pulses' }, scheduleReload)
     .subscribe((status) => {
       if (status === 'SUBSCRIBED') scheduleReload();
     });
@@ -69,7 +69,7 @@ export function startRealtime() {
     if (!document.hidden) scheduleReload();
   });
   addEventListener('online', scheduleReload);
-  // Rows that become invisible to someone (e.g. their own wish marked as gifted) send them no live event,
+  // Nobody gets a pulse for what others do to their list (e.g. their own wish marked as gifted),
   // so refresh once a minute while the app is open.
   setInterval(() => { if (!document.hidden) scheduleReload(); }, 60000);
 }

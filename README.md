@@ -10,8 +10,9 @@ No personal data lives in this repository. Names, wishes and messages are stored
 ## How it works
 
 - **Static site** (plain HTML/CSS/ES modules, no build step), hosted on GitHub Pages.
-- **Supabase**: Postgres + row level security, Realtime (`postgres_changes`, checked against RLS per subscriber),
-  Storage for optional wish pictures (private bucket, signed URLs).
+- **Supabase**: Postgres + row level security, Storage for optional wish pictures (private bucket, signed URLs).
+- **Live updates**: everyone follows only their own row in `pulses`, which says "something you may see has changed".
+  Realtime does not apply RLS to DELETE events, so the real tables must not be followed.
 - **Sign-in without accounts**: every device signs in as an anonymous Supabase user. A personal invite link
   (`…/#k=XXXX-XXXX-XXXX`) maps that device to a person via `claim_invite()`. Codes are stored only as SHA-256
   hashes. A new link for a person revokes the old one and signs out the devices that used it.
@@ -33,6 +34,8 @@ No personal data lives in this repository. Names, wishes and messages are stored
 | `js/invitetext.js` | the message that goes with a personal link |
 | `supabase/migrations/` | schema, access rules, functions, realtime/storage, ping |
 | `supabase/tests/access_test.sql` | access checks, run as one statement; ends with `RESULT x/y passed` and rolls back |
+| `supabase/tests/pulse_test.sql` | live hints: what the gifted person could find out from them; run the same way |
+| `supabase/rollback/` | takes the migration with the same number back |
 | `.github/workflows/keep-alive.yml` | pings the free project every 3 days so it does not pause |
 
 ## Develop
