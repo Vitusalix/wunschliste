@@ -31,6 +31,9 @@ export const tokens = (text) => fold(text).match(/[\p{L}\p{N}]+/gu) || [];
 const counts = (text) => tokens(text).filter((t) => t.length > 1 || SIZES.has(t) || /\d/.test(t));
 const exact = (token) => /\d/.test(token) || SIZES.has(token);
 
+// The word as it was written, for showing it: "grosse" was "Größe".
+const written = (token, text) => (text.match(/[\p{L}\p{N}]+/gu) || []).find((word) => fold(word) === token) || token;
+
 // "grüne" counts as "grün", "Decken" as "Decke"; numbers and sizes have to match exactly.
 function same(a, b) {
   if (a === b) return true;
@@ -93,7 +96,7 @@ function priceOf(wanted, sources) {
 }
 
 function tooBig(value, limit) { return value && value.length > limit ? value.length - limit : 0; }
-function problemOf(item) {
+export function problemOf(item) {
   const note = tooBig(item.note, LIMITS.note);
   if (note) return `Die Notiz ist ${note} Zeichen zu lang. Bitte kürze sie.`;
   if (tooBig(item.url, LIMITS.url)) return 'Der Link ist zu lang zum Speichern. Bitte nimm einen kürzeren.';
@@ -133,7 +136,7 @@ export function checkAnswer(answer, prepared) {
     const hints = [];
     const made = (value) => counts(strip(value)).filter((t) => !SMALL.has(t) && !within(t, all));
     const invented = [...new Set([...made(title), ...made(note)])];
-    if (invented.length) hints.push(`${invented.map((w) => `„${w}“`).join(', ')} steht nicht in deinem Text. Bitte prüfen.`);
+    if (invented.length) hints.push(`${invented.map((w) => `„${written(w, `${title} ${note}`)}“`).join(', ')} steht nicht in deinem Text. Bitte prüfen.`);
 
     const { price, invented: noPrice } = priceOf(wish?.price, sourceLines);
     if (noPrice) hints.push(`Preis „${noPrice}“ steht nicht in deinem Text und wurde weggelassen.`);
@@ -187,7 +190,7 @@ function lostWords(item, items, lines) {
     const words = counts(price.price && items.some((i) => i.lines.includes(n) && i.price === price.price) ? price.rest : line);
     const shared = items.filter((i) => i !== item && i.lines.includes(n));
     const theirs = shared.flatMap((i) => counts([i.title, i.note, i.price || ''].join(' ')));
-    lost.push(...words.filter((t) => !SMALL.has(t) && !within(t, mine) && !within(t, theirs)));
+    lost.push(...words.filter((t) => !SMALL.has(t) && !within(t, mine) && !within(t, theirs)).map((t) => written(t, line)));
   }
   return [...new Set(lost)];
 }

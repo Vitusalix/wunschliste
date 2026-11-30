@@ -118,6 +118,11 @@ test('negations and counts are never small words', () => {
   assert.deepEqual(items.map((i) => i.lost), [['nicht'], ['zwei', 'davon'], ['ohne']]);
   assert.equal(check('Decke kratzig', [wish('Decke', [1], { note: 'nicht kratzig' })]).items[0].checked, false);
 });
+test('lost and invented words are shown as they were written', () => {
+  const { items } = check('Decke in Größe ÜBERGROSS', [wish('Decke', [1], { note: 'Grün' })]);
+  assert.deepEqual(items[0].lost, ['Größe', 'ÜBERGROSS']);
+  assert.match(items[0].hints[0], /„Grün“/);
+});
 test('a comment that applies to two wishes is not lost for the second one', () => {
   const { items } = check('Blumenkasten\nGießkanne\nbeides in terracotta', [wish('Blumenkasten', [1, 3], { note: 'terracotta' }), wish('Gießkanne', [2, 3], { note: 'terracotta' })]);
   assert.deepEqual(items.map((i) => i.lost.length), [0, 0]);

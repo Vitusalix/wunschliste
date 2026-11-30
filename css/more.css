@@ -71,6 +71,20 @@
 .import-list .check input { margin-top: 2px; }
 .import-list .check input:disabled + .grow > :first-child { text-decoration: line-through; }
 .import-note { white-space: pre-line; overflow-wrap: anywhere; padding-left: 10px; border-left: 2px solid var(--line-strong); font-size: 0.88rem; color: var(--muted); }
+.import-list.ai { max-height: none; }
+.import-ai { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.import-ai > input { width: 22px; height: 22px; margin-top: 11px; flex: none; accent-color: var(--accent); }
+.import-ai .grow { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.import-name, .import-note-edit {
+  width: 100%; min-height: 44px; padding: 8px 12px; border-radius: var(--radius-sm);
+  border: 1.5px solid var(--line-strong); background: var(--field-bg); color: var(--ink); font: 1rem/1.35 var(--font-body);
+}
+.import-name { font-weight: 600; }
+.import-note-edit { resize: vertical; }
+.import-lost { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.88rem; color: var(--muted); }
+.import-head { padding: 14px 0 4px; font-weight: 650; }
+.import-ai-info { margin: -6px 0 0; }
+.import-ai-status { margin: 0; }
 .import-problem { font-size: 0.88rem; font-weight: 650; color: var(--danger); }
 
 /* three answers below each other, readable on narrow phones */

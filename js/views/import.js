@@ -8,6 +8,9 @@ import { docxLines, htmlLines } from '../docx.js';
 import { readList, missingLines } from '../importlist.js';
 import { knownIds, arrivedWishes } from '../once.js';
 import { personal, OWN_LINK } from '../ownlink.js';
+import { prepare, checkAnswer } from '../aisort.js';
+import { askAi, aiMessage } from '../aisortcall.js';
+import { showAi } from '../aisortview.js';
 
 // Lines -> what becomes of them, see js/importlist.js.
 export function parseLines(lines) {
@@ -22,6 +25,10 @@ function linkText({ url, title }) {
 
 export function openImport() {
   let items = [];
+  let chosenOf = null; // set while the list shows what the AI sorted: gives its ticked entries
+  let turn = 0; // counts every new text, so that a late answer of the AI does not replace newer input
+  let adding = false; // a tap may come before the answer of the server
+  let frozen = false; // after the first try to add nothing may be reworded: it would be added a second time
   sheet('Liste übernehmen', (close) => {
     const text = h('textarea', { rows: 6, class: 'import-text',
       placeholder: 'Hier deine Liste einfügen: ein Wunsch pro Zeile, Links dürfen dabei sein.' });
@@ -30,7 +37,15 @@ export function openImport() {
     const list = h('ul', { class: 'import-list' });
     const add = h('button', { class: 'btn primary', type: 'button', disabled: true }, 'Hinzufügen');
 
+    const status = h('p', { class: 'autofill-status import-ai-status', role: 'status' });
+    const aiButton = h('button', { class: 'btn ghost small', type: 'button', disabled: true }, 'Mit KI sortieren');
+    const say = (message, kind = '') => { status.textContent = message; status.className = `autofill-status import-ai-status ${kind}`; };
+
     const show = (lines) => {
+      turn += 1;
+      chosenOf = null;
+      list.classList.remove('ai');
+      say('');
       items = parseLines(lines);
       list.replaceChildren(...items.map((item) => {
         // What does not fit cannot be added: shortening it without asking would lose a part of the wish.
@@ -45,9 +60,11 @@ export function openImport() {
       }));
       update();
     };
+    const picked = () => (chosenOf ? chosenOf() : items.filter((i) => i.checked));
     const update = () => {
-      const n = items.filter((i) => i.checked).length;
-      add.disabled = n === 0;
+      const n = picked().length;
+      add.disabled = adding || n === 0;
+      aiButton.disabled = frozen || !text.value.trim();
       add.textContent = n === 1 ? '1 Wunsch hinzufügen' : `${n} Wünsche hinzufügen`;
     };
 
@@ -77,9 +94,38 @@ export function openImport() {
       }
     });
 
+    // The text goes out only here, on a tap. Whatever goes wrong, the list below stays as it is.
+    aiButton.addEventListener('click', async () => {
+      const prepared = prepare(text.value.split(/\r?\n/), findUrl);
+      const run = turn;
+      aiButton.disabled = true;
+      say('Claude liest deine Liste …', 'busy');
+      const reply = await askAi(prepared);
+      if (run !== turn || frozen || !list.isConnected) return;
+      let result = null;
+      let problem = reply.error || null;
+      if (!problem) {
+        try { result = checkAnswer(reply.answer, prepared); } catch { problem = 'bad_answer'; }
+        if (result && !result.items.length) problem = 'empty';
+      }
+      if (problem) say(aiMessage(problem));
+      else {
+        list.classList.add('ai');
+        chosenOf = showAi(list, result, prepared, update);
+        say(`${plural(result.items.length, 'Wunsch', 'Wünsche')} erkannt. Bitte kurz prüfen.`, 'done');
+      }
+      update();
+    });
+
+    const freeze = () => {
+      frozen = true;
+      aiButton.disabled = true;
+      list.querySelectorAll('input[type="text"], textarea, button').forEach((el) => { el.disabled = true; });
+    };
     let known = null; // set by the first try; a second one only adds what has not arrived yet
-    add.addEventListener('click', () => busy(add, async () => {
-      const chosen = items.filter((i) => i.checked);
+    const addAll = async () => {
+      const chosen = picked();
+      freeze();
       const rows = chosen.map((i) => ({ title: i.title || hostOf(i.url) || 'Wunsch', url: i.url, price: i.price, note: i.note || null }));
       if (known) await loadAll();
       else known = knownIds(state.wishes, state.me.id);
@@ -90,7 +136,12 @@ export function openImport() {
       close(true);
       toast(`${plural(created.length, 'Wunsch', 'Wünsche')} übernommen`);
       enrich(created, chosen);
-    }));
+    };
+    add.addEventListener('click', async () => {
+      if (adding) return;
+      adding = true;
+      try { await busy(add, addAll); } finally { adding = false; update(); }
+    });
 
     return h('div', { class: 'stack' },
       h('p', { class: 'muted' }, 'In Google Docs, Word oder deiner Notiz-App: alles markieren, kopieren und hier einfügen. '
@@ -98,7 +149,11 @@ export function openImport() {
       text,
       h('div', { class: 'row wrap' },
         h('button', { class: 'btn ghost small', type: 'button', onClick: () => fileInput.click() }, 'Datei wählen'),
-        fileInput),
+        aiButton, fileInput),
+      h('p', { class: 'muted small import-ai-info' }, 'Wirre Liste, zum Beispiel aus WhatsApp? Die KI sortiert sie. Beim Tippen auf '
+        + '„Mit KI sortieren“ geht der Text (ohne Link-Adressen) an Claude von Anthropic in den USA. Dort wird er bis zu 30 Tage '
+        + 'gespeichert, bei Verdacht auf Missbrauch länger.'),
+      status,
       list,
       h('div', { class: 'row end' }, add));
   });
