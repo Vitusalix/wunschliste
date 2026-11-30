@@ -1,8 +1,19 @@
-// Service worker: only shows chat notices and opens the right chat. No offline cache on purpose,
+// Service worker: shows chat notices, opens the right chat and keeps shared texts off the server. No offline cache on purpose,
 // so a new app version is always live right away.
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+
+// Something shared to the app arrives as an address with the text in it. The server only gets the plain page for it, so
+// the text stays on the device (the page reads it from its own address, see takeShare in js/app.js). Nothing is cached.
+const SHARE = ['share_url', 'share_text', 'share_title']; // same as SHARE_KEYS in js/share.js
+self.addEventListener('fetch', (event) => {
+  if (event.request.mode !== 'navigate') return;
+  const url = new URL(event.request.url);
+  const scope = self.registration.scope;
+  if (url.origin + url.pathname !== scope || !SHARE.some((key) => url.searchParams.has(key))) return;
+  event.respondWith(fetch(scope, { credentials: 'same-origin', referrerPolicy: 'no-referrer' }));
+});
 
 const APPLE = /iPhone|iPad|iPod|Macintosh/.test(self.navigator.userAgent) && !/Chrome|Android/.test(self.navigator.userAgent);
 

@@ -9,6 +9,8 @@ import { renderGate, renderClaiming } from './views/gate.js';
 import { renderHome } from './views/home.js';
 import { renderMyList, openWishForm } from './views/mylist.js';
 import { findUrl } from './preview.js';
+import { readShare, SHARE_KEYS } from './share.js';
+import { openImport } from './views/import.js';
 import { renderList } from './views/list.js';
 import { mountChat } from './views/chat.js';
 import { renderChats } from './views/chats.js';
@@ -101,7 +103,8 @@ async function enter() {
   else if (route().key === 'install') goTo('#/'); // an old address or bookmark must not bring it back
   render(true);
   if (pendingShare) {
-    openWishForm(null, pendingShare);
+    if (pendingShare.list) openImport(pendingShare.list);
+    else openWishForm(null, pendingShare);
     pendingShare = null;
   }
   if (refusedShare) toast(OWN_LINK, 'error');
@@ -113,21 +116,21 @@ function goTo(hash) {
   history.replaceState(null, '', `${location.pathname}${location.search}${hash}`);
 }
 
-// Android "Teilen -> Wunschliste" opens ./?share_url=…&share_text=…&share_title=… (see manifest share_target).
+// Android "Teilen -> Wunschliste" opens ./?share_url=…&share_text=…&share_title=… (see manifest share_target). sw.js answers
+// that address with the plain page, so the text does not go to the server. A list opens the import, nothing is sent by itself.
 let pendingShare = null;
 let refusedShare = false; // a personal link shared to the app never becomes a wish
 function takeShare() {
   const params = new URLSearchParams(location.search);
-  const sharedTitle = params.get('share_title') || '';
-  const text = [params.get('share_url'), params.get('share_text'), sharedTitle].filter(Boolean).join(' ');
-  if (!text) return;
-  for (const key of ['share_url', 'share_text', 'share_title']) params.delete(key);
+  const shared = { url: params.get('share_url'), text: params.get('share_text'), title: params.get('share_title') };
+  const pieces = Object.values(shared).filter(Boolean);
+  if (!pieces.length) return;
+  for (const key of SHARE_KEYS) params.delete(key);
   const query = params.toString();
   history.replaceState(null, '', `${location.pathname}${query ? `?${query}` : ''}${location.hash || '#/'}`);
-  refusedShare = personal(text);
+  refusedShare = personal(...pieces, pieces.join(' '));
   if (refusedShare) return;
-  const url = findUrl(text);
-  pendingShare = url ? { url, title: '' } : { title: text.trim().slice(0, 120) };
+  pendingShare = readShare(shared, findUrl);
 }
 
 async function start() {

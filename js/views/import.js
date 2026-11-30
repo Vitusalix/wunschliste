@@ -23,7 +23,8 @@ function linkText({ url, title }) {
   return title ? hostOf(url) : 'Name wird im Shop gesucht';
 }
 
-export function openImport() {
+// start: a list somebody shared to the app. It only fills the field, nothing is added or sent by itself.
+export function openImport(start = '') {
   let items = [];
   let chosenOf = null; // set while the list shows what the AI sorted: gives its ticked entries
   let turn = 0; // counts every new text, so that a late answer of the AI does not replace newer input
@@ -142,6 +143,9 @@ export function openImport() {
       adding = true;
       try { await busy(add, addAll); } finally { adding = false; update(); }
     });
+
+    // After the sheet is up, so that closing it asks before a shared text is thrown away.
+    if (start) queueMicrotask(() => { text.value = start; show(text.value.split('\n')); });
 
     return h('div', { class: 'stack' },
       h('p', { class: 'muted' }, 'In Google Docs, Word oder deiner Notiz-App: alles markieren, kopieren und hier einfügen. '
