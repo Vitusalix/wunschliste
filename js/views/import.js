@@ -7,10 +7,12 @@ import { fetchPreview, fetchImageFile, findUrl } from '../preview.js';
 import { docxLines, htmlLines } from '../docx.js';
 import { readList, missingLines } from '../importlist.js';
 import { knownIds, arrivedWishes } from '../once.js';
+import { personal, OWN_LINK } from '../ownlink.js';
 
 // Lines -> what becomes of them, see js/importlist.js.
 export function parseLines(lines) {
-  return readList(lines, findUrl);
+  return readList(lines, findUrl).map((item) => (personal(item.title, item.url, item.price, item.note)
+    ? { ...item, checked: false, problem: OWN_LINK } : item));
 }
 
 function linkText({ url, title }) {

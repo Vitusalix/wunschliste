@@ -5,6 +5,7 @@ import { state, actions, loadAll } from '../store.js';
 import { uploadImage, removeImages, wishImage, pathsOf, MAX_IMAGES } from '../images.js';
 import { fetchPreview, fetchImageFile, findUrl } from '../preview.js';
 import { formatPrice, detectCurrency, stripCurrency } from '../price.js';
+import { personal, OWN_LINK_FIX } from '../ownlink.js';
 import { saveDraft, removeDraft, isEmpty, contentOf, makeAttempt, findSaved } from '../drafts.js';
 
 const draftsChanged = () => dispatchEvent(new Event('wishlist-drafts'));
@@ -90,6 +91,14 @@ export function openWishForm(wish = null, prefill = {}) {
       wish?.note || draft?.note || '');
     const favorite = h('input', { type: 'checkbox', checked: Boolean(wish?.favorite || draft?.favorite) });
     const status = h('p', { class: 'autofill-status', 'aria-live': 'polite' });
+    // A personal link must not become a wish: said at once, not looked up, not kept as a draft, not saved.
+    const ownLink = h('p', { class: 'own-link', role: 'alert' });
+    const holdsOwnLink = () => {
+      const found = personal(url.value, title.value, price.value, note.value);
+      const text = found ? OWN_LINK_FIX : '';
+      if (ownLink.textContent !== text) ownLink.textContent = text;
+      return found;
+    };
     const thumbs = h('div', { class: 'thumbs' });
     const photoHint = h('p', { class: 'field-hint photo-hint', 'aria-live': 'polite' });
     const fileInput = h('input', { type: 'file', accept: 'image/*', multiple: true, class: 'visually-hidden' });
@@ -169,7 +178,7 @@ export function openWishForm(wish = null, prefill = {}) {
     // Shop link -> fill empty fields and fetch the picture.
     const lookup = async () => {
       const link = findUrl(url.value.trim());
-      if (!link || link === lastLookup) return;
+      if (!link || link === lastLookup || holdsOwnLink()) return;
       lastLookup = link;
       if (url.value.trim() !== link) url.value = link;
       status.textContent = 'Hole Name, Preis und Bild aus dem Shop …';
@@ -209,6 +218,7 @@ export function openWishForm(wish = null, prefill = {}) {
 
     const save = h('button', { class: 'btn primary', type: 'submit' }, editing ? 'Speichern' : 'Hinzufügen');
     const form = h('form', { class: 'stack', novalidate: true },
+      ownLink,
       field('Link (optional)', url, 'Mit Link füllt die App Name, Preis und Bild selbst aus.'),
       status,
       field('Was wünschst du dir?', title),
@@ -248,7 +258,7 @@ export function openWishForm(wish = null, prefill = {}) {
       }
     });
 
-    form.addEventListener('input', keep);
+    form.addEventListener('input', () => { holdsOwnLink(); keep(); });
     form.addEventListener('change', keep);
 
     // The answer to an earlier try may have got lost although the wish arrived: then change that one instead.
@@ -266,6 +276,11 @@ export function openWishForm(wish = null, prefill = {}) {
 
     form.addEventListener('submit', (event) => {
       event.preventDefault();
+      if (holdsOwnLink()) {
+        ownLink.scrollIntoView({ block: 'center' });
+        toast(OWN_LINK_FIX, 'error');
+        return;
+      }
       const link = url.value.trim() ? (findUrl(url.value.trim()) || url.value.trim()) : null;
       const fields = {
         title: title.value.trim(),
@@ -301,6 +316,7 @@ export function openWishForm(wish = null, prefill = {}) {
         toast(editing ? 'Gespeichert' : 'Wunsch hinzugefügt');
       });
     });
+    holdsOwnLink();
     if (!draft) keep(); // text from the quick add field or a shared link is safe from the first moment
     return form;
   }, { draft: keeping }).then((result) => {

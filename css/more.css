@@ -90,4 +90,5 @@
 [data-look="neon"] .draft-tag { font-family: var(--font-mono); letter-spacing: 0.1em; }
 .draft-more { margin-top: 4px; color: var(--accent); font-weight: 650; }
 .draft > .btn { flex: none; margin: 0 14px 14px 0; }
-.photo-hint:empty { display: none; }
+.photo-hint:empty, .own-link:empty { display: none; }
+.own-link { margin: 0; padding: 12px 14px; border: 2px solid var(--danger); border-radius: var(--radius-sm); font-weight: 600; }

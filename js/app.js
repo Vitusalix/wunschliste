@@ -1,6 +1,7 @@
 // Start-up and hash router.
 import { h, toast, friendlyError } from './ui.js';
 import { invited, offerInstall } from './install.js';
+import { personal, OWN_LINK } from './ownlink.js';
 import { topBar, tabBar } from './chrome.js';
 import { sb, loadMe, claimCode, extractCode } from './supa.js';
 import { state, onChange, loadAll, startRealtime } from './store.js';
@@ -103,6 +104,8 @@ async function enter() {
     openWishForm(null, pendingShare);
     pendingShare = null;
   }
+  if (refusedShare) toast(OWN_LINK, 'error');
+  refusedShare = false;
   return true;
 }
 
@@ -112,6 +115,7 @@ function goTo(hash) {
 
 // Android "Teilen -> Wunschliste" opens ./?share_url=…&share_text=…&share_title=… (see manifest share_target).
 let pendingShare = null;
+let refusedShare = false; // a personal link shared to the app never becomes a wish
 function takeShare() {
   const params = new URLSearchParams(location.search);
   const sharedTitle = params.get('share_title') || '';
@@ -120,6 +124,8 @@ function takeShare() {
   for (const key of ['share_url', 'share_text', 'share_title']) params.delete(key);
   const query = params.toString();
   history.replaceState(null, '', `${location.pathname}${query ? `?${query}` : ''}${location.hash || '#/'}`);
+  refusedShare = personal(text);
+  if (refusedShare) return;
   const url = findUrl(text);
   pendingShare = url ? { url, title: '' } : { title: text.trim().slice(0, 120) };
 }

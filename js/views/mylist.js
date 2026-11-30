@@ -1,5 +1,6 @@
 // "Meine Wünsche": the owner edits their list and never sees reservations.
-import { h, icon, safeUrl, hostOf } from '../ui.js';
+import { h, icon, safeUrl, hostOf, toast } from '../ui.js';
+import { personal, OWN_LINK } from '../ownlink.js';
 import { state, openWishesOf } from '../store.js';
 import { wishCover } from '../images.js';
 import { openGallery } from '../gallery.js';
@@ -60,7 +61,8 @@ function quickAdd() {
     const url = findUrl(text);
     input.value = '';
     typed = { owner, text: '' };
-    if (url) openWishForm(null, { url, title: text.replace(url, '').trim() });
+    if (personal(text)) toast(OWN_LINK, 'error');
+    else if (url) openWishForm(null, { url, title: text.replace(url, '').trim() });
     else openWishForm(null, { title: text });
   };
   form.addEventListener('submit', (event) => {

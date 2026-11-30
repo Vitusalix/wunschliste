@@ -1,5 +1,6 @@
 // App state: everything this person may see, kept fresh via Supabase Realtime.
 import { sb, suffix } from './supa.js';
+import { refusePersonal } from './ownlink.js';
 
 export const state = {
   me: null,
@@ -153,25 +154,34 @@ function reloadAfterAdding() {
   return Promise.race([reload, new Promise((resolve) => setTimeout(resolve, 2000))]);
 }
 
+// Others read these texts. Every form has asked before, this is the last barrier.
+const checkWish = ({ title, url, price, note }) => refusePersonal(title, url, price, note);
+
 export const actions = {
   addWish: async (fields) => {
+    checkWish(fields);
     must(await sb.from('wishes').insert({ ...fields, owner_id: state.me.id }));
     await reloadAfterAdding();
   },
   addWishes: async (rows) => {
+    rows.forEach(checkWish);
     const created = must(await sb.from('wishes')
       .insert(rows.map((row) => ({ ...row, owner_id: state.me.id })))
       .select('id, title, url, price'));
     await reloadAfterAdding();
     return created;
   },
-  updateWish: (id, fields) => act(sb.from('wishes').update(fields).eq('id', id)),
+  updateWish: async (id, fields) => {
+    checkWish(fields);
+    await act(sb.from('wishes').update(fields).eq('id', id));
+  },
   deleteWish: (id) => act(sb.rpc('delete_wish', { wish: id })),
   reserve: (wishId) => act(sb.from('reservations').insert({ wish_id: wishId, reserved_by: state.me.id })),
   release: (reservationId) => act(sb.from('reservations').delete().eq('id', reservationId)),
   setGifted: (wishId, gifted) => act(sb.rpc('set_gifted', { wish: wishId, gifted })),
   // extra: { reply_to, wish_id } (both optional). Resolves with the new message id.
   sendMessage: async (listOwnerId, body, extra = {}) => {
+    refusePersonal(body);
     const row = must(await sb.from('messages')
       .insert({ list_owner_id: listOwnerId, author_id: state.me.id, body, ...extra })
       .select('id').single());

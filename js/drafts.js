@@ -1,5 +1,7 @@
 // Drafts of new wishes, kept on this device only: one entry per person and draft, written on every input, so the
 // back gesture, a crash or a closed app lose nothing. Own photos are not kept, only how many there were.
+import { personal } from './ownlink.js';
+
 const PREFIX = 'wunschliste-draft:';
 const keyOf = (owner, id) => `${PREFIX}${owner}:${id}`;
 const text = (value, max) => (typeof value === 'string' ? value.slice(0, max) : '');
@@ -53,7 +55,7 @@ export function loadDrafts(owner) {
 
 // false when the device did not keep it (private mode, storage full): then the app has to ask as if there were no drafts.
 export function saveDraft(owner, draft) {
-  if (!owner || isEmpty(draft)) return false;
+  if (!owner || isEmpty(draft) || personal(draft.title, draft.url, draft.price, draft.note)) return false;
   try {
     const value = JSON.stringify({ ...draft, updated: new Date().toISOString() });
     localStorage.setItem(keyOf(owner, draft.id), value);
