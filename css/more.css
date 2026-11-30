@@ -82,6 +82,7 @@
 .import-name { font-weight: 600; }
 .import-note-edit { resize: vertical; }
 .import-lost { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.88rem; color: var(--muted); }
+.import-merge { align-self: flex-start; }
 .import-head { padding: 14px 0 4px; font-weight: 650; }
 .import-ai-info { margin: -6px 0 0; }
 .import-ai-status { margin: 0; }

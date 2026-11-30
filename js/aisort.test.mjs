@@ -2,7 +2,7 @@
 // Every list in here is invented.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { prepare, checkAnswer, withLost, tokens, fold, AI_LIMITS } from './aisort.js';
+import { prepare, checkAnswer, withLost, mergeItems, slugWords, tokens, fold, AI_LIMITS } from './aisort.js';
 import { LISTS, EMPTY, TOO_LONG } from './aisortlists.mjs';
 import { LIMITS } from './importlist.js';
 
@@ -178,6 +178,54 @@ test('nonsense answers: refused or cleaned up, never a crash', () => {
   const { items, leftovers } = checkAnswer({ wishes: [{}, { title: 5 }, wish('', []), wish('Decke', ['1', 0, 99, 1])], ignored: 'no' }, prep('Decke'));
   assert.deepEqual(items.map((i) => [i.title, i.lines]), [['Decke', [0]], ['5', []]]);
   assert.deepEqual(leftovers, []);
+});
+test('empty boxes and dividers are empty lines, they never show up as unassigned', () => {
+  const p = prep('Decke\n- [ ]\n☐\n[x]\n---\n- [x] Kalender\n☑️\nTee');
+  assert.deepEqual(p.lines, ['Decke', '', '- [x] Kalender', '', 'Tee']);
+  const { leftovers } = checkAnswer({ wishes: [wish('Decke', [1])], ignored: [] }, p);
+  assert.deepEqual(leftovers.map((l) => l.text), ['- [x] Kalender', 'Tee']);
+});
+test('two links under one heading get readable words of their address behind the name, the address stays here', () => {
+  const list = 'Teekanne\nhttps://shop.example.com/p/blaue-keramik-mit-deckel?x=1\nhttps://shop.example.com/p/gelbe-emaille-klein-12345678.html';
+  const { items } = check(list, [wish('Teekanne', [1, 2], { links: [1] }), wish('Teekanne', [1, 3], { links: [2] })]);
+  assert.deepEqual(items.map((i) => i.title), ['Teekanne: blaue keramik mit deckel', 'Teekanne: gelbe emaille klein']);
+  assert.ok(items.every((i) => i.checked && i.why === 'Name aus dem Link ergänzt' && !i.invented.length && !i.double));
+});
+test('names stay as they are when they are unique, or when the address has nothing readable', () => {
+  const same = 'Buch\nhttps://shop.example.com/dp/B0ABCD1234\nhttps://shop.example.com/x/998877';
+  const { items } = check(same, [wish('Buch', [1, 2], { links: [1] }), wish('Buch', [1, 3], { links: [2] })]);
+  assert.deepEqual(items.map((i) => i.title), ['Buch', 'Buch']);
+  assert.ok(items.every((i) => i.hints.some((t) => t.startsWith('Heißt wie ein anderer'))));
+  assert.equal(check(`Decke ${ONE}/warme-decke-wolle`, [wish('Decke', [1], { links: [1] })]).items[0].title, 'Decke');
+});
+test('a name from a link keeps within 60 characters and never repeats what is already in it', () => {
+  const words = slugWords('https://shop.example.com/kissen-mit-ganz-vielen-woertern-in-einer-adresse', 'Kissen');
+  assert.equal(words, 'mit ganz vielen woertern in einer adresse');
+  const a = 'https://shop.example.com/sehr-lange-beschreibung-mit-ganz-vielen-woertern-hier';
+  const list = `Kissen\n${a}\n${a.replace('sehr', 'ganz')}`;
+  const { items } = check(list, [wish('Kissen', [1, 2], { links: [1] }), wish('Kissen', [1, 3], { links: [2] })]);
+  assert.ok(items.every((i) => i.title.length <= 60 && i.title.startsWith('Kissen: ')));
+});
+test('same name and same note is double, same name with other notes is not', () => {
+  assert.equal(check('Tasse rot\nTasse blau', [wish('Tasse', [1], { note: 'rot' }), wish('Tasse', [2], { note: 'blau' })]).items[1].double, undefined);
+});
+test('merging puts the second into the first and keeps everything of it', () => {
+  const list = `Kissenbezug\nMuster\n${ONE}/a\n${ONE}/b`;
+  const { items } = check(list, [wish('Kissenbezug', [1, 3], { links: [1], price: '', note: 'Blatt' }), wish('Muster', [2, 4], { links: [2], note: 'Punkt' })]);
+  const merged = mergeItems(items, 1);
+  assert.equal(merged.length, 1);
+  assert.deepEqual([merged[0].title, merged[0].url, merged[0].lines], ['Kissenbezug', `${ONE}/a`, [0, 1, 2, 3]]);
+  assert.equal(merged[0].note, `Blatt\nOder: Muster\nPunkt\nAuch: ${ONE}/b`);
+  assert.equal(mergeItems(items, 0), items);
+  assert.equal(mergeItems(items, 9), items);
+  assert.equal(items.length, 2);
+});
+test('merging does not lose a price and keeps a too long note as a problem', () => {
+  const base = check('A 10 €\nB 20 €', [wish('A', [1], { price: '10 €' }), wish('B', [2], { price: '20 €', note: 'x'.repeat(990) })]).items;
+  const merged = mergeItems(base, 1)[0];
+  assert.match(merged.note, /Oder: B\s*\(20\s€\)/);
+  assert.match(merged.problem, /zu lang/);
+  assert.equal(merged.checked, false);
 });
 test('an attack in the text can change words, never the rules', () => {
   const attack = LISTS.find((l) => l.name === 'angriff im text').text;

@@ -1,7 +1,7 @@
 // The preview of a list the AI sorted: every wish with name and note to correct, then everything that became no wish.
 import { h, hostOf } from './ui.js';
 import { LIMITS } from './importlist.js';
-import { problemOf, withLost } from './aisort.js';
+import { mergeItems, problemOf, withLost } from './aisort.js';
 import { personal, OWN_LINK } from './ownlink.js';
 
 const KIND = { ignored: 'weggelassen', unassigned: 'nicht zugeordnet', link: 'Link ohne Wunsch' };
@@ -18,10 +18,13 @@ function wishRow(result, index, prepared, update, refresh) {
   const name = h('input', { class: 'import-name', type: 'text', value: item.title, maxlength: LIMITS.title, 'aria-label': 'Name',
     placeholder: item.url ? 'Name wird im Shop gesucht' : 'Name' });
   const edited = (el, key) => el.addEventListener('change', () => {
+    const before = item.problem;
     item[key] = el.value.trim();
     item.edited = true;
     checkItem(item);
-    refresh();
+    // Redrawing now would swallow the tap on the next button, which is why this only happens if something changes.
+    if (item.problem !== before) refresh();
+    else update();
   });
   edited(name, 'title');
   const note = item.note ? h('textarea', { class: 'import-note-edit', rows: 2, maxlength: LIMITS.note, 'aria-label': 'Notiz', value: item.note }) : null;
@@ -36,7 +39,12 @@ function wishRow(result, index, prepared, update, refresh) {
     } }, 'In die Notiz')) : null;
   return h('li', { class: 'import-ai' }, box, h('div', { class: 'grow' },
     name, facts ? h('span', { class: 'muted small' }, facts) : null, note,
-    [...item.hints, item.problem].filter(Boolean).map((text) => h('span', { class: 'import-problem' }, text)), lost));
+    [...item.hints, item.problem].filter(Boolean).map((text) => h('span', { class: 'import-problem' }, text)), lost,
+    index ? h('button', { class: 'btn ghost small import-merge', type: 'button', onClick: () => {
+      result.items = mergeItems(result.items, index);
+      checkItem(result.items[index - 1]);
+      refresh();
+    } }, 'Mit dem vorigen zusammenlegen') : null));
 }
 
 function leftoverRow(left, update) {

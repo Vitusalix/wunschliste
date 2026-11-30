@@ -54,6 +54,11 @@ function unwrapGoogle(url) {
 }
 const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return 'link'; } };
 
+// A line of boxes, dividers and bullets without a word ("- [ ]", "---", "☐") counts as an empty line.
+const BOXES = /\[[\s_x✓✔]{0,3}\]/gi;
+const SIGNS = /[\s\-–—_*=~.·•:;,|+#>☐□▢◻⬜☑☒✅✓✔○●▪◦]|\p{M}/gu;
+const blank = (line) => !line.replace(BOXES, '').replace(SIGNS, '');
+
 // Lines of text -> numbered lines in which every link is "[Link 3: shop.de]", plus the links themselves.
 // The addresses never leave the device; the model only ever names their numbers.
 export function prepare(rawLines, findUrl) {
@@ -63,6 +68,7 @@ export function prepare(rawLines, findUrl) {
   for (const source of rawLines) {
     const clean = String(source).replace(INVISIBLE, '').trim();
     let line = clean.replace(/\[([^\][]+)\]\((https?:\/\/[^\s)]+)\)/g, '$1 $2').replace(/<(https?:\/\/[^<>\s]+)>/g, '$1');
+    if (blank(line)) line = '';
     if (!line && (!lines.length || !lines[lines.length - 1])) continue; // at most one empty line in a row
     for (let turn = 0, found = findUrl(line); found && turn < 200; turn += 1, found = findUrl(line)) {
       const bare = found.replace(/^https?:\/\//i, '');
@@ -74,7 +80,7 @@ export function prepare(rawLines, findUrl) {
       line = line.replace(at, () => label);
     }
     lines.push(line);
-    raw.push(clean);
+    raw.push(line ? clean : '');
   }
   while (lines.length && !lines[lines.length - 1]) { lines.pop(); raw.pop(); }
   const chars = lines.reduce((sum, line) => sum + line.length + 1, 0);
@@ -153,9 +159,10 @@ export function checkAnswer(answer, prepared) {
   items.sort((a, b) => (a.lines[0] ?? Infinity) - (b.lines[0] ?? Infinity));
   fillPrices(items, lines);
   markDuplicates(items);
+  nameFromLinks(items);
   for (const item of items) {
     item.lost = lostWords(item, items, lines);
-    item.why = item.done ? 'schon abgehakt' : (item.double ? 'doppelt' : '');
+    item.why = item.done ? 'schon abgehakt' : (item.double ? 'doppelt' : (item.fromLink ? 'Name aus dem Link ergänzt' : ''));
     item.checked = !item.done && !item.double && !item.problem && !item.invented.length && Boolean(item.lines.length);
     if (!item.lines.length) item.hints.push('Steht so nicht in deinem Text. Bitte prüfen.');
   }
@@ -174,10 +181,66 @@ function fillPrices(items, lines) {
 function markDuplicates(items) {
   const seen = new Map();
   for (const item of items) {
-    const key = `${fold(item.title)}|${item.url || ''}`;
+    const key = `${fold(item.title)}|${item.url || ''}|${fold(item.note)}`;
     if (item.title && seen.has(key)) item.double = true;
     seen.set(key, true);
   }
+}
+
+// Two wishes with the same name (a heading above two bare links, say): the readable words of the address go behind the
+// name of each, only then can they be told apart. It stays on the device, and can be changed in the preview.
+export function slugWords(url, name) {
+  let parts;
+  try { parts = new URL(url).pathname.split('/').map((part) => decodeURIComponent(part)); } catch { return ''; }
+  const have = new Set(tokens(name));
+  const readable = (part) => part.replace(/\.\w{2,5}$/, '').split(/[-_+\s.,]+/)
+    .filter((word) => (/^\p{L}{2,}$/u.test(word) || /^\d{1,4}$/.test(word)) && !have.has(fold(word)));
+  const best = parts.map(readable).sort((a, b) => b.length - a.length)[0] || [];
+  if (best.filter((word) => /\p{L}{3}/u.test(word)).length < 2) return '';
+  return [...new Set(best)].join(' ');
+}
+
+const NAME_MAX = 60;
+function nameFromLinks(items) {
+  const groups = new Map();
+  for (const item of items.filter((i) => i.title && !i.double)) {
+    const key = fold(item.title);
+    groups.set(key, [...(groups.get(key) || []), item]);
+  }
+  for (const group of [...groups.values()].filter((g) => g.length > 1)) {
+    for (const item of group) {
+      const words = item.url ? slugWords(item.url, item.title).split(' ').filter(Boolean) : [];
+      while (words.length && `${item.title}: ${words.join(' ')}`.length > NAME_MAX) words.pop();
+      if (!words.length) continue;
+      item.named = `${item.title}: ${words.join(' ')}`;
+    }
+    const names = group.map((i) => i.named || i.title);
+    group.forEach((item, i) => {
+      if (item.named && names.indexOf(item.named) === i) { item.title = item.named; item.fromLink = true; }
+      if (names.filter((n) => fold(n) === fold(item.title)).length > 1) item.hints.push('Heißt wie ein anderer Wunsch. Bitte den Namen anpassen.');
+    });
+  }
+}
+
+// Two entries that are variants of one thing: the second one goes into the first. Nothing of it gets lost.
+export function mergeItems(items, index) {
+  const keep = items[index - 1];
+  const add = items[index];
+  if (!keep || !add) return items;
+  const name = add.title && fold(add.title) !== fold(keep.title) ? `Oder: ${add.title}` : '';
+  const price = add.price && add.price !== keep.price ? `(${add.price})` : '';
+  const extra = add.url && keep.url && add.url !== keep.url ? `Auch: ${add.url}` : '';
+  const lines = [keep.note, name || price ? [name, price].filter(Boolean).join(' ') : '', add.note, extra]
+    .flatMap((text) => String(text || '').split('\n')).filter(Boolean);
+  const merged = { ...keep, title: keep.title || add.title, url: keep.url || add.url, price: keep.price || add.price,
+    note: [...new Set(lines)].join('\n'), lines: [...new Set([...keep.lines, ...add.lines])].sort((a, b) => a - b),
+    links: [...new Set([...keep.links, ...add.links])], invented: [...keep.invented, ...add.invented],
+    hints: [...new Set([...keep.hints, ...add.hints])].filter((h) => !/^Heißt wie ein anderer/.test(h)),
+    lost: [...new Set([...keep.lost, ...add.lost])], done: keep.done && add.done, double: false, why: '',
+    checked: keep.checked || add.checked };
+  merged.problem = problemOf(merged);
+  if (merged.problem) merged.checked = false;
+  return [...items.slice(0, index - 1), merged, ...items.slice(index + 1)];
 }
 
 // Words of a wish's lines that show up nowhere in it: its lines may be more than its own (comments for several).
