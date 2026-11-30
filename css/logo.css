@@ -4,10 +4,10 @@
 [data-look="xmas"] .logo .logo-plain { display: none; }
 [data-look="xmas"] .logo .logo-xmas { display: inline; }
 .brand-star { display: grid; }
-[data-look="neon"][data-mode="dark"] .brand-star .logo { filter: drop-shadow(0 0 6px rgba(255, 61, 154, 0.55)); }
+[data-look="neon"][data-mode="dark"] .brand-star .logo { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 55%, transparent)); }
 .gate-star { display: grid; place-items: center; }
 .gate-star .logo { width: 72px; height: 72px; }
-[data-look="neon"][data-mode="dark"] .gate-star .logo { filter: drop-shadow(0 0 14px rgba(255, 61, 154, 0.55)); }
+[data-look="neon"][data-mode="dark"] .gate-star .logo { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--accent) 55%, transparent)); }
 /* gold on cream is hard to see, so the light Christmas page uses the red accent */
 [data-look="xmas"][data-mode="light"] .gate-star { color: var(--accent); }
 [data-look="xmas"][data-mode="light"] .gate-star .logo { --logo-leaf: #2f6b4a; --logo-berry: #a8741a; }
