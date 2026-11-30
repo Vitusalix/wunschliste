@@ -9,6 +9,7 @@ import { shownPrice } from '../price.js';
 import { openWishForm } from './wishform.js';
 import { openImport } from './import.js';
 import { draftList } from './draftcards.js';
+import { wishSection, isSlim, slimRow, wishNo } from '../listbar.js';
 
 export { openWishForm };
 
@@ -16,7 +17,9 @@ export { openWishForm };
 // add field would take the text and the keyboard away from a person who is typing. That is what node.refresh is for;
 // a property, so that a cached older app.js still gets the plain node it expects.
 export function renderMyList() {
-  let parts = [draftList(), wishList()];
+  let drafts = draftList();
+  const list = wishSection(openWishesOf(state.me.id), ownCards);
+  const empty = emptyNote();
   const node = h('div', { class: 'page' },
     h('header', { class: 'page-head' },
       h('a', { class: 'back', href: '#/' }, icon('back'), 'Übersicht'),
@@ -26,23 +29,29 @@ export function renderMyList() {
     quickAdd(),
     h('button', { class: 'btn ghost wide on-dark', type: 'button', onClick: () => openImport() },
       'Ganze Liste übernehmen (aus Docs, Word, Notizen)'),
-    parts);
-  node.refresh = () => {
-    const fresh = [draftList(), wishList()];
-    parts.forEach((part, i) => part.replaceWith(fresh[i]));
-    parts = fresh;
+    drafts, list, empty);
+  const fill = () => {
+    const wishes = openWishesOf(state.me.id);
+    empty.hidden = wishes.length > 0;
+    list.fill(wishes);
   };
+  node.refresh = () => {
+    const fresh = draftList();
+    drafts.replaceWith(fresh);
+    drafts = fresh;
+    fill();
+  };
+  empty.hidden = openWishesOf(state.me.id).length > 0;
   return node;
 }
 
-function wishList() {
-  const wishes = openWishesOf(state.me.id);
-  return wishes.length
-    ? h('ul', { class: 'cards' }, wishes.map(ownWishCard))
-    : h('div', { class: 'empty' },
-      h('p', { class: 'empty-title' }, 'Noch keine Wünsche'),
-      h('p', null, 'Füg oben einfach einen Link aus einem Shop ein. Name, Preis und Bild kommen dann von selbst.'));
-}
+const ownCards = (wishes) => wishes.map((wish, i) => (isSlim()
+  ? slimRow(wish, i + 1, { body: () => ownBody(wish) })
+  : ownWishCard(wish, i + 1)));
+
+const emptyNote = () => h('div', { class: 'empty' },
+  h('p', { class: 'empty-title' }, 'Noch keine Wünsche'),
+  h('p', null, 'Füg oben einfach einen Link aus einem Shop ein. Name, Preis und Bild kommen dann von selbst.'));
 
 // What is in the quick add field also survives a look at another screen.
 let typed = { owner: null, text: '' };
@@ -76,17 +85,26 @@ function quickAdd() {
   return form;
 }
 
-function ownWishCard(wish) {
-  const url = safeUrl(wish.url);
+function ownWishCard(wish, n) {
   return h('li', { class: 'card wish' },
     wishCover(wish, openGallery),
     h('div', { class: 'wish-body' },
-      h('div', { class: 'wish-title' }, wish.favorite ? h('span', { class: 'fav', title: 'Herzenswunsch' }, '★') : null,
-        wish.title),
+      h('div', { class: 'wish-title' }, wishNo(n),
+        wish.favorite ? h('span', { class: 'fav', title: 'Herzenswunsch' }, '★') : null, wish.title),
       wish.price ? h('div', { class: 'wish-price' }, shownPrice(wish.price)) : null,
-      wish.note ? h('p', { class: 'wish-note' }, wish.note) : null,
-      h('div', { class: 'row wrap' },
-        url ? h('a', { class: 'btn ghost small', href: url, target: '_blank', rel: 'noopener noreferrer' },
-          icon('link'), hostOf(url)) : null,
-        h('button', { class: 'btn ghost small', type: 'button', onClick: () => openWishForm(wish) }, 'Bearbeiten'))));
+      ownDetails(wish)));
+}
+
+// Unfolded slim row: name and price are already in the row above.
+const ownBody = (wish) => [wishCover(wish, openGallery), ownDetails(wish)];
+
+function ownDetails(wish) {
+  const url = safeUrl(wish.url);
+  return [
+    wish.note ? h('p', { class: 'wish-note' }, wish.note) : null,
+    h('div', { class: 'row wrap' },
+      url ? h('a', { class: 'btn ghost small', href: url, target: '_blank', rel: 'noopener noreferrer' },
+        icon('link'), hostOf(url)) : null,
+      h('button', { class: 'btn ghost small', type: 'button', onClick: () => openWishForm(wish) }, 'Bearbeiten')),
+  ];
 }
