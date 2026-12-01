@@ -82,10 +82,10 @@ async function answer(request, loadPeople, refresh) {
       const tapped = event.currentTarget;
       if (same.length) {
         if (!(await confirmSheet('Wirklich eine neue Person?', `${same.map((p) => p.display_name).join(', ')} ${same.length === 1 ? 'ist' : 'sind'} schon dabei. `
-          + 'Ist das derselbe Mensch, sieht er mit einem zweiten Zugang, wer ihm was schenkt.', 'Ja, neue Person', true))) return;
+          + 'Ist das derselbe Mensch, sieht er mit einem zweiten Zugang, wer ihm was schenkt.', 'Ja, neue Person', true, true))) return;
       } else if (others.length && !(await confirmSheet(`Ist „${request.name}“ wirklich neu?`, `Schon dabei: ${others.map((p) => p.display_name).join(', ')}. `
         + 'Ist das eine dieser Personen auf einem neuen Gerät? Dann bitte ablehnen und über „Link teilen“ einen persönlichen Link schicken. '
-        + 'Mit einem zweiten Zugang sieht sie sonst, wer ihr was schenkt.', 'Ja, neue Person'))) return;
+        + 'Mit einem zweiten Zugang sieht sie sonst, wer ihr was schenkt.', 'Ja, neue Person', false, true))) return;
       await take(null)({ currentTarget: tapped });
     };
     return h('div', { class: 'stack' },
