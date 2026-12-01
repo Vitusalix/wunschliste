@@ -2,7 +2,7 @@
 // Every code and name in here is invented.
 import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
-import { makeCode, fingerprint, bare, dashed, groupCodeIn, typedGroupCode, tidyName, sounds, lookAlikes, freePeople, withAccepted, timeLeft,
+import { makeCode, fingerprint, bare, dashed, groupCodeIn, typedGroupCode, tidyName, sounds, lookAlikes, alreadyIn, freePeople, withAccepted, timeLeft,
   groupInviteText, letMeInText, joinError, LINK_GROUPS, PERSONAL_GROUPS } from './joinrules.js';
 import { isPersonal } from './ownlink.js';
 
@@ -72,6 +72,13 @@ await test('a warning for everybody who is in already or has a link', () => {
   assert.deepEqual(lookAlikes('Lena', people).map((p) => p.id), ['5']);
   assert.deepEqual(lookAlikes('Nina', people), []);
   assert.deepEqual(lookAlikes('Zoe', people), []);
+});
+await test('nicknames: the admin is asked about everybody who is in or has a link, whatever the name is', () => {
+  assert.deepEqual(lookAlikes('Mama', people), []);
+  assert.deepEqual(alreadyIn(people, '1').map((p) => p.id), ['3', '5']);
+  assert.deepEqual(alreadyIn(people, '5').map((p) => p.id), ['1', '3']);
+  assert.deepEqual(alreadyIn([people[0], people[1]], '1'), []);
+  assert.deepEqual(alreadyIn(withAccepted(people, [{ id: 'r', person: '2' }]), '1').map((p) => p.id), ['2', '3', '5']);
 });
 await test('who somebody new can be: the server refuses everybody else', () => {
   const members = ['1', '2', '3', '4', '5', '6'];

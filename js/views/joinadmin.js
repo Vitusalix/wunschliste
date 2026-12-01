@@ -3,7 +3,7 @@ import { h, icon, sheet, busy, toast, confirmSheet, avatar, relTime, plural } fr
 import { state, onChange } from '../store.js';
 import { desk } from '../desk.js';
 import { joins, waiting, loadJoins, rememberedLink, openLink, closeLink, accept, decline } from '../join.js';
-import { lookAlikes, freePeople, withAccepted, timeLeft, groupInviteText, PLACES } from '../joinrules.js';
+import { lookAlikes, alreadyIn, freePeople, withAccepted, timeLeft, groupInviteText, PLACES } from '../joinrules.js';
 
 // Everything that rings the bell also asks for this; redraw() only when something is different.
 export function watchJoins(redraw) {
@@ -64,6 +64,7 @@ async function answer(request, loadPeople, refresh) {
   const members = state.members.filter((m) => m.circle_id === request.circle).map((m) => m.person_id);
   const same = lookAlikes(request.name, people);
   const free = freePeople(request.name, people, members);
+  const others = alreadyIn(people, state.me.id);
   sheet(`„${request.name}“ möchte dazukommen`, (close) => {
     const act = (action, done) => async (event) => {
       await busy(event.currentTarget, async () => {
@@ -79,8 +80,12 @@ async function answer(request, loadPeople, refresh) {
     const take = (person) => act(() => accept(request.id, person), `${request.name} ist dabei.`);
     const fresh = async (event) => {
       const tapped = event.currentTarget;
-      if (same.length && !(await confirmSheet('Wirklich eine neue Person?', `${same.map((p) => p.display_name).join(', ')} ist schon dabei. `
-        + 'Ist das derselbe Mensch, sieht er mit einem zweiten Zugang, wer ihm was schenkt.', 'Ja, neue Person', true))) return;
+      if (same.length) {
+        if (!(await confirmSheet('Wirklich eine neue Person?', `${same.map((p) => p.display_name).join(', ')} ${same.length === 1 ? 'ist' : 'sind'} schon dabei. `
+          + 'Ist das derselbe Mensch, sieht er mit einem zweiten Zugang, wer ihm was schenkt.', 'Ja, neue Person', true))) return;
+      } else if (others.length && !(await confirmSheet(`Ist „${request.name}“ wirklich neu?`, `Schon dabei: ${others.map((p) => p.display_name).join(', ')}. `
+        + 'Ist das eine dieser Personen auf einem neuen Gerät? Dann bitte ablehnen und über „Link teilen“ einen persönlichen Link schicken. '
+        + 'Mit einem zweiten Zugang sieht sie sonst, wer ihr was schenkt.', 'Ja, neue Person'))) return;
       await take(null)({ currentTarget: tapped });
     };
     return h('div', { class: 'stack' },

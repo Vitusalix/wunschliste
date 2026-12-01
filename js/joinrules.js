@@ -67,10 +67,16 @@ export function withAccepted(people, requests) {
   return people.map((p) => (requests.some((request) => request.person === p.id) ? { ...p, has_link: true } : p));
 }
 
-// Somebody who is signed in under such a name might be asking a second time, and would
-// then see the reservations on their own list.
+// Somebody who is in already might be asking a second time, and would then see the reservations on their own list.
+const isIn = (p) => p.devices > 0 || p.has_link;
+
 export function lookAlikes(name, people) {
-  return people.filter((p) => (p.devices > 0 || p.has_link) && sounds(name, p.display_name));
+  return people.filter((p) => isIn(p) && sounds(name, p.display_name));
+}
+
+// Nobody can tell from "Mama" who that is. So the admin is asked about everybody who is in, but not about themselves.
+export function alreadyIn(people, meId) {
+  return people.filter((p) => isIn(p) && p.id !== meId);
 }
 
 // Who somebody new can be: prepared, in this circle, nobody signed in, no working link. Best guess first.
