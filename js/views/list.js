@@ -68,6 +68,37 @@ function wishMore(wish) {
   ];
 }
 
+const askedFor = new Set(); // reservations with an open question, or just being given back: one tap more changes nothing
+
+// "Doch nicht": asks first, and gives back only what the question was about. The lists may have been redrawn meanwhile.
+async function giveBack(wish, res, button) {
+  if (askedFor.has(res.id)) return;
+  askedFor.add(res.id);
+  try {
+    const ok = await confirmSheet('Doch nicht besorgen?',
+      `Der Wunsch „${wish.title}“ ist dann wieder frei, und andere können ihn besorgen.`, 'Ja, wieder freigeben', false, true);
+    focusAfterQuestion(wish, button);
+    if (!ok) return;
+    const now = state.wishes.find((w) => w.id === wish.id);
+    if (reservationOf(wish.id)?.id !== res.id) { toast('Das hat sich schon erledigt.'); return; }
+    if (!now || now.deleted_at || now.gifted_at) { toast('Hier hat sich gerade etwas geändert. Bitte schau nochmal.'); return; }
+    await busy(button, async () => {
+      await actions.release(res.id);
+      toast('Wieder freigegeben');
+    });
+  } finally {
+    askedFor.delete(res.id);
+  }
+}
+
+// Back to the button that asked, or, if the list is a new one by now, to its successor or the row of the wish.
+function focusAfterQuestion(wish, button) {
+  if (matchMedia('(pointer: coarse)').matches) return;
+  const again = button.isConnected ? button : document.querySelector(`[data-release="${CSS.escape(wish.id)}"]`)
+    || document.getElementById(`w-${wish.id}`)?.querySelector('.slim-row');
+  again?.focus({ preventScroll: true });
+}
+
 // Status with its buttons, and the way to the chat: the same on a card, in an unfolded row and on the right of a wide screen.
 function giverParts(wish) {
   const res = reservationOf(wish.id);
@@ -83,11 +114,8 @@ function giverParts(wish) {
     }));
     status = h('div', { class: 'status free' }, h('span', { class: 'pill free' }, 'noch frei'), btn);
   } else if (mine) {
-    const release = h('button', { class: 'btn ghost small', type: 'button' }, 'Doch nicht');
-    release.addEventListener('click', () => busy(release, async () => {
-      await actions.release(res.id);
-      toast('Wieder freigegeben');
-    }));
+    const release = h('button', { class: 'btn ghost small', type: 'button', 'data-release': wish.id }, 'Doch nicht');
+    release.addEventListener('click', () => giveBack(wish, res, release));
     const done = h('button', { class: 'btn ghost small', type: 'button' }, icon('check'), 'Ist verschenkt');
     done.addEventListener('click', async () => {
       const ok = await confirmSheet('Schon übergeben?',

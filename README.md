@@ -37,6 +37,7 @@ No personal data lives in this repository. Names, wishes and messages are stored
 | `supabase/functions/link-preview/` | reads name, price and picture from a shop page; `shopimage.ts` finds the main picture of Amazon pages in the page itself (only addresses the page names, only from Amazon's picture server); test: `node supabase/functions/link-preview/shopimage.test.mjs` |
 | `js/share.js` | "Teilen" to the app: several lines or links open the import with the whole text, a single link the wish form; `sw.js` answers share addresses with the plain page, so the text does not reach GitHub Pages; test: `node js/share.test.mjs` |
 | `js/ownlink.js` | personal links and codes never become a wish, a draft, a chat message or a shop lookup; test: `node js/ownlink.test.mjs` |
+| `js/already.js` | the import: what stands on the own list already, or twice in the same text, only loses its tick and says why; compared on the device, only with the wishes the owner sees; test: `node js/already.test.mjs` |
 | `js/once.js` | importing a list never adds a wish twice, even if an answer got lost; test: `node js/once.test.mjs` |
 | `js/install.js`, `js/installplan.js` | "App installieren": catches the browser's install offer, once per device; drawn steps for browsers without one (`js/views/install*.js`); test: `node js/installplan.test.mjs` |
 | `js/invitetext.js` | the message that goes with a personal link |
