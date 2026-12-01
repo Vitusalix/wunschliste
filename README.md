@@ -16,6 +16,10 @@ No personal data lives in this repository. Names, wishes and messages are stored
 - **Sign-in without accounts**: every device signs in as an anonymous Supabase user. A personal invite link
   (`…/#k=XXXX-XXXX-XXXX`) maps that device to a person via `claim_invite()`. Codes are stored only as SHA-256
   hashes. A new link for a person revokes the old one and signs out the devices that used it.
+- **Invitation link for a circle** (`…/#g=XXXX-XXXX-XXXX-XXXX`, 7 days, 10 people): whoever opens it types a name and waits.
+  An admin of the circle says who it is; until then nobody new exists and the access rules turn the device away. The approval
+  is needed because a second account of the same human would see the reservations on their own list. Codes are made on the
+  devices, the database only gets their SHA-256 hashes (`013_join.sql`).
 - **Circles**: people only see lists of people they share a circle with (e.g. "Familie", later "Freunde").
 - **Admin**: the first person (`#setup`, works only while the database is empty) becomes admin and invites others.
 
@@ -37,12 +41,14 @@ No personal data lives in this repository. Names, wishes and messages are stored
 | `js/install.js`, `js/installplan.js` | "App installieren": catches the browser's install offer, once per device; drawn steps for browsers without one (`js/views/install*.js`); test: `node js/installplan.test.mjs` |
 | `js/invitetext.js` | the message that goes with a personal link |
 | `js/linkflow.js` | making a personal link in an order in which it can never get lost; test: `node js/linkflow.test.mjs` |
+| `js/join.js`, `js/joinrules.js`, `js/views/join.js`, `js/views/joinadmin.js` | the invitation link of a circle: asking, waiting, approving, and a warning if a name sounds like somebody who is in already; test: `node js/joinrules.test.mjs` |
 | `js/listview.js`, `js/listbar.js` | sorting, numbers and the big or slim view of a wish list, saved per device; order and numbers never depend on reservations; test: `node js/listview.test.mjs` |
 | `js/desk.js`, `css/desktop.css`, `js/views/homedesk.js` | the layout for wide screens (from 1000 px): list and details side by side, the overview as one bento |
 | `supabase/migrations/` | schema, access rules, functions, realtime/storage, ping |
 | `supabase/tests/access_test.sql` | access checks, run as one statement; ends with `RESULT x/y passed` and rolls back |
 | `supabase/tests/pulse_test.sql` | live hints: what the gifted person could find out from them; run the same way |
 | `supabase/tests/position_test.sql` | the order of wishes, and what its numbers could tell the gifted person; run the same way |
+| `supabase/tests/join_test.sql` | invitation links: nobody sees or becomes anything without an approval; run the same way |
 | `supabase/rollback/` | takes the migration with the same number back |
 | `.github/workflows/keep-alive.yml` | pings the free project every 3 days so it does not pause |
 

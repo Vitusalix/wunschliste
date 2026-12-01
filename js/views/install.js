@@ -3,6 +3,7 @@
 import { h, toast } from '../ui.js';
 import { state } from '../store.js';
 import { savedCode, inviteLink } from '../supa.js';
+import { cameByGroupLink } from '../join.js';
 import { kind, screen, hasOffer, isStandalone, secondsWaited, onInstallChange, begin, byHand, later, seen } from '../install.js';
 import { WAIT_SECONDS } from '../installplan.js';
 import { stepsFor } from './installsteps.js';
@@ -106,7 +107,7 @@ const SCREENS = {
     laterButton(),
   ],
   manual: () => {
-    const { note, steps } = stepsFor(kind, { canCopy: Boolean(ownLink()) && !copyFailed });
+    const { note, steps } = stepsFor(kind, { canCopy: Boolean(ownLink()) && !copyFailed, ownMessage: !cameByGroupLink() });
     const installable = steps.length && !kind.endsWith('inapp');
     return [
       title(installable ? 'So geht es Schritt für Schritt' : 'Fast geschafft'),
@@ -125,8 +126,9 @@ const SCREENS = {
     lead('Ab jetzt tippst du immer auf dieses Zeichen:'),
     appIcon('big'),
     h('p', { class: 'muted' }, apple
-      ? 'Beim ersten Öffnen fragt die Wunschliste einmal nach deinem Link. Kopiere dafür die Nachricht, in der er steht, und '
-        + 'füge sie dort in das Feld „Dein Link oder Code“ ein.'
+      ? `Beim ersten Öffnen fragt die Wunschliste einmal nach deinem Link. ${cameByGroupLink()
+        ? 'Du findest ihn hier im Browser in der Hilfe (oben rechts auf ? tippen). Kopiere ihn und füge ihn'
+        : 'Kopiere dafür die Nachricht, in der er steht, und füge sie'} dort in das Feld „Dein Link oder Code“ ein.`
       : 'Es liegt auf deinem Startbildschirm. Siehst du es nicht, warte eine Minute. Oder wische auf dem Startbildschirm '
         + 'nach oben: Dort stehen alle deine Apps.'),
     button('Weiter zur Wunschliste', () => { seen(); home(); }),

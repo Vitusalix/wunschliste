@@ -18,6 +18,10 @@ import { startWorker } from './push.js';
 import { renderAdmin } from './views/admin.js';
 import { renderHelp } from './views/help.js';
 import { renderInstall } from './views/install.js';
+import { renderJoin } from './views/join.js';
+import { joinBanner, placeBanner, watchJoins } from './views/joinadmin.js';
+import { joinStatus, askedCode, settle } from './join.js';
+import { groupCodeIn } from './joinrules.js';
 
 const root = document.getElementById('app');
 let current = { key: null, update: null };
@@ -59,6 +63,7 @@ function render(force = false) {
     root.querySelector('main')?.classList.remove('enter'); // replaced cards must not make their entrance again
     current.update();
     root.querySelector('.tabbar')?.replaceWith(tabBar(tabOf(key)));
+    root.querySelector('.join-slot')?.replaceWith(joinBanner(key));
     return;
   }
   let view;
@@ -77,6 +82,7 @@ function render(force = false) {
   }
   else view = renderHome();
   const main = h('main', null, view);
+  placeBanner(main, key);
   if (key !== current.key) {
     scrollTo(0, 0);
     markEntrance(main);
@@ -94,6 +100,7 @@ async function enter() {
   addEventListener('hashchange', () => render(true));
   // Colors follow by themselves; the chat is left alone so a half-typed message is never lost.
   addEventListener('wishlist-look', () => { if (!current.key?.startsWith('chat:')) render(true); });
+  watchJoins(() => render());
   await loadAll();
   startRealtime();
   // Tapping a chat notice while the app is open jumps to that chat.
@@ -137,6 +144,7 @@ async function start() {
   try {
     takeShare();
     const hash = location.hash;
+    const group = groupCodeIn(hash); // the invitation link of a circle, see views/join.js
     if (/[#&]k=/.test(hash)) {
       root.replaceChildren(renderClaiming());
       try {
@@ -148,16 +156,28 @@ async function start() {
       goTo('#/');
     }
     const { data } = await sb.auth.getSession();
-    if (data.session && await enter()) return;
+    if (data.session && await settle()) invited();
+    if (data.session && await enter()) {
+      if (group) {
+        if (groupCodeIn(location.hash)) goTo('#/');
+        toast('Du bist schon dabei.');
+      }
+      return;
+    }
     const setup = location.hash === '#setup';
-    root.replaceChildren(renderGate(async () => {
+    const onReady = async () => {
       if (!setup) invited();
       try {
         if (!(await enter())) toast('Anmeldung fehlgeschlagen. Bitte nochmal versuchen.', 'error');
       } catch (error) {
         showError(error);
       }
-    }, { setup }));
+    };
+    const join = (code, status) => root.replaceChildren(renderJoin({ code, status, onReady, onGone: gate }));
+    const gate = () => root.replaceChildren(renderGate(onReady, { setup, onGroupCode: (code) => join(code, 'none') }));
+    const status = data.session && !setup ? await joinStatus() : 'none';
+    if (group || status !== 'none') join(group || askedCode(), status);
+    else gate();
   } catch (error) {
     showError(error);
   }
@@ -170,5 +190,8 @@ function showError(error) {
     h('p', null, friendlyError(error)),
     h('button', { class: 'btn primary', type: 'button', onClick: () => location.reload() }, 'Neu laden')));
 }
+
+// Another invitation link in the same window: start again.
+addEventListener('hashchange', () => { if (groupCodeIn(location.hash)) location.reload(); });
 
 start();

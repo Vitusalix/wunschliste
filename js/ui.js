@@ -1,6 +1,7 @@
 // Small DOM helpers. All user content goes in as text nodes, never as HTML.
 import { dragToClose } from './sheetdrag.js';
 import { OWN_LINK_FIX } from './ownlink.js';
+import { joinError } from './joinrules.js';
 
 export function h(tag, props, ...children) {
   const el = document.createElement(tag);
@@ -204,6 +205,7 @@ export function friendlyError(error) {
   const msg = String(error?.message || error || '');
   if (/fetch|network|Failed to fetch/i.test(msg)) return 'Keine Verbindung. Bitte gleich nochmal versuchen.';
   if (msg === 'personal link') return OWN_LINK_FIX;
+  if (joinError(msg)) return joinError(msg);
   if (/invalid code/i.test(msg)) return 'Dieser Link oder Code ist nicht (mehr) gültig.';
   if (/duplicate key|unique/i.test(msg)) return 'Das hat gerade schon jemand anderes übernommen.';
   if (/row-level security|permission/i.test(msg)) return 'Das ist leider nicht erlaubt.';
