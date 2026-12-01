@@ -3,6 +3,7 @@
 // { image } -> the picture bytes (application/octet-stream) so the browser can shrink and store it.
 // Only signed-in people of the wishlist may call it.
 import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
+import { amazonImage } from './shopimage.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -181,7 +182,8 @@ async function preview(raw: string) {
   );
   let image = meta(html, ['og:image:secure_url', 'og:image', 'twitter:image', 'twitter:image:src'])
     || firstImage(product?.image)
-    || html.match(/<link[^>]+rel=["']image_src["'][^>]*href=["']([^"']+)["']/i)?.[1] || null;
+    || html.match(/<link[^>]+rel=["']image_src["'][^>]*href=["']([^"']+)["']/i)?.[1]
+    || (looksBlocked ? null : amazonImage(html, url.hostname));
   if (image) {
     try { image = new URL(decode(image), url).href; } catch { image = null; }
   }

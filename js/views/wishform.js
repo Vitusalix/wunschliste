@@ -95,6 +95,17 @@ export function openWishForm(wish = null, prefill = {}) {
       wish?.note || start.note || '');
     const favorite = h('input', { type: 'checkbox', checked: Boolean(wish?.favorite || draft?.favorite) });
     const status = h('p', { class: 'autofill-status', 'aria-live': 'polite' });
+    // What the shop has told, and what is still missing then. Said again when a picture comes or goes.
+    let shopSaid = null; // null: no answer yet, false: nothing, true: something is filled in
+    const showAnswer = () => {
+      if (shopSaid === null) return;
+      const missing = [title.value.trim() ? '' : 'Name', items.length ? '' : 'Bild'].filter(Boolean).join(' und ');
+      const filled = items.length ? 'Ausgefüllt. Schau kurz drüber.' : 'Ausgefüllt, aber ohne Bild. Bild bitte unten selbst hinzufügen.';
+      const nothing = `Der Shop hat nichts verraten.${missing ? ` ${missing} bitte selbst hinzufügen.` : ''}`;
+      const text = shopSaid ? filled : nothing;
+      if (status.textContent !== text) status.textContent = text;
+      status.className = `autofill-status${shopSaid ? ' done' : ''}`;
+    };
     // A personal link must not become a wish: said at once, not looked up, not kept as a draft, not saved.
     const ownLink = h('p', { class: 'own-link', role: 'alert' });
     const holdsOwnLink = () => {
@@ -146,6 +157,7 @@ export function openWishForm(wish = null, prefill = {}) {
       const missing = missingPhotos();
       photoHint.textContent = missing
         ? `${plural(missing, 'eigenes Foto ist', 'eigene Fotos sind')} nicht im Entwurf. Bitte neu wählen.` : '';
+      showAnswer();
     };
     renderThumbs();
     fileInput.addEventListener('change', () => {
@@ -184,14 +196,15 @@ export function openWishForm(wish = null, prefill = {}) {
       const link = findUrl(url.value.trim());
       if (!link || link === lastLookup || holdsOwnLink()) return;
       lastLookup = link;
+      shopSaid = null;
       if (url.value.trim() !== link) url.value = link;
       status.textContent = 'Hole Name, Preis und Bild aus dem Shop …';
       status.className = 'autofill-status busy';
       const info = await fetchPreview(link).catch(() => null);
       if (ended || link !== lastLookup) return;
       if (!info) {
-        status.textContent = 'Der Shop hat nichts verraten. Bitte Name selbst eintragen.';
-        status.className = 'autofill-status';
+        shopSaid = false;
+        showAnswer();
         return;
       }
       lookedUp = link;
@@ -210,17 +223,22 @@ export function openWishForm(wish = null, prefill = {}) {
       }
       pendingShop = info.image && !items.length ? info.image : null;
       keep();
-      const gotImage = pendingShop ? await addShopPicture(pendingShop) : false;
+      if (pendingShop) await addShopPicture(pendingShop);
       if (ended || link !== lastLookup) return;
-      status.textContent = gotImage || items.length ? 'Ausgefüllt. Schau kurz drüber.' : 'Ausgefüllt, aber ohne Bild.';
-      status.className = 'autofill-status done';
+      shopSaid = Boolean(info.title || info.price || info.image);
+      showAnswer();
     };
     url.addEventListener('paste', () => setTimeout(lookup, 0));
     url.addEventListener('change', lookup);
     if (draft?.looked) {
       // Filled in already. Asking again would only bring back what was cleared on purpose, so just fetch the picture.
       lastLookup = findUrl(url.value.trim()) || '';
-      if (draft.shopImage) addShopPicture(draft.shopImage);
+      const link = lastLookup;
+      if (draft.shopImage) addShopPicture(draft.shopImage).then((got) => {
+        if (got || ended || link !== lastLookup || items.length || missingPhotos()) return;
+        shopSaid = true;
+        showAnswer();
+      });
     } else if (!editing && start.url) {
       setTimeout(lookup, 0);
     }
