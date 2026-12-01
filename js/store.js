@@ -1,6 +1,7 @@
 // App state: everything this person may see, kept fresh via Supabase Realtime.
 import { sb, suffix } from './supa.js';
 import { refusePersonal } from './ownlink.js';
+import { sortWishes } from './listview.js';
 
 export const state = {
   me: null,
@@ -32,7 +33,7 @@ export async function loadAll() {
     sb.from('persons').select('id, display_name, is_admin, created_at').order('created_at'),
     sb.from('circles').select('id, name, created_at').order('created_at'),
     sb.from('circle_members').select('circle_id, person_id'),
-    sb.from('wishes').select('*').order('favorite', { ascending: false }).order('created_at'),
+    sb.from('wishes').select('*').order('created_at'),
     sb.from('reservations').select('id, wish_id, reserved_by, created_at'),
     sb.from('messages').select('id, list_owner_id, author_id, body, reply_to, wish_id, created_at')
       .order('created_at', { ascending: false }).limit(1000),
@@ -40,7 +41,7 @@ export async function loadAll() {
   state.persons = must(persons);
   state.circles = must(circles);
   state.members = must(members);
-  state.wishes = must(wishes);
+  state.wishes = sortWishes(must(wishes)); // also for places without a choice of sorting, like the chat
   state.reservations = must(reservations);
   state.messages = must(messages).reverse();
   const me = state.persons.find((p) => p.id === state.me?.id);
@@ -175,6 +176,8 @@ export const actions = {
     checkWish(fields);
     await act(sb.from('wishes').update(fields).eq('id', id));
   },
+  // The own list in this order; ids that are not mine or not there any more are ignored.
+  reorderWishes: (ids) => act(sb.rpc('reorder_wishes', { ids })),
   deleteWish: (id) => act(sb.rpc('delete_wish', { wish: id })),
   reserve: (wishId) => act(sb.from('reservations').insert({ wish_id: wishId, reserved_by: state.me.id })),
   release: (reservationId) => act(sb.from('reservations').delete().eq('id', reservationId)),

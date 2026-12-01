@@ -38,6 +38,7 @@ No personal data lives in this repository. Names, wishes and messages are stored
 | `supabase/migrations/` | schema, access rules, functions, realtime/storage, ping |
 | `supabase/tests/access_test.sql` | access checks, run as one statement; ends with `RESULT x/y passed` and rolls back |
 | `supabase/tests/pulse_test.sql` | live hints: what the gifted person could find out from them; run the same way |
+| `supabase/tests/position_test.sql` | the order of wishes, and what its numbers could tell the gifted person; run the same way |
 | `supabase/rollback/` | takes the migration with the same number back |
 | `.github/workflows/keep-alive.yml` | pings the free project every 3 days so it does not pause |
 
