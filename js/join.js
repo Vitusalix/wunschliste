@@ -45,7 +45,7 @@ export async function joinStatus() {
   const { data: status, error } = await sb.rpc('join_status');
   if (error?.code === 'PGRST202') return 'none';
   if (error) throw error;
-  return status;
+  return ['waiting', 'accepted', 'declined', 'here'].includes(status) ? status : 'none'; // anything else: the normal sign-in page
 }
 
 export async function ask(code, name) {
