@@ -134,6 +134,7 @@ a.card.tile { position: relative; flex-direction: column; align-items: flex-star
 @media (pointer: coarse) { .sheet textarea { resize: none; } } /* the corner handle would fight with the pull */
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .sheet-head h2 { margin: 6px 0; }
+.sheet p { overflow-wrap: break-word; } /* a wish may be one endless word */
 
 /* ---------- choice buttons (look switch, currency) ---------- */
 .choice { display: flex; gap: 8px; }
