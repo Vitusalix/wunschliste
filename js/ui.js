@@ -173,12 +173,36 @@ function askUnsaved(onOpen, offer) {
   }, { closeButton: false });
 }
 
-export function confirmSheet(title, text, okLabel, danger = false) {
-  return sheet(title, (close) => h('div', { class: 'stack' },
-    h('p', null, text),
-    h('div', { class: 'row end' },
-      h('button', { class: 'btn ghost', type: 'button', onClick: () => close(false) }, 'Abbrechen'),
-      h('button', { class: `btn ${danger ? 'danger' : 'primary'}`, type: 'button', onClick: () => close(true) }, okLabel))));
+// careful: for a question that a double tap must not answer. "Abbrechen" has the focus, and neither the second tap of a
+// double tap nor a key that is still held down counts.
+export function confirmSheet(title, text, okLabel, danger = false, careful = false) {
+  let cancel;
+  const answer = sheet(title, (close) => {
+    cancel = h('button', { class: 'btn ghost', type: 'button', onClick: () => close(false) }, 'Abbrechen');
+    return h('div', { class: 'stack' },
+      h('p', null, text),
+      h('div', { class: 'row end' }, cancel,
+        h('button', { class: `btn ${danger ? 'danger' : 'primary'}`, type: 'button', onClick: () => close(true) }, okLabel)));
+  });
+  if (careful) waitForCalmHands(cancel);
+  return answer;
+}
+
+const DOUBLE_TAP = 500; // ms, as long as Windows waits for the second click
+function waitForCalmHands(cancel) {
+  const backdrop = cancel.closest('.sheet-backdrop');
+  const opened = performance.now();
+  // The time of the tap itself, not of now: on a slow phone the second tap may be handled late.
+  const soon = (event) => event.timeStamp - opened < DOUBLE_TAP;
+  let early = false; // the press began too soon: its click does not count, however late the finger goes up
+  backdrop.addEventListener('pointerdown', (event) => { early = soon(event); }, true);
+  // Pressing a button moves the focus to it, and beside one takes it away: the space bar would then answer the question.
+  backdrop.addEventListener('mousedown', (event) => { if (early) event.preventDefault(); }, true);
+  backdrop.addEventListener('click', (event) => {
+    if (soon(event) || (early && event.detail)) event.stopImmediatePropagation(); // no detail: pressed by key
+  }, true);
+  backdrop.addEventListener('keydown', (event) => { if (event.repeat && event.key === 'Enter') event.preventDefault(); });
+  cancel.focus({ preventScroll: true });
 }
 
 export function field(label, input, hint) {
