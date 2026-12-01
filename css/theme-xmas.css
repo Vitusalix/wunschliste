@@ -95,3 +95,9 @@
   [data-look="xmas"] .brand { font-size: 1.02rem; gap: 6px; }
   [data-look="xmas"] .top-actions .btn:not(.icon-only) { padding-inline: 10px; font-size: 0.84rem; }
 }
+/* the very narrowest phones: nothing may stick out on the right */
+@media (max-width: 340px) {
+  [data-look="xmas"] .topbar { padding-inline: 10px; gap: 4px; }
+  [data-look="xmas"] .brand { font-size: 0.92rem; gap: 4px; }
+  [data-look="xmas"] .top-actions { gap: 4px; }
+}

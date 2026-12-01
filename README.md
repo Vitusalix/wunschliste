@@ -35,6 +35,9 @@ No personal data lives in this repository. Names, wishes and messages are stored
 | `js/once.js` | importing a list never adds a wish twice, even if an answer got lost; test: `node js/once.test.mjs` |
 | `js/install.js`, `js/installplan.js` | "App installieren": catches the browser's install offer, once per device; drawn steps for browsers without one (`js/views/install*.js`); test: `node js/installplan.test.mjs` |
 | `js/invitetext.js` | the message that goes with a personal link |
+| `js/linkflow.js` | making a personal link in an order in which it can never get lost; test: `node js/linkflow.test.mjs` |
+| `js/listview.js`, `js/listbar.js` | sorting, numbers and the big or slim view of a wish list, saved per device; order and numbers never depend on reservations; test: `node js/listview.test.mjs` |
+| `js/desk.js`, `css/desktop.css`, `js/views/homedesk.js` | the layout for wide screens (from 1000 px): list and details side by side, the overview as one bento |
 | `supabase/migrations/` | schema, access rules, functions, realtime/storage, ping |
 | `supabase/tests/access_test.sql` | access checks, run as one statement; ends with `RESULT x/y passed` and rolls back |
 | `supabase/tests/pulse_test.sql` | live hints: what the gifted person could find out from them; run the same way |

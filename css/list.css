@@ -35,7 +35,7 @@
 
 /* taken: the picture steps back, the words stay readable (a see-through card pushed them below a contrast of 4.5) */
 .wish-section .wish.is-taken { opacity: 1; }
-.wish-section .is-taken :is(.wish-cover, .slim-pic) { opacity: 0.55; }
+.wish-section .is-taken :is(.wish-img, .slim-img, .slim-pic .icon) { opacity: 0.55; } /* not the button: its "+1" must stay readable */
 .wish-section .is-taken :is(.wish-title, .slim-title) { color: var(--muted); }
 [data-look="xmas"][data-mode="light"] .wish-section .fav { color: var(--warn-ink); }
 

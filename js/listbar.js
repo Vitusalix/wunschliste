@@ -1,14 +1,19 @@
 // What both list screens share: the bar with sorting and view, the number, and the slim row. Order and prices: listview.js.
+// On a wide screen (desk.js) the rows stand on the left and the chosen wish is shown in full on the right.
 import { h, icon } from './ui.js';
 import { pathsOf, wishImage } from './images.js';
 import { shownPrice } from './price.js';
+import { desk } from './desk.js';
 import { SORTS, VIEWS, sortWishes, mixedCurrencies, loadChoice, saveChoice } from './listview.js';
 
 const storage = (() => { try { return localStorage; } catch { return null; } })();
 const choice = loadChoice(storage);
 const opened = new Set(); // slim rows that are unfolded stay so while the app is open
+const picked = new Map(); // wide screen: the wish shown on the right, per list
+let focus = null; // wide screen: which task of which wish had the focus, because the lists are redrawn every minute
 
-export const isSlim = () => choice.view === 'slim';
+export const isSlim = () => choice.view === 'slim' || desk.matches;
+export const pickWish = (key, id) => picked.set(key, id);
 
 // Four squares and four lines, drawn here because only this bar needs them.
 function glyph(name) {
@@ -22,18 +27,21 @@ function glyph(name) {
   return svg;
 }
 
-// cards(sorted) builds the list elements. The returned node has fill(wishes): only the cards are replaced, so that an open
-// picker keeps standing when something changes in the background.
-export function wishSection(wishes, cards) {
+// cards(sorted) builds the list elements, detail(wish, n) the right side of a wide screen; key tells the lists apart.
+// The returned node has fill(wishes): only the cards are replaced, so that an open picker keeps standing when something
+// changes in the background.
+export function wishSection(wishes, cards, { key = '', detail = () => [] } = {}) {
   let current = wishes;
+  let shown; // wide screen: the wish on the right
   const list = h('ul', { class: 'cards' });
+  const panel = h('section', { class: 'wish-detail', 'aria-label': 'Ausgewählter Wunsch' });
   const hint = h('p', { class: 'sort-hint' }, 'Euro und Dollar stehen getrennt, sie werden nicht umgerechnet.');
   const pick = h('select', { class: 'sort-pick', 'aria-label': 'Sortieren' },
-    SORTS.map(([key, text]) => h('option', { value: key }, text)));
+    SORTS.map(([name, text]) => h('option', { value: name }, text)));
   pick.value = choice.sort;
   pick.addEventListener('change', () => { choice.sort = pick.value; changed(); });
-  const views = VIEWS.map(([key, text]) => h('button', { type: 'button', class: 'view-pick', 'aria-label': `Ansicht ${text}`,
-    title: text, onClick: () => { choice.view = key; changed(); } }, glyph(key)));
+  const views = VIEWS.map(([name, text]) => h('button', { type: 'button', class: 'view-pick', 'aria-label': `Ansicht ${text}`,
+    title: text, onClick: () => { choice.view = name; changed(); } }, glyph(name)));
   const bar = h('div', { class: 'list-bar' },
     h('span', { class: 'sort-box' }, pick, glyph('down')),
     h('span', { class: 'view-box', role: 'group', 'aria-label': 'Ansicht' }, views));
@@ -43,10 +51,62 @@ export function wishSection(wishes, cards) {
     bar.hidden = current.length < 2;
     hint.hidden = !['cheap', 'dear'].includes(choice.sort) || !mixedCurrencies(current);
     list.replaceChildren(...cards(sortWishes(current, choice.sort)));
+    if (desk.matches) showDetail();
   };
   const changed = () => { saveChoice(storage, choice); draw(); };
   const node = h('section', { class: 'wish-section' }, bar, hint, list);
   node.fill = (next) => { current = next; draw(); };
+
+  // ---------- wide screen ----------
+  const rows = () => [...list.querySelectorAll('.slim-row')];
+  function showDetail() {
+    const sorted = sortWishes(current, choice.sort);
+    // What is shown counts as chosen, the first one, too: never let another wish slip in under somebody's mouse because the
+    // list has changed. Is the chosen one gone, the next choice is up to the person.
+    if (!picked.has(key) && sorted.length) picked.set(key, sorted[0].id);
+    if (picked.has(key) && !sorted.some((wish) => wish.id === picked.get(key))) picked.set(key, null);
+    const at = sorted.findIndex((wish) => wish.id === picked.get(key));
+    shown = sorted[at]?.id;
+    const top = panel.scrollTop;
+    rows().forEach((row, i) => row.setAttribute('aria-current', String(i === at)));
+    panel.replaceChildren(...(sorted[at] ? detail(sorted[at], at + 1) : [h('p', { class: 'muted' }, 'Diesen Wunsch gibt es hier nicht mehr. Wähl links einen anderen.')])
+      .flat(Infinity).filter(Boolean));
+    panel.scrollTop = top;
+    panel.hidden = !sorted.length;
+  }
+  if (desk.matches) {
+    node.append(panel);
+    list.addEventListener('wish-pick', (event) => {
+      picked.set(key, event.detail);
+      panel.scrollTop = 0;
+      showDetail();
+    });
+    list.addEventListener('keydown', (event) => {
+      const at = rows().indexOf(document.activeElement);
+      const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: rows().length - 1 }[event.key];
+      if (at < 0 || to === undefined) return;
+      event.preventDefault();
+      const row = rows()[to];
+      if (row) { row.focus(); row.click(); }
+    });
+    // The focus comes back to the same task of the same wish only. By place it would land on "Doch nicht" after
+    // "Ich besorge das", and the space bar would give the present away. Otherwise: the row of the chosen wish, a harmless place.
+    const stops = () => [...node.querySelectorAll('button, a[href], select')];
+    const label = (el) => `${el.tagName} ${el.getAttribute('aria-label') || el.textContent.replace(/\(\d+\)/, '')} ${el.getAttribute('href') || ''}`;
+    const task = (el) => (el.matches('.slim-row') ? `row ${el.closest('li').dataset.wish}`
+      : panel.contains(el) ? `${shown} ${label(el)}` : `bar ${label(el)}`);
+    const again = (what) => stops().find((el) => task(el) === what)
+      || rows().find((row) => row.getAttribute('aria-current') === 'true');
+    node.addEventListener('focusin', (event) => { focus = { key, what: task(event.target) }; });
+    node.addEventListener('focusout', (event) => setTimeout(() => { if (event.target.isConnected && !node.contains(document.activeElement)) focus = null; }));
+    node.refocus = () => { if (focus?.key === key && document.activeElement === document.body) again(focus.what)?.focus({ preventScroll: true }); };
+    queueMicrotask(node.refocus); // by then the screen has been put in place
+    // A wish tapped in the chat is the chosen one, too: nav.js lets its row glow once the list is on the screen.
+    new MutationObserver(() => {
+      const called = list.querySelector('.flash')?.id.replace(/^w-/, '');
+      if (called && called !== picked.get(key)) { picked.set(key, called); showDetail(); }
+    }).observe(list, { attributes: true, subtree: true, attributeFilter: ['class'] });
+  }
   draw();
   return node;
 }
@@ -55,8 +115,11 @@ export const wishNo = (n) => h('span', { class: 'wish-no' }, `${n}.`);
 
 const star = (wish) => (wish.favorite ? h('span', { class: 'fav', title: 'Herzenswunsch' }, '★') : null);
 
-// One line per wish; tapping unfolds everything. status: { kind, text } or null (the own list knows nothing about it).
-// props: class and id of the list element. body(): the same content as in the big view.
+// Heading of the right side.
+export const detailTitle = (wish, n) => h('h2', { class: 'detail-title' }, wishNo(n), star(wish), wish.title);
+
+// One line per wish; tapping unfolds everything (wide screen: chooses it). status: { kind, text } or null (the own list
+// knows nothing about it). props: class and id of the list element. body(): the same content as in the big view.
 export function slimRow(wish, n, { status = null, body, props = {} }) {
   const paths = pathsOf(wish);
   const content = h('div', { class: 'wish-body' });
@@ -69,15 +132,19 @@ export function slimRow(wish, n, { status = null, body, props = {} }) {
         h('span', null, wish.price ? shownPrice(wish.price) : 'ohne Preis'),
         status ? h('span', { class: `slim-status ${status.kind}` }, status.text) : null)),
     glyph('down'));
-  const item = h('li', { ...props, class: `card wish slim ${props.class || ''}` }, button, content);
+  const item = h('li', { ...props, 'data-wish': wish.id, class: `card wish slim ${props.class || ''}` }, button, content);
   const show = () => {
-    const open = opened.has(wish.id);
-    button.setAttribute('aria-expanded', String(open));
+    const open = !desk.matches && opened.has(wish.id);
+    if (!desk.matches) button.setAttribute('aria-expanded', String(open));
     item.classList.toggle('open', open);
     content.hidden = !open;
     content.replaceChildren(...(open ? body().flat(Infinity).filter(Boolean) : []));
   };
   button.addEventListener('click', () => {
+    if (desk.matches) {
+      item.dispatchEvent(new CustomEvent('wish-pick', { bubbles: true, detail: wish.id }));
+      return;
+    }
     if (!opened.delete(wish.id)) opened.add(wish.id);
     show();
   });

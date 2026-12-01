@@ -152,3 +152,5 @@
   [data-look="neon"] .brand { font-size: 0.78rem; letter-spacing: 0.04em; gap: 6px; }
   [data-look="neon"] .top-actions .btn:not(.icon-only) { padding-inline: 9px; font-size: 0.72rem; letter-spacing: 0.02em; }
 }
+/* the very narrowest phones: nothing may stick out on the right */
+@media (max-width: 340px) { [data-look="neon"] .topbar { padding-inline: 12px; } }

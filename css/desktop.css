@@ -1,0 +1,127 @@
+/* Wide screens (a computer), from 1000 px on, the same width as in js/desk.js. Phones never reach anything in here.
+   Lists: rows on the left, the chosen wish on the right. Overview: one wide bento. Tokens only. */
+.desk-nav { display: none; }
+.badge[hidden] { display: none; }
+
+@media (min-width: 1000px) {
+  /* ---------- frame: everything that is at the bottom on a phone moves into the top bar ---------- */
+  .tabbar { display: none; }
+  .topbar { padding-inline: max(28px, calc(50vw - 660px)); }
+  .desk-nav { display: flex; gap: 2px; flex: 1; min-width: 0; margin: 0 12px 0 18px; overflow-x: auto; scrollbar-width: thin; }
+  .desk-link {
+    display: flex; align-items: center; gap: 9px; flex: none; min-height: 44px; padding: 4px 12px; border-radius: var(--radius-sm);
+    color: var(--head-ink); text-decoration: none; font: 600 0.96rem/1.2 var(--font-body);
+  }
+  .desk-link .icon { width: 20px; height: 20px; }
+  /* names get shorter before anything sticks out; the picture letter and the hint with the whole name always stay */
+  .desk-person { flex: 0 1 auto; min-width: 52px; }
+  .desk-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .desk-link:hover { background: color-mix(in srgb, var(--head-ink) 10%, transparent); }
+  .desk-link[aria-current="page"] { background: color-mix(in srgb, var(--head-ink) 14%, transparent); box-shadow: inset 0 -2px 0 var(--tab-active); }
+  [data-look="xmas"] .desk-link[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--gold-bright); }
+  .desk-link:focus-visible { outline-offset: -3px; }
+  [data-look="xmas"] .topbar :focus-visible { outline-color: var(--gold-bright); }
+
+  main, .page { max-width: 760px; }
+  .page { padding-bottom: 48px; }
+  .page.gate, .page.install { max-width: 560px; }
+  .composer { max-width: 760px; }
+  .sheet { max-height: 88vh; margin-bottom: 0; } /* a window in the middle, with air above and below */
+  .sheet-grip { visibility: hidden; }
+  .toast { bottom: 32px; }
+  .card:is(a):hover, .slim-row:hover, .bento-line:hover, .bento-head:hover, .bento-msg:hover { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+
+  /* ---------- lists ---------- */
+  main:has(> .desk-list), .page.desk-list, main:has(> .desk-home), .page.desk-home { max-width: 1320px; }
+  .page.desk-list { display: grid; grid-template-columns: minmax(400px, 5fr) 8fr; gap: 0 28px; align-content: start; align-items: start; padding-inline: 28px; }
+  .page.desk-list > * { grid-column: 1; min-width: 0; }
+  .page.desk-list > .wish-section { display: contents; }
+  .desk-list .wish-section > * { grid-column: 1; min-width: 0; }
+  .page.desk-list > .page-head {
+    display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px;
+    margin: 0; padding: 18px 0 12px; background: none; border: 0; box-shadow: none; color: var(--ink);
+  }
+  .page.desk-list > .page-head .back { display: none; } /* "Übersicht" is in the top bar */
+  .page.desk-list > .page-head .title-row, .page.desk-list > .page-head h1 { margin: 0; }
+  .page.desk-list > .page-head .tabs { flex: 0 1 260px; margin: 0; background: var(--surface-2); }
+  .page.desk-list > .page-head .tab { color: var(--muted); }
+  .page.desk-list > .page-head .tab.active { color: var(--ink); }
+  [data-look="xmas"][data-mode="light"] .desk-list .page-head h1 { color: var(--accent); text-shadow: none; }
+  .page.desk-list > .secret-note { order: 0; margin: 0 0 10px; padding: 8px 12px; }
+  .desk-list .view-box { display: none; } /* here the rows and the details are always both there */
+  .desk-list .slim-row > .icon { display: none; }
+  .desk-list .slim:has([aria-current="true"]) { outline: 2px solid var(--accent); outline-offset: -2px; background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+  .desk-list .slim:has(.slim-row:focus-visible) { outline: 3px solid var(--focus); outline-offset: -1px; }
+  .desk-list .slim-row:focus-visible { outline: 0; }
+  .desk-list .cards { margin-bottom: 12px; }
+
+  .desk-list .wish-section > .wish-detail {
+    grid-column: 2; grid-row: 1 / span 30; position: sticky; top: 84px; max-height: calc(100vh - 104px); overflow-y: auto;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 28px; align-items: start; margin-top: 18px; padding: 26px;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--card-border); border-radius: var(--radius); box-shadow: var(--card-shadow);
+  }
+  .desk-list .wish-section > .wish-detail[hidden] { display: none; }
+  [data-look="xmas"] .desk-list .wish-section > .wish-detail { top: 106px; max-height: calc(100vh - 126px); }
+  .wish-detail > .wish-cover .wish-img { height: clamp(260px, 46vh, 460px); border-radius: var(--radius-sm); }
+  .wish-detail > .detail-text { display: flex; flex-direction: column; align-items: stretch; gap: 14px; min-width: 0; }
+  .wish-detail > .detail-text:first-child { grid-column: 1 / -1; } /* a wish without a picture */
+  .wish-detail .detail-text > .btn { align-self: flex-start; }
+  .detail-title { margin: 0; font-size: 1.6rem; overflow-wrap: anywhere; }
+  .detail-title > .wish-no { margin-right: 10px; }
+  .wish-detail .status { margin: 0; }
+  .detail-talk { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; padding-top: 18px; border-top: 1px dashed var(--line-strong); }
+  .detail-talk h3 { margin: 0; font: 650 0.95rem/1.3 var(--font-body); color: var(--muted); }
+  .detail-talk p { margin: 0; overflow-wrap: anywhere; }
+  .detail-talk .btn { align-self: flex-start; margin-top: 4px; }
+
+  /* ---------- overview ---------- */
+  .page.desk-home { padding: 24px 28px 48px; }
+  .bento-grid { display: grid; grid-template-columns: 3fr 5fr 4fr; gap: 14px; }
+  .bento-people { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+  .bento { position: relative; display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 20px; }
+  .bento-label { margin: 0; font: 650 0.86rem/1.3 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  [data-look="neon"] .bento-label, [data-look="neon"] .bento-group { font-family: var(--font-mono); letter-spacing: 0.1em; }
+  .bento-group { margin: 24px 4px 10px; font: 650 0.86rem/1.2 var(--font-body); text-transform: uppercase; color: var(--muted); }
+  .bento-hello h1 { margin: auto 0 0; }
+  [data-look="neon"] .bento-hello h1 { color: var(--head-title); }
+  .bento-hello .hello-small { padding-right: 40px; color: var(--muted); }
+  .bento-hello .head-action { right: 8px; color: var(--muted); }
+  .bento-big { margin: 0; font: 700 5rem/1 var(--font-display); color: var(--accent); }
+  [data-look="neon"] .bento-big { text-shadow: var(--glow-text); }
+  [data-look="xmas"][data-mode="dark"] .bento-big, [data-look="xmas"][data-mode="dark"] .bento-hello h1 { color: var(--gold-bright); }
+  [data-look="xmas"][data-mode="light"] .bento-hello .head-action[aria-pressed="true"] { color: var(--gold); }
+  .bento-count { margin: 0; font: 700 1.6rem/1.1 var(--font-display); }
+  .bento-pics { display: flex; flex-wrap: wrap; gap: 10px; }
+  .bento-thumb { width: 78px; height: 78px; object-fit: contain; background: #ffffff; border-radius: 6px; }
+  .bento-me .btn { align-self: flex-start; margin-top: auto; }
+  .bento-lines { display: flex; flex-direction: column; gap: 2px; margin: 0 -8px; }
+  .bento-get .bento-lines { max-height: 260px; overflow-y: auto; }
+  .bento-line {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 3px 8px; border: 0; border-radius: var(--radius-sm);
+    background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  }
+  .bento-line:focus-visible, .bento-head:focus-visible, .bento-msg:focus-visible { outline-offset: -3px; }
+  .bento-pic { flex: none; display: grid; place-items: center; width: 42px; height: 42px; object-fit: contain; background: #ffffff; border-radius: 6px; }
+  span.bento-pic { background: var(--surface-2); color: var(--muted); }
+  .bento-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bento-right { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 0.92rem; }
+  [data-look="xmas"][data-mode="light"] .bento .fav { color: var(--warn-ink); }
+  .bento-head { display: flex; align-items: center; gap: 12px; margin: -8px; padding: 8px; border-radius: var(--radius-sm); color: inherit; text-decoration: none; }
+  .bento-who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 650 1.2rem/1.2 var(--font-card-title); }
+  .bento-state { display: flex; align-items: center; gap: 14px; }
+  .bento-state .progress { flex: 1; height: 8px; margin: 0; }
+  .bento-chat { margin-top: 14px; }
+  .bento-talk { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; margin: 0 -8px; }
+  .bento-msg { display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: var(--radius-sm); color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+}
+
+/* just wide enough: the logo without its word, everything in the menu closer together */
+@media (min-width: 1000px) and (max-width: 1279px) {
+  .topbar { padding-inline: 16px; }
+  [data-look] .topbar .brand { font-size: 0; letter-spacing: 0; gap: 0; }
+  .desk-nav { margin: 0 6px; gap: 0; }
+  .desk-link { gap: 7px; padding-inline: 8px; font-size: 0.88rem; }
+  .desk-person { min-width: 48px; }
+  .detail-title { font-size: 1.3rem; }
+  [data-look] .top-actions .btn:not(.icon-only) { padding-inline: 9px; font-size: 0.74rem; }
+}

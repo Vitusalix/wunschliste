@@ -9,7 +9,7 @@ import { shownPrice } from '../price.js';
 import { openWishForm } from './wishform.js';
 import { openImport } from './import.js';
 import { draftList } from './draftcards.js';
-import { wishSection, isSlim, slimRow, wishNo } from '../listbar.js';
+import { wishSection, isSlim, slimRow, wishNo, detailTitle } from '../listbar.js';
 
 export { openWishForm };
 
@@ -18,9 +18,9 @@ export { openWishForm };
 // a property, so that a cached older app.js still gets the plain node it expects.
 export function renderMyList() {
   let drafts = draftList();
-  const list = wishSection(openWishesOf(state.me.id), ownCards);
+  const list = wishSection(openWishesOf(state.me.id), ownCards, { key: state.me.id, detail: ownDetail });
   const empty = emptyNote();
-  const node = h('div', { class: 'page' },
+  const node = h('div', { class: 'page desk-list' },
     h('header', { class: 'page-head' },
       h('a', { class: 'back', href: '#/' }, icon('back'), 'Übersicht'),
       h('h1', null, 'Meine Wünsche')),
@@ -40,6 +40,7 @@ export function renderMyList() {
     drafts.replaceWith(fresh);
     drafts = fresh;
     fill();
+    list.refocus?.();
   };
   empty.hidden = openWishesOf(state.me.id).length > 0;
   return node;
@@ -94,6 +95,11 @@ function ownWishCard(wish, n) {
       wish.price ? h('div', { class: 'wish-price' }, shownPrice(wish.price)) : null,
       ownDetails(wish)));
 }
+
+// Wide screen: the chosen wish on the right. No chat and no status here, the owner must not see them.
+const ownDetail = (wish, n) => [wishCover(wish, openGallery),
+  h('div', { class: 'detail-text' }, detailTitle(wish, n),
+    wish.price ? h('div', { class: 'wish-price' }, shownPrice(wish.price)) : null, ownDetails(wish))];
 
 // Unfolded slim row: name and price are already in the row above.
 const ownBody = (wish) => [wishCover(wish, openGallery), ownDetails(wish)];
