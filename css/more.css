@@ -86,6 +86,8 @@
 .import-head { padding: 14px 0 4px; font-weight: 650; }
 .import-ai-info { margin: -6px 0 0; }
 .import-ai-status { margin: 0; }
+.import-known { font-size: 0.88rem; font-weight: 650; color: var(--muted); overflow-wrap: anywhere; }
+.import-known:empty { display: none; }
 .import-problem { font-size: 0.88rem; font-weight: 650; color: var(--danger); }
 
 /* three answers below each other, readable on narrow phones */
