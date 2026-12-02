@@ -36,6 +36,7 @@ export function icon(name) {
     home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
     bauble: 'M12 9a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zM10 6.5h4V9h-4zM12 6.5V4M7 13.5h10',
     look: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M12 8h6M12 12h9M12 16h6',
+    calendar: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
   };
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
@@ -226,6 +227,7 @@ export async function busy(button, action) {
 }
 
 export function friendlyError(error) {
+  if (error?.friendly) return error.message; // already said in plain words (see mail.js)
   const msg = String(error?.message || error || '');
   if (/fetch|network|Failed to fetch/i.test(msg)) return 'Keine Verbindung. Bitte gleich nochmal versuchen.';
   if (msg === 'personal link') return OWN_LINK_FIX;

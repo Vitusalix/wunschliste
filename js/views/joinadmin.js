@@ -3,6 +3,7 @@ import { h, icon, sheet, busy, toast, confirmSheet, avatar, relTime, plural } fr
 import { state, onChange } from '../store.js';
 import { desk } from '../desk.js';
 import { joins, waiting, loadJoins, rememberedLink, openLink, closeLink, accept, decline } from '../join.js';
+import { openInviteMail } from './invitemail.js';
 import { lookAlikes, alreadyIn, freePeople, withAccepted, timeLeft, groupInviteText, PLACES } from '../joinrules.js';
 
 // Everything that rings the bell also asks for this; redraw() only when something is different.
@@ -154,6 +155,7 @@ function showLink(circle, url) {
         } catch {
           toast('Kopieren ging nicht, bitte von Hand markieren.', 'error');
         }
-      } }, 'Kopieren')),
+      } }, 'Kopieren'),
+      h('button', { class: 'btn ghost', type: 'button', onClick: () => openInviteMail(circle, url) }, 'Per Mail')),
     h('p', { class: 'muted small' }, 'Dieses Gerät merkt sich den Link, solange er gilt. Du findest ihn unter „Verwaltung“.')));
 }

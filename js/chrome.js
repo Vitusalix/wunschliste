@@ -15,6 +15,7 @@ export function topBar() {
     h('nav', { class: 'top-actions' },
       state.me.is_admin ? h('a', { class: 'btn ghost small', href: '#/admin' }, 'Verwaltung', waiting().length
         ? h('span', { class: 'badge', 'aria-label': `${waiting().length} warten auf Freigabe` }, String(waiting().length)) : null) : null,
+      h('a', { class: 'btn ghost small icon-only', href: '#/termine', 'aria-label': 'Termine', title: 'Termine' }, icon('calendar')),
       h('button', { class: 'btn ghost small icon-only', type: 'button', 'aria-label': 'Darstellung', title: 'Darstellung',
         onClick: openLookSheet }, icon('look')),
       h('a', { class: 'btn ghost small icon-only', href: '#/hilfe', 'aria-label': 'Hilfe' }, '?')));
