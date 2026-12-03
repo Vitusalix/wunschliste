@@ -39,7 +39,7 @@ export function codeMail(to: string, code: string): Mail {
     heading: 'Fast geschafft',
     lines: ['Nur noch ein kleiner Schritt: Tipp diesen Code in der Wunschliste ein. Dann wissen wir, dass unsere Post wirklich bei dir ankommt.'],
     code,
-    closing: 'Der Code hält 15 Minuten, danach zerfällt er zu Sternenstaub.',
+    closing: 'Der Code gilt 15 Minuten. Danach holst du dir in der App einfach einen neuen.',
     small: ['Du hast keinen Code angefordert? Dann kannst du diese Mail einfach vergessen.', AUTOMATIC],
   });
 }

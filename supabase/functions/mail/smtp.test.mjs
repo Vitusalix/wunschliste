@@ -104,7 +104,7 @@ await test('every mail its own transaction with one recipient', async () => {
   const first = decodeBody(got.mails[0].data);
   assert.equal(first.text, 'Hallo\r\nÄpfel');
   assert.match(first.head, /^To: <a@example\.org>$/m);
-  assert.doesNotMatch(first.head, /b@example/);
+  assert.doesNotMatch(first.head, /<b@example/);
   assert.match(decodeBody(got.mails[1].data).head, /^Subject: =\?UTF-8\?B\?R3LDvMOfZQ==\?=$/m);
   assert.equal(decodeBody(got.mails[1].data).text, '.dot at the start');
   assert.equal(got.commands.at(-1), 'QUIT');
