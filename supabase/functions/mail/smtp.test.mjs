@@ -161,7 +161,7 @@ await test('texts say nothing about wishes, events or people', () => {
     assert.ok(!/Geburtstag|Weihnacht|Wunsch:|Chat/.test(mail.subject + mail.text));
   }
   assert.match(remindMail('a@example.org', 3).text, /in drei Wochen/);
-  assert.match(remindMail('a@example.org', 1).text, /Noch sieben Mal schlafen/);
+  assert.match(remindMail('a@example.org', 1).text, /In einer Woche ist es so weit/);
 });
 
 await test('designed mails: text and HTML in one, nothing loaded from elsewhere', async () => {

@@ -1,12 +1,13 @@
-// What the mails say. Warm, but on purpose without content: no wish, no chat, no name of an event or of a person,
-// only that there is something to look at and the link to the app. Each mail comes as plain text and designed (html.ts).
+// What the mails say. Formal and warm, like an invitation card, but on purpose without content: no wish, no chat,
+// no name of an event or of a person, only that there is something to look at and the link to the app.
+// Each mail comes as plain text and designed (html.ts).
 import type { Mail } from './smtp.ts';
 import { type Design, renderHtml } from './html.ts';
 
 export const APP_URL = 'https://vitusalix.github.io/wunschliste/';
 const AUTOMATIC = 'Diese Mail kommt automatisch von eurer Wunschliste.';
 const UNSUBSCRIBE = 'Keine Mails mehr? In der App unter „Termine“ kannst du deine Adresse jederzeit löschen.';
-const SIGNED = 'Herzlich, deine Wunschliste';
+const SIGNED = 'Mit herzlichen Grüßen, deine Wunschliste';
 
 // The group code as the app writes it: 16 letters and digits in groups of four.
 export function groupLink(code: string): string | null {
@@ -34,13 +35,13 @@ function mail(to: string, subject: string, d: Design): Mail {
 
 export function codeMail(to: string, code: string): Mail {
   return mail(to, `Dein Code für die Wunschliste: ${code}`, {
-    preheader: `Dein Code: ${code}. Er hält 15 Minuten.`,
+    preheader: `Dein Bestätigungscode: ${code}. Er ist 15 Minuten gültig.`,
     icon: '🔑',
-    heading: 'Fast geschafft',
-    lines: ['Nur noch ein kleiner Schritt: Tipp diesen Code in der Wunschliste ein. Dann wissen wir, dass unsere Post wirklich bei dir ankommt.'],
+    heading: 'Bitte bestätige deine Adresse',
+    lines: ['Damit unsere Nachrichten dich zuverlässig erreichen, bitten wir dich, deine Adresse kurz zu bestätigen. Gib dazu bitte den folgenden Code in der Wunschliste ein.'],
     code,
-    closing: 'Der Code gilt 15 Minuten. Danach holst du dir in der App einfach einen neuen.',
-    small: ['Du hast keinen Code angefordert? Dann kannst du diese Mail einfach vergessen.', AUTOMATIC],
+    closing: 'Der Code ist 15 Minuten gültig. Danach kannst du in der App jederzeit einen neuen anfordern.',
+    small: ['Du hast keinen Code angefordert? Dann kannst du diese Mail unbeachtet lassen.', AUTOMATIC],
   });
 }
 
@@ -55,19 +56,19 @@ export function inviteMail(to: string, link: string): Mail {
       'Um deinen Platz einzunehmen, öffne bitte den Link und trage deinen Namen ein. Sobald dich jemand aus der Gruppe bestätigt hat, bist du dabei.',
     ],
     button: { label: 'Platz einnehmen', url: link },
-    closing: 'Mit herzlichen Grüßen, deine Wunschliste',
-    small: ['Du weißt nicht, von wem das kommt? Dann lösch die Mail einfach, es passiert nichts.', AUTOMATIC],
+    closing: SIGNED,
+    small: ['Du weißt nicht, von wem diese Einladung kommt? Dann kannst du sie unbeachtet lassen, es geschieht nichts.', AUTOMATIC],
   });
 }
 
 export function announceMail(to: string): Mail {
-  return mail(to, 'Da steht etwas Neues im Kalender', {
-    preheader: 'In deiner Gruppe gibt es bald etwas zu feiern.',
-    icon: '🎉',
-    heading: 'Bald gibt es etwas zu feiern',
+  return mail(to, 'Ein neuer Termin in deiner Gruppe', {
+    preheader: 'In deiner Gruppe wurde ein neuer Termin eingetragen.',
+    icon: '📅',
+    heading: 'Ein neuer Termin steht an',
     lines: [
-      'In deiner Gruppe ist ein neuer Termin eingetragen.',
-      'Was gefeiert wird und wann, verrät dir die Wunschliste, nicht diese Mail. Ein guter Moment, um schon mal in die Listen zu schauen und Ideen zu sammeln.',
+      'In deiner Gruppe wurde ein neuer Termin eingetragen.',
+      'Anlass und Datum findest du in der Wunschliste. Damit keine Überraschung verraten wird, nennt diese Mail bewusst keine Einzelheiten. Gern kannst du schon jetzt einen Blick in die Listen werfen.',
     ],
     button: { label: 'Zur Wunschliste', url: APP_URL },
     closing: SIGNED,
@@ -78,15 +79,15 @@ export function announceMail(to: string): Mail {
 export function remindMail(to: string, weeks: number): Mail {
   const soon = weeks === 1;
   return mail(to, soon ? 'Nur noch eine Woche' : 'Noch drei Wochen', {
-    preheader: soon ? 'Der Termin rückt näher. Jetzt ist der beste Moment.' : 'Genug Zeit für eine richtig gute Idee.',
+    preheader: soon ? 'Eine Erinnerung: Der Termin in deiner Gruppe ist in einer Woche.' : 'Eine Erinnerung an den nächsten Termin in deiner Gruppe.',
     icon: soon ? '🎁' : '⏳',
-    heading: soon ? 'Noch sieben Mal schlafen' : 'In drei Wochen ist es so weit',
+    heading: soon ? 'In einer Woche ist es so weit' : 'In drei Wochen ist es so weit',
     lines: soon
-      ? ['Der Termin in deiner Gruppe rückt näher.',
-        'Wenn du noch ein Geschenk suchst, ist jetzt der beste Moment für einen Blick in die Wunschliste, bevor dir jemand die schönste Idee wegreserviert.']
-      : ['In deiner Gruppe steht in drei Wochen ein Termin an.',
-        'Genug Zeit für eine richtig gute Idee, und noch so früh, dass keine Lieferung zittern muss. Was gewünscht ist, steht in der Wunschliste.'],
-    button: { label: soon ? 'Jetzt reinschauen' : 'Zur Wunschliste', url: APP_URL },
+      ? ['Wir möchten dich daran erinnern, dass der Termin in deiner Gruppe in einer Woche ansteht.',
+        'Falls du noch ein Geschenk suchst, ist jetzt ein guter Zeitpunkt für einen Blick in die Wunschliste.']
+      : ['Wir möchten dich daran erinnern, dass in deiner Gruppe in drei Wochen ein Termin ansteht.',
+        'So bleibt genügend Zeit, in Ruhe ein passendes Geschenk zu wählen. Was sich die anderen wünschen, findest du in der Wunschliste.'],
+    button: { label: 'Zur Wunschliste', url: APP_URL },
     closing: SIGNED,
     small: [AUTOMATIC, UNSUBSCRIBE],
   });
