@@ -45,18 +45,17 @@ export function codeMail(to: string, code: string): Mail {
 }
 
 export function inviteMail(to: string, link: string): Mail {
-  return mail(to, 'Für dich ist ein Platz frei', {
-    preheader: 'Jemand aus deiner Familie hat dir einen Platz an der Wunschliste freigehalten.',
+  return mail(to, 'Einladung zur Wunschliste', {
+    preheader: 'Für dich ist ein Platz an der gemeinsamen Wunschliste deiner Familie reserviert.',
     icon: '✉️',
-    heading: 'Für dich ist ein Platz frei',
+    heading: 'Einladung zur Wunschliste',
     lines: [
-      'We are pleased to inform you that you have been accepted at Hogwa… ach nee: an der WUNSCHLISTE. Dit wars.',
-      'Na gut, fast. Jemand aus deiner Familie hat dir einen Platz an der gemeinsamen Wunschliste freigehalten.',
-      'Dort sammeln alle ihre Wünsche. Wer etwas verschenken möchte, reserviert es heimlich, und die Überraschung bleibt eine Überraschung.',
-      'Öffne den Link und schreib deinen Namen dazu. Sobald dich jemand aus der Gruppe erkannt hat, bist du dabei.',
+      'Jemand aus deiner Familie hat für dich einen Platz an der gemeinsamen Wunschliste reserviert. Wir freuen uns, dich herzlich dazu einzuladen.',
+      'Dort hält jeder seine Wünsche fest. Wer etwas schenken möchte, reserviert es im Stillen, und jede Überraschung bleibt eine Überraschung.',
+      'Um deinen Platz einzunehmen, öffne bitte den Link und trage deinen Namen ein. Sobald dich jemand aus der Gruppe bestätigt hat, bist du dabei.',
     ],
     button: { label: 'Platz einnehmen', url: link },
-    closing: SIGNED,
+    closing: 'Mit herzlichen Grüßen, deine Wunschliste',
     small: ['Du weißt nicht, von wem das kommt? Dann lösch die Mail einfach, es passiert nichts.', AUTOMATIC],
   });
 }

@@ -23,8 +23,10 @@ const DARK = {
   bg: '#141c28', card: '#1a2333', border: '#2e3a4e', ink: '#f3ecdf', muted: '#b9b0a0', accent: '#e2c784',
   gold: '#c9a45c', soft: '#243045', fill: '#c9a45c', fillInk: '#141c28', fillFrame: '#141c28',
 };
-const FONT = "'Work Sans', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
-const SERIF = "'Cormorant Garamond', Georgia, 'Times New Roman', serif";
+// Classic book faces that come with the computer or phone (web fonts would have to be loaded or make the mail too big):
+// Garamond (Windows with Office), Palatino (Windows and Mac), Baskerville (Mac, iPhone), Georgia and the phone's serif as the last step.
+const FONT = "'Palatino Linotype', Palatino, 'Book Antiqua', Baskerville, Georgia, serif";
+const SERIF = "'Cormorant Garamond', 'EB Garamond', Garamond, 'Palatino Linotype', Palatino, 'Book Antiqua', Baskerville, Georgia, serif";
 
 export const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -38,7 +40,7 @@ function ornament(width: number): string {
 
 export function renderHtml(d: Design): string {
   const c = LIGHT;
-  const p = (text: string) => `<p class="ink" style="margin:0 0 14px;font:16px/1.65 ${FONT};color:${c.ink}">${escape(text)}</p>`;
+  const p = (text: string) => `<p class="ink" style="margin:0 0 14px;font:17px/1.65 ${FONT};color:${c.ink}">${escape(text)}</p>`;
   const code = d.code ? `
           <tr><td align="center" style="padding:6px 0 22px">
             <div class="code" style="display:inline-block;padding:16px 22px 16px 32px;border:3px double ${c.gold};background:${c.soft};
@@ -50,13 +52,13 @@ export function renderHtml(d: Design): string {
             <table role="presentation" cellpadding="0" cellspacing="0"><tr>
               <td class="btnbox" style="background:${c.fill};padding:3px">
                 <a class="btn" href="${escape(d.button.url)}" style="display:inline-block;padding:13px 28px;border:1px solid ${c.fillFrame};
-                  font:600 15px/1 ${FONT};letter-spacing:0.5px;color:${c.fillInk};text-decoration:none">${escape(d.button.label)}&nbsp;&rarr;</a>
+                  font:13px/1 ${FONT};letter-spacing:2.5px;text-transform:uppercase;color:${c.fillInk};text-decoration:none">${escape(d.button.label)}&nbsp;&rarr;</a>
               </td>
             </tr></table>
           </td></tr>` : '';
   const closing = d.closing ? `
           <tr><td align="center" style="padding:0 0 22px"><p class="muted" style="margin:0;font:italic 17px/1.45 ${SERIF};color:${c.muted}">${escape(d.closing)}</p></td></tr>` : '';
-  const small = (d.small ?? []).map((t) => `<p class="muted" style="margin:0 0 6px;font:12px/1.5 ${FONT};color:${c.muted}">${escape(t)}</p>`).join('');
+  const small = (d.small ?? []).map((t) => `<p class="muted" style="margin:0 0 6px;font:13px/1.5 ${FONT};color:${c.muted}">${escape(t)}</p>`).join('');
   return `<!doctype html>
 <html lang="de">
 <head>
