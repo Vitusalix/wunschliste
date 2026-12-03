@@ -155,13 +155,13 @@ await test('texts say nothing about wishes, events or people', () => {
   assert.equal(groupLink('abcd efgh-2345 6789'), `${APP_URL}#g=ABCD-EFGH-2345-6789`);
   assert.equal(groupLink('ABCD-EFGH-2345'), null);
   assert.match(codeMail('a@example.org', '123456').text, /123456/);
-  assert.match(inviteMail('a@example.org', 'https://x.test/#g=L').text, /Zur Wunschliste: https:\/\/x\.test\/#g=L/);
+  assert.match(inviteMail('a@example.org', 'https://x.test/#g=L').text, /Platz einnehmen: https:\/\/x\.test\/#g=L/);
   for (const mail of [announceMail('a@example.org'), remindMail('a@example.org', 3), remindMail('a@example.org', 1)]) {
     assert.match(mail.text, new RegExp(APP_URL.replace(/[./]/g, '\\$&')));
     assert.ok(!/Geburtstag|Weihnacht|Wunsch:|Chat/.test(mail.subject + mail.text));
   }
   assert.match(remindMail('a@example.org', 3).text, /in drei Wochen/);
-  assert.match(remindMail('a@example.org', 1).text, /in einer Woche/);
+  assert.match(remindMail('a@example.org', 1).text, /Noch sieben Mal schlafen/);
 });
 
 await test('designed mails: text and HTML in one, nothing loaded from elsewhere', async () => {
@@ -184,7 +184,7 @@ await test('designed mails: text and HTML in one, nothing loaded from elsewhere'
 
 await test('HTML escapes what it shows', async () => {
   const { renderHtml } = await import('./html.ts');
-  const html = renderHtml({ preheader: '<x>', heading: 'a & b', lines: ['<script>'], button: { label: '"', url: 'https://x.test/?a=1&b=2' } });
+  const html = renderHtml({ preheader: '<x>', icon: '<b>', heading: 'a & b', lines: ['<script>'], button: { label: '"', url: 'https://x.test/?a=1&b=2' } });
   assert.ok(!html.includes('<script>') && !html.includes('<x>'));
   assert.match(html, /a &#38; b/);
   assert.match(html, /href="https:\/\/x\.test\/\?a=1&#38;b=2"/);
