@@ -50,7 +50,8 @@ export function inviteMail(to: string, link: string): Mail {
     icon: '💌',
     heading: 'Für dich ist ein Platz frei',
     lines: [
-      'Jemand aus deiner Familie hat dir einen Platz an der gemeinsamen Wunschliste freigehalten.',
+      'We are pleased to inform you that you have been accepted at Hogwa… ach nee: an der WUNSCHLISTE. Dit wars.',
+      'Na gut, fast. Jemand aus deiner Familie hat dir einen Platz an der gemeinsamen Wunschliste freigehalten.',
       'Dort sammeln alle ihre Wünsche. Wer etwas verschenken möchte, reserviert es heimlich, und die Überraschung bleibt eine Überraschung.',
       'Öffne den Link und schreib deinen Namen dazu. Sobald dich jemand aus der Gruppe erkannt hat, bist du dabei.',
     ],
