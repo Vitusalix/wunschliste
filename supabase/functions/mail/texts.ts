@@ -47,7 +47,7 @@ export function codeMail(to: string, code: string): Mail {
 export function inviteMail(to: string, link: string): Mail {
   return mail(to, 'Für dich ist ein Platz frei', {
     preheader: 'Jemand aus deiner Familie hat dir einen Platz an der Wunschliste freigehalten.',
-    icon: '💌',
+    icon: '✉️',
     heading: 'Für dich ist ein Platz frei',
     lines: [
       'We are pleased to inform you that you have been accepted at Hogwa… ach nee: an der WUNSCHLISTE. Dit wars.',
