@@ -3,7 +3,7 @@
 import type { Mail } from './smtp.ts';
 
 export const APP_URL = 'https://vitusalix.github.io/wunschliste/';
-const FOOTER = '\n\nDiese Mail kommt automatisch von der Wunschliste. Deine Adresse kannst du in der App unter "Ich" jederzeit löschen.';
+const FOOTER = '\n\nDiese Mail kommt automatisch von der Wunschliste. Deine Adresse kannst du in der App unter "Termine" jederzeit löschen.';
 
 // The group code as the app writes it: 16 letters and digits in groups of four.
 export function groupLink(code: string): string | null {

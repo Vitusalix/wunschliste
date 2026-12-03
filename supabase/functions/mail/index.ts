@@ -31,7 +31,7 @@ function apiKey(newName: string, legacyName: string): string {
 
 async function send(mails: Mail[]): Promise<number> {
   if (!mails.length) return 0;
-  const user = Deno.env.get('SMTP_USER') ?? '';
+  const user = (Deno.env.get('SMTP_USER') ?? '').trim().toLowerCase();
   const pass = (Deno.env.get('SMTP_PASS') ?? '').replace(/\s+/g, '');
   if (!user || !pass) throw new Error('mail not set up');
   const conn = await Deno.connectTls({ hostname: 'smtp.gmail.com', port: 465 });
