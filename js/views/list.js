@@ -8,6 +8,7 @@ import { chatAbout, focusPendingWish } from '../nav.js';
 import { celebrate } from '../fx.js';
 import { shownPrice } from '../price.js';
 import { wishSection, isSlim, slimRow, wishNo, detailTitle } from '../listbar.js';
+import { arrange, tally, groupState } from '../orview.js';
 import { snippet } from './chatparts.js';
 
 export function renderList(ownerId) {
@@ -17,7 +18,7 @@ export function renderList(ownerId) {
   const open = all.filter((w) => !w.deleted_at && !w.gifted_at);
   const deletedMine = all.filter((w) => w.deleted_at && !w.gifted_at && reservationOf(w.id)?.reserved_by === state.me.id);
   const gifted = all.filter((w) => w.gifted_at);
-  const taken = open.filter((w) => reservationOf(w.id)).length;
+  const { taken, total } = tally(arrange(open), (w) => Boolean(reservationOf(w.id))); // an or-group counts once
   focusPendingWish();
 
   return h('div', { class: `page desk-list ${toneOf(owner.display_name)}` },
@@ -25,12 +26,13 @@ export function renderList(ownerId) {
     h('p', { class: 'secret-note' }, icon('lock'),
       `${owner.display_name} sieht nicht, was hier besorgt wird, und auch nicht den Chat.`),
     open.length ? h('div', { class: 'summary' },
-      h('span', null, `${taken} von ${open.length} ${open.length === 1 ? 'Wunsch' : 'Wünschen'} schon vergeben`),
+      h('span', null, `${taken} von ${total} ${total === 1 ? 'Wunsch' : 'Wünschen'} schon vergeben`),
       h('span', { class: 'progress', 'aria-hidden': 'true' },
-        h('span', { style: `--p:${Math.round((taken / open.length) * 100)}%` }))) : null,
+        h('span', { style: `--p:${Math.round((taken / total) * 100)}%` }))) : null,
     deletedMine.length ? h('ul', { class: 'cards' }, deletedMine.map((w) => deletedCard(w, owner))) : null,
     open.length
-      ? wishSection(open, (list) => list.map((w, i) => giverWishCard(w, i + 1)), { key: ownerId, detail: giverDetail })
+      ? wishSection(open, (list) => list.map((w, i) => giverWishCard(w, i + 1)),
+        { key: ownerId, detail: giverDetail, groupHead: giverGroupHead })
       : h('div', { class: 'empty' },
         h('p', { class: 'empty-title' }, `${owner.display_name} hat noch keine Wünsche eingetragen.`),
         h('p', null, 'Ihr könnt im Chat schon mal Ideen sammeln.')),
@@ -48,6 +50,15 @@ export function listHeader(owner, active) {
       h('a', { class: `tab ${active === 'wishes' ? 'active' : ''}`, href: `#/p/${owner.id}` }, icon('gift'), 'Wünsche'),
       h('a', { class: `tab ${active === 'chat' ? 'active' : ''}`, href: `#/p/${owner.id}/chat` }, icon('chat'), 'Chat',
         unread ? h('span', { class: 'badge' }, String(unread)) : null)));
+}
+
+// Above an or-group: whether one of them is being got already, and by whom. Only those who give see this.
+function giverGroupHead(wishes) {
+  const now = groupState(wishes.map((w) => reservationOf(w.id)?.reserved_by), state.me.id);
+  const text = now.kind === 'free' ? 'noch keins vergeben'
+    : now.count > 1 ? `${now.count} davon sind vergeben${now.mine ? ', eins von dir' : ''}`
+      : now.mine ? 'Du besorgst eins davon' : `${nameOf(now.other)} besorgt eins davon`;
+  return h('span', { class: `or-state ${now.kind}` }, text);
 }
 
 function wishInfo(wish, n = 0) {

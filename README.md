@@ -32,6 +32,7 @@ No personal data lives in this repository. Names, wishes and messages are stored
 | `fonts/`, `css/fonts.css` | self-hosted fonts (SIL Open Font License), so nothing is loaded from Google |
 | `js/price.js`, `js/importprice.js` | typed and imported prices become "12,50 €" or "25 $"; tests: `node js/price.test.mjs`, `node js/importprice.test.mjs` |
 | `js/drafts.js` | unfinished new wishes, kept on the device only (one entry per person and draft); test: `node js/drafts.test.mjs` |
+| `js/orview.js` | or-groups ("+ Oder …", one of them is enough): ordinary wishes with the same `wishes.or_group` (migration 015), shown together in one gold frame; test: `node js/orview.test.mjs` |
 | `js/importlist.js` | reads pasted lists (boxes, notes, several links) without losing a word; test: `node js/importlist.test.mjs` |
 | `js/aisort.js`, `js/aisortcall.js`, `js/aisortview.js` | "Mit KI sortieren": a raw list (messenger, notes) goes to Claude, but the answer only counts if every word, number, price and link is in the original text and every line ends up in a wish or is shown as left over; links are sent as numbers, never as addresses; test: `node js/aisort.test.mjs` (invented lists in `js/aisortlists.mjs`) |
 | `supabase/functions/sort-list/` | the edge function behind it (`claude-sonnet-5-5`, only for signed-in people, no text in logs, nothing stored; secret `ANTHROPIC_API_KEY`); test: `node supabase/functions/sort-list/request.test.mjs` |

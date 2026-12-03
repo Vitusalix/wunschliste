@@ -19,12 +19,12 @@ globalThis.localStorage = {
 let passed = 0;
 const test = (name, fn) => { store.clear(); mode = 'ok'; fn(); passed += 1; console.log(`ok  ${name}`); };
 const draft = (extra = {}) => ({ id: 'd1', title: 'Socken', url: '', price: '', currency: 'EUR', note: '', favorite: false,
-  autoTitle: '', looked: false, shopImage: null, photos: 0, attempt: null, ...extra });
+  orWith: null, autoTitle: '', looked: false, shopImage: null, photos: 0, attempt: null, ...extra });
 const later = () => { const until = Date.now() + 2; while (Date.now() < until); };
 
 test('saved and read back with everything in it', () => {
   const full = draft({ url: 'https://a.de/x', price: '12', currency: 'USD', note: 'Größe M\n„rot“', favorite: true,
-    autoTitle: 'Socken', looked: true, shopImage: 'https://a.de/i.jpg', photos: 2 });
+    orWith: 'w-7', autoTitle: 'Socken', looked: true, shopImage: 'https://a.de/i.jpg', photos: 2 });
   assert.equal(saveDraft('anna', full), true);
   const { updated, ...back } = loadDrafts('anna')[0];
   assert.deepEqual(back, full);
@@ -94,9 +94,10 @@ test('broken and foreign entries are skipped, good ones still shown', () => {
 });
 test('odd values are put right instead of reaching the form', () => {
   store.set('wunschliste-draft:anna:x', JSON.stringify({ title: 'T'.repeat(9000), currency: 'CHF', favorite: 'yes', photos: -2,
-    shopImage: 5, attempt: 'x', note: null }));
+    shopImage: 5, attempt: 'x', note: null, orWith: { id: 'x' } }));
   const [d] = loadDrafts('anna');
-  assert.deepEqual([d.title.length, d.currency, d.favorite, d.photos, d.shopImage, d.attempt, d.note], [2000, 'EUR', false, 0, null, null, '']);
+  assert.deepEqual([d.title.length, d.currency, d.favorite, d.photos, d.shopImage, d.attempt, d.note, d.orWith],
+    [2000, 'EUR', false, 0, null, null, '', null]);
 });
 test('content notices every visible change and nothing else', () => {
   const base = contentOf(draft());
