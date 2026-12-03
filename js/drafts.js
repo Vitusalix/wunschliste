@@ -17,6 +17,7 @@ function tidy(raw, id) {
     currency: raw.currency === 'USD' ? 'USD' : 'EUR',
     note: text(raw.note, 5000),
     favorite: raw.favorite === true,
+    orWith: text(raw.orWith, 64) || null, // "+ Oder …": the wish this one is an alternative to (js/orview.js)
     autoTitle: text(raw.autoTitle, 2000), // name that came from the shop, may be replaced by another link
     looked: raw.looked === true, // the shop has already been asked about this link
     shopImage: text(raw.shopImage, 4000) || null, // fetched again when the draft is opened

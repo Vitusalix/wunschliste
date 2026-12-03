@@ -2,6 +2,7 @@
 import { sb, suffix } from './supa.js';
 import { refusePersonal } from './ownlink.js';
 import { sortWishes } from './listview.js';
+import { orJoin } from './orgroup.js';
 
 export const state = {
   me: null,
@@ -179,6 +180,15 @@ export const actions = {
   // The own list in this order; ids that are not mine or not there any more are ignored.
   reorderWishes: (ids) => act(sb.rpc('reorder_wishes', { ids })),
   deleteWish: (id) => act(sb.rpc('delete_wish', { wish: id })),
+  // "This or that" (015): make own wishes options of one group, in one statement. Resolves with the group id.
+  // A new option can also be added with addWish({ ...fields, or_group }).
+  joinOr: async (ids) => {
+    const mine = state.wishes.filter((w) => w.owner_id === state.me.id);
+    const { group, ids: all } = orJoin(mine, ids, crypto.randomUUID());
+    await act(sb.from('wishes').update({ or_group: group }).in('id', all));
+    return group;
+  },
+  leaveOr: (id) => act(sb.from('wishes').update({ or_group: null }).eq('id', id)),
   reserve: (wishId) => act(sb.from('reservations').insert({ wish_id: wishId, reserved_by: state.me.id })),
   release: (reservationId) => act(sb.from('reservations').delete().eq('id', reservationId)),
   setGifted: (wishId, gifted) => act(sb.rpc('set_gifted', { wish: wishId, gifted })),

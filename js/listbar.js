@@ -5,6 +5,7 @@ import { pathsOf, wishImage } from './images.js';
 import { shownPrice } from './price.js';
 import { desk } from './desk.js';
 import { SORTS, VIEWS, sortWishes, mixedCurrencies, loadChoice, saveChoice } from './listview.js';
+import { arrange, flatten, orTitle } from './orview.js';
 
 const storage = (() => { try { return localStorage; } catch { return null; } })();
 const choice = loadChoice(storage);
@@ -28,9 +29,10 @@ function glyph(name) {
 }
 
 // cards(sorted) builds the list elements, detail(wish, n) the right side of a wide screen; key tells the lists apart.
+// groupHead(wishes) is what stands above an or-group (orview.js): its wishes come one after the other, framed together.
 // The returned node has fill(wishes): only the cards are replaced, so that an open picker keeps standing when something
 // changes in the background.
-export function wishSection(wishes, cards, { key = '', detail = () => [] } = {}) {
+export function wishSection(wishes, cards, { key = '', detail = () => [], groupHead = () => [] } = {}) {
   let current = wishes;
   let shown; // wide screen: the wish on the right
   const list = h('ul', { class: 'cards' });
@@ -45,12 +47,19 @@ export function wishSection(wishes, cards, { key = '', detail = () => [] } = {})
   const bar = h('div', { class: 'list-bar' },
     h('span', { class: 'sort-box' }, pick, glyph('down')),
     h('span', { class: 'view-box', role: 'group', 'aria-label': 'Ansicht' }, views));
+  const blocks = () => arrange(sortWishes(current, choice.sort));
   const draw = () => {
     views.forEach((button, i) => button.setAttribute('aria-pressed', String(VIEWS[i][0] === choice.view)));
     node.classList.toggle('is-slim', isSlim());
     bar.hidden = current.length < 2;
     hint.hidden = !['cheap', 'dear'].includes(choice.sort) || !mixedCurrencies(current);
-    list.replaceChildren(...cards(sortWishes(current, choice.sort)));
+    const all = blocks();
+    const items = cards(flatten(all));
+    let next = 0;
+    list.replaceChildren(...all.map((block) => {
+      const own = items.slice(next, next += block.wishes.length);
+      return block.group ? orGroup(block, own, groupHead) : own[0];
+    }));
     if (desk.matches) showDetail();
   };
   const changed = () => { saveChoice(storage, choice); draw(); };
@@ -60,7 +69,7 @@ export function wishSection(wishes, cards, { key = '', detail = () => [] } = {})
   // ---------- wide screen ----------
   const rows = () => [...list.querySelectorAll('.slim-row')];
   function showDetail() {
-    const sorted = sortWishes(current, choice.sort);
+    const sorted = flatten(blocks());
     // What is shown counts as chosen, the first one, too: never let another wish slip in under somebody's mouse because the
     // list has changed. Is the chosen one gone, the next choice is up to the person.
     if (!picked.has(key) && sorted.length) picked.set(key, sorted[0].id);
@@ -109,6 +118,16 @@ export function wishSection(wishes, cards, { key = '', detail = () => [] } = {})
   }
   draw();
   return node;
+}
+
+// The wishes of an or-group in one frame, with "oder" between them (list.css). The "oder" is only drawn: a screen reader
+// hears it in the name of the list.
+function orGroup(block, items, head) {
+  const title = orTitle(block.wishes);
+  const between = items.flatMap((item, i) => (i ? [h('li', { class: 'or-sep', 'aria-hidden': 'true' }, 'oder'), item] : [item]));
+  return h('li', { class: 'or-group', 'data-group': block.group },
+    h('div', { class: 'or-head' }, h('span', { class: 'or-label' }, 'Eins davon reicht'), head(block.wishes)),
+    h('ul', { class: 'cards or-members', 'aria-label': `Eins davon reicht: ${title}` }, between));
 }
 
 export const wishNo = (n) => h('span', { class: 'wish-no' }, `${n}.`);
