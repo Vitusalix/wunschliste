@@ -1,5 +1,5 @@
 /* Base layout and shared parts. Colors, fonts and shapes come only from tokens
-   (theme-neon.css = everyday look, theme-xmas.css = Christmas look), so both looks share one structure. */
+   (theme-edel.css = everyday look, theme-xmas.css = Christmas look), so both looks share one structure. */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; background-color: var(--bg); }
 body {
@@ -46,7 +46,7 @@ strong { font-weight: 650; }
 .top-actions { display: flex; align-items: center; gap: 6px; }
 .top-actions .btn.ghost { color: var(--head-ink); border-color: var(--head-line); }
 
-/* page head: a full-width band under the top bar (transparent in Neon Bento, velvet red at Christmas) */
+/* page head: a full-width band under the top bar (paper in Edel, wine red at Christmas) */
 .hello, .page-head {
   position: relative; display: flex; flex-direction: column; gap: 2px;
   margin: 0 calc(50% - 50vw) 16px; padding: 16px calc(50vw - 50%) 16px;
@@ -97,10 +97,9 @@ a.card { display: flex; align-items: center; gap: 14px; }
 .chev { font-size: 1.6rem; color: var(--muted); line-height: 1; }
 
 .avatar {
-  --hue: 352;
   display: inline-grid; place-items: center; flex: none;
   width: 44px; height: 44px; border-radius: 50%;
-  background: hsl(var(--hue) var(--av-sat) var(--av-light)); color: hsl(var(--hue) var(--av-ink-sat) var(--av-ink-light));
+  background: var(--ribbon, var(--gold)); color: var(--ribbon-ink, var(--ink));
   font: 700 1.15rem/1 var(--font-display);
 }
 .avatar.small { width: 32px; height: 32px; font-size: 0.95rem; }

@@ -104,7 +104,6 @@
 }
 .draft-open .wish-title { max-width: 100%; overflow-wrap: anywhere; }
 .draft-tag { font: 700 0.78rem/1.2 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-[data-look="neon"] .draft-tag { font-family: var(--font-mono); letter-spacing: 0.1em; }
 .draft-more { margin-top: 4px; color: var(--accent); font-weight: 650; }
 .draft > .btn { flex: none; margin: 0 14px 14px 0; }
 .photo-hint:empty, .own-link:empty { display: none; }

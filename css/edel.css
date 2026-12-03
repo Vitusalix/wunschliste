@@ -1,0 +1,137 @@
+/* Edel: shapes and touches for both looks (Edel and Edel Weihnachten). Loaded after the base styles, tokens only.
+   Sharp corners, gold hairlines, double gold lines at the head and the tab bar, small spaced capitals for labels,
+   titles in Cormorant Garamond. Presents (ribbon, bow, tag) are in gift.css. */
+
+/* ---------- top bar and heads ---------- */
+[data-look] .topbar { border-bottom: 1px solid var(--line); }
+[data-look] .brand { font: 600 0.74rem/1 var(--font-body); letter-spacing: 0.22em; text-transform: uppercase; color: var(--brand-ink); }
+[data-look] .brand-star { color: var(--brand-ink); }
+[data-look] .top-actions .btn.ghost { border: 1px solid var(--head-line); color: var(--brand-ink); font-weight: 600; }
+[data-look] .top-actions .btn.icon-only { border-radius: 50%; }
+[data-look] .hello, [data-look] .page-head { background: var(--head-bg); border-bottom: 3px double var(--frame); isolation: isolate; }
+[data-look] .hello { align-items: center; text-align: center; padding-top: 22px; padding-bottom: 18px; }
+[data-look] .hello h1 { order: 1; margin: 0; font-size: 2.3rem; line-height: 1.05; }
+[data-look] .hello-small {
+  order: 3; margin-top: 6px; font: italic 600 1.18rem/1.3 var(--font-display); letter-spacing: 0; text-transform: none; color: var(--head-muted);
+}
+[data-look] .hello .ornament { order: 2; }
+[data-look] .bento-hello .ornament { margin: 10px 0 0; }
+[data-look] .page-head h1 { font-size: 2rem; }
+[data-look] .back { font-weight: 500; }
+/* the ornament under the greeting: two gold lines with dots, a diamond in the middle (a star at Christmas) */
+.ornament { position: relative; display: block; width: 170px; height: 14px; margin: 8px auto 0; }
+.ornament::before {
+  content: ""; position: absolute; inset: 0; background: var(--ornament);
+  -webkit-mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 14'><path d='M66 6.5H2v1h64zM168 6.5h-64v1h64z'/><circle cx='72' cy='7' r='1.8'/><circle cx='98' cy='7' r='1.8'/></svg>") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 14'><path d='M66 6.5H2v1h64zM168 6.5h-64v1h64z'/><circle cx='72' cy='7' r='1.8'/><circle cx='98' cy='7' r='1.8'/></svg>") center / 100% 100% no-repeat;
+}
+.ornament-mid { position: absolute; left: 78px; top: 0; width: 14px; height: 14px; background: var(--ornament); clip-path: polygon(50% 7%, 93% 50%, 50% 93%, 7% 50%); }
+
+/* ---------- labels and groups ---------- */
+[data-look] .group > h2, [data-look] .bento-group {
+  display: flex; align-items: center; gap: 10px; margin: 26px 2px 14px;
+  font: 600 0.72rem/1.2 var(--font-body); letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent);
+}
+[data-look] .group > h2::before, [data-look] .group > h2::after,
+[data-look] .bento-group::before, [data-look] .bento-group::after { content: ""; flex: 1; height: 1px; background: var(--frame); }
+[data-look] .field-label { font: 600 0.72rem/1.3 var(--font-body); letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+[data-look] .bento .bento-label { font: 600 0.72rem/1.3 var(--font-body); letter-spacing: 0.18em; color: var(--accent); }
+[data-look] .card-title { font: 700 1.4rem/1.1 var(--font-display); }
+[data-look] .card h2, [data-look] .sheet h2 { font-size: 1.7rem; font-weight: 700; }
+[data-look] .empty-title { font: 700 1.5rem/1.2 var(--font-display); }
+[data-look] .tile-meta, [data-look] .person-meta { font-size: 0.86rem; }
+
+/* ---------- my list: the dark card with the gold frame ---------- */
+[data-look] .tiles > a.tile:first-child, [data-look] .bento-me {
+  overflow: hidden; background: var(--mine-bg); color: var(--mine-ink); border-color: transparent;
+  box-shadow: var(--mine-frame), 0 14px 24px -16px rgba(31, 42, 58, 0.8);
+}
+[data-look] .tiles > a.tile:first-child .tile-meta { color: var(--mine-muted); }
+[data-look] .tiles > a.tile:first-child .tile-icon { color: var(--mine-label); }
+[data-look] .bento-me .bento-label { color: var(--mine-label); }
+[data-look] .bento-count { font-family: var(--font-display); font-size: 1.9rem; }
+[data-look] .bento-me .bento-count { color: var(--mine-ink); }
+[data-look] .bento-me .btn.primary { background: transparent; color: var(--mine-ink); box-shadow: inset 0 0 0 1px var(--frame); }
+[data-look] .tile-icon { border-radius: 0; background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1px currentColor; }
+
+/* ---------- counters, chips, progress ---------- */
+[data-look] .badge { border-radius: 0; background: var(--badge-bg); color: var(--badge-ink); box-shadow: 0 0 0 1px var(--gold); font-weight: 700; }
+[data-look] .pill { border-radius: 0; font: 600 0.74rem/1.2 var(--font-body); letter-spacing: 0.1em; text-transform: uppercase; box-shadow: inset 0 0 0 1px currentColor; }
+[data-look] .pill .icon { width: 14px; height: 14px; }
+[data-look] .progress { height: 4px; border-radius: 0; background: var(--line); }
+[data-look] .progress > span { border-radius: 0; background: linear-gradient(90deg, var(--gold), var(--gold-bright)); }
+[data-look] .avatar { background: var(--ribbon, var(--gold)); color: var(--ribbon-ink, var(--ink)); box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--gold); font-weight: 700; }
+[data-look] .page-head .avatar, [data-look] .topbar .avatar { box-shadow: 0 0 0 2px var(--head-solid), 0 0 0 3px var(--gold); }
+[data-look] .secret-note {
+  justify-content: center; padding: 4px 8px; background: transparent; border-radius: 0;
+  font: italic 600 1.1rem/1.35 var(--font-display); color: var(--muted); text-align: center;
+}
+[data-look] .secret-note .icon { color: var(--gold); }
+
+/* ---------- tabs in the head (Wünsche, Chat) ---------- */
+[data-look] .tabs { gap: 0; padding: 0; border: 1px solid var(--frame); border-radius: 0; background: var(--seg-bg); }
+[data-look] .tab { border-radius: 0; font-weight: 500; color: var(--head-ink); }
+[data-look] .tab.active { background: var(--seg-on-bg); color: var(--seg-on-ink); box-shadow: none; font-weight: 600; }
+
+/* ---------- wishes ---------- */
+[data-look] .wish-title { font: 700 1.42rem/1.12 var(--font-display); overflow-wrap: anywhere; }
+[data-look] .wish-price { font-weight: 500; font-size: 0.9rem; }
+[data-look] .fav { color: var(--accent-2); }
+[data-look] .wish-img, [data-look] .slim-img, [data-look] .bento-thumb, [data-look] .bento-pic { border-radius: 0; }
+[data-look] .wish-body .wish-img { border-radius: 0; outline: 1px solid var(--frame-soft); outline-offset: -5px; border: 1px solid var(--card-border); }
+[data-look] .status { border-top: 1px solid var(--line); }
+[data-look] .wish.is-mine { box-shadow: var(--card-shadow); }
+[data-look] .wish.warn { box-shadow: inset 0 0 0 1px var(--gold), var(--card-shadow); }
+[data-look] .slim-title { font: 700 1.2rem/1.15 var(--font-display); }
+[data-look] .slim-meta { font-family: var(--font-body); font-weight: 500; }
+[data-look] .slim-pic { border-radius: 0; }
+[data-look] .wish-no { font-family: var(--font-body); font-weight: 500; }
+[data-look] .gifted summary { font-weight: 500; }
+[data-look] .flash { animation: flash-fill 1.6s ease; }
+
+/* ---------- buttons, fields, choices ---------- */
+[data-look] .btn { font-weight: 600; letter-spacing: 0.02em; }
+[data-look] .btn.primary { box-shadow: inset 0 0 0 3px var(--accent-fill), inset 0 0 0 4px var(--btn-frame); }
+[data-look] .btn.primary:focus-visible { outline-offset: 3px; }
+[data-look] .btn.ghost { border-width: 1px; border-color: var(--line-strong); font-weight: 500; }
+[data-look] .field input, [data-look] .field textarea, [data-look] .field select { border-width: 1px; }
+[data-look] .choice button { border-width: 1px; font-weight: 500; }
+[data-look] .choice button[aria-checked="true"] { background: var(--accent-fill); color: var(--accent-ink); border-color: var(--accent-fill); font-weight: 600; }
+
+/* ---------- tab bar, sheets, toast ---------- */
+[data-look] .tabbar { border-top: 3px double var(--tab-border); }
+[data-look] .tabbar-item { font: 500 0.74rem/1 var(--font-body); }
+[data-look] .tabbar-item[aria-current="page"] { font-weight: 600; }
+[data-look] .tabbar-item[aria-current="page"]::before {
+  top: auto; bottom: -5px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 0; transform: rotate(45deg); background: var(--gold);
+}
+[data-look] .tabbar-item[aria-current="page"] .icon { transform: none; }
+[data-look] .sheet { border-radius: 0; border-top: 3px double var(--frame); }
+[data-look] .sheet-grip { border-radius: 0; background: var(--frame-soft); }
+[data-look] .toast { border-radius: 0; background: var(--toast-bg); color: var(--toast-ink); box-shadow: inset 0 0 0 1px var(--gold), 0 12px 24px -10px rgba(0, 0, 0, 0.45); }
+[data-look] .toast.error { background: var(--danger-fill); color: #ffffff; }
+
+/* ---------- chat ---------- */
+[data-look] .bubble-body { border-radius: 0; }
+[data-look] .bubble.mine .bubble-body { border-radius: 0; box-shadow: inset 0 0 0 1px var(--gold), var(--card-shadow); }
+[data-look] .composer { border-top: 3px double var(--frame); }
+[data-look] .composer textarea { border-radius: 0; border-color: var(--line-strong); }
+[data-look] .quote { border-radius: 0; border-left-color: var(--gold); }
+[data-look] .context-item, [data-look] .wish-ref, [data-look] .wish-ref-img, [data-look] .wish-ref-icon { border-radius: 0; }
+
+/* ---------- loading and sign-in ---------- */
+[data-look] .gate-star { color: var(--brand-ink); text-shadow: none; }
+[data-look] .draft-tag { letter-spacing: 0.16em; text-transform: uppercase; }
+[data-look] .quick-add { border-radius: 0; }
+[data-look] .sort-pick, [data-look] .view-box { border-width: 1px; }
+
+/* ---------- narrow phones: nothing may stick out on the right ---------- */
+@media (max-width: 430px) {
+  [data-look] .brand { gap: 6px; font-size: 0.68rem; letter-spacing: 0.12em; }
+  [data-look] .top-actions .btn:not(.icon-only) { padding-inline: 9px; font-size: 0.8rem; }
+}
+/* the admin has one more button in the top bar: then only the logo stays, without its word */
+@media (max-width: 380px) {
+  [data-look] .topbar:has(.top-actions > .btn:not(.icon-only)) .brand { font-size: 0; letter-spacing: 0; gap: 0; }
+}
+@media (max-width: 340px) { [data-look] .topbar { padding-inline: 12px; } [data-look] .top-actions { gap: 4px; } }

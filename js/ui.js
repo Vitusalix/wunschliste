@@ -61,12 +61,15 @@ export function hostOf(value) {
   try { return new URL(value).hostname.replace(/^www\./, ''); } catch { return ''; }
 }
 
-const HUES = [352, 145, 38, 200, 280, 20, 165];
-export function avatar(name, size = '') {
+// Each person has one of seven colors, always the same for the same name (css/theme-edel.css: tone-0 to tone-6).
+// It colors the avatar and the ribbons of their presents (css/gift.css).
+export function toneOf(name) {
   let hash = 0;
   for (const ch of name || '?') hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
-  const hue = HUES[hash % HUES.length];
-  return h('span', { class: `avatar ${size}`, style: `--hue:${hue}` }, (name || '?').trim().charAt(0).toUpperCase());
+  return `tone-${hash % 7}`;
+}
+export function avatar(name, size = '') {
+  return h('span', { class: `avatar ${size} ${toneOf(name)}` }, (name || '?').trim().charAt(0).toUpperCase());
 }
 
 export function relTime(iso) {

@@ -1,0 +1,94 @@
+/* Edel: the everyday look. Fine paper, night-blue ink, gold hairlines and double gold lines, titles in Cormorant Garamond.
+   Light = "Edel" (cream paper), dark = "Dunkel Edel" (night blue and gold). Edel Weihnachten (theme-xmas.css) builds on it.
+   Every color the app uses is a token; the components only read tokens. The shapes and touches are in edel.css. */
+:root, :root[data-look="edel"] {
+  --bg: #f6f1e7;
+  --bg-image: radial-gradient(130% 60% at 50% 0%, #fffdf8 0%, #f6f1e7 55%, #efe7d6 100%);
+  --surface: #fffdf8; --surface-2: #f3ecde; --field-bg: #fbf7ee;
+  --card-border: #e2d6bd; --card-shadow: 0 14px 24px -16px rgba(60, 45, 15, 0.55);
+  --ink: #1f2a3a; --muted: #5d5a52; --line: #e6dcc6; --line-strong: #9c7a3a;
+  --accent: #7d5f28; --accent-ink: #fffdf8; --accent-soft: #f3ead6; --accent-fill: #1f2a3a; --accent-2: #8c1f2c;
+  --gold: #b8954f; --gold-bright: #c9a45c; --ok: #1f4a3d; --ok-soft: #e2ebe3;
+  --free: #7d5f28; --free-soft: #f3ead6; --taken: #5d5a52; --taken-soft: #ece6da;
+  --danger: #a3262a; --danger-fill: #8c1f2c; --warn-ink: #7d5f28;
+  --topbar-bg: rgba(255, 253, 248, 0.94); --head-bg: #fffdf8; --head-solid: #fffdf8;
+  --head-ink: #1f2a3a; --head-muted: #5d5a52; --head-title: #1f2a3a; --head-line: #b8954f; --seg-bg: transparent;
+  --seg-on-bg: #1f2a3a; --seg-on-ink: #f6f1e7;
+  --tab-bg: rgba(255, 253, 248, 0.96); --tab-border: #b8954f; --tab-ink: #5d5a52; --tab-active: #1f2a3a;
+  --bubble-other: #fffdf8; --bubble-other-ink: #1f2a3a; --bubble-mine: #1f2a3a; --bubble-mine-ink: #f6f1e7;
+  --composer-bg: rgba(255, 253, 248, 0.96);
+  --sheet-bg: #fffdf8; --backdrop: rgba(31, 42, 58, 0.55);
+  --radius: 0; --radius-sm: 0; --btn-radius: 0;
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-body: "Work Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Work Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-card-title: var(--font-display);
+  --title-size: 2.15rem; --title-weight: 700; --title-tracking: 0;
+  --focus: #7d5f28;
+  /* the gold work: double lines, frames, the ornament, the inner line of the big buttons */
+  --frame: #b8954f; --frame-soft: #d8c49a; --ornament: #b8954f; --btn-frame: #b8954f; --sheen: rgba(243, 223, 168, 0.35);
+  --mine-bg: #1f2a3a; --mine-ink: #fffdf8; --mine-muted: #d9d2c2; --mine-label: #d8b979;
+  --mine-frame: inset 0 0 0 1px #1f2a3a, inset 0 0 0 4px #b8954f;
+  --badge-bg: #8c1f2c; --badge-ink: #fffdf8;
+  --toast-bg: #1f2a3a; --toast-ink: #f6f1e7;
+  --tag-bg: #fffdf8; --tag-ink: #7d5f28;
+  --bow-grey: #d9d2c2; --bow-grey-knot: #a49c8a;
+  --brand-ink: #7d5f28; --twinkle: transparent;
+  color-scheme: light;
+}
+:root[data-mode="dark"] {
+  --bg: #141c28;
+  --bg-image: radial-gradient(130% 60% at 50% 0%, #1e2838 0%, #141c28 55%, #0f151f 100%);
+  --surface: #1a2333; --surface-2: #243045; --field-bg: #131a26;
+  --card-border: #2e3a4e; --card-shadow: 0 16px 26px -16px rgba(0, 0, 0, 0.85);
+  --ink: #f3ecdf; --muted: #b9b0a0; --line: #2e3a4e; --line-strong: #a8823f;
+  --accent: #e2c784; --accent-ink: #141c28; --accent-soft: rgba(201, 164, 92, 0.16); --accent-fill: #c9a45c; --accent-2: #e58a96;
+  --gold: #c9a45c; --gold-bright: #e7cd8d; --ok: #9fd3b8; --ok-soft: rgba(143, 207, 176, 0.14);
+  --free: #e7cd8d; --free-soft: rgba(231, 205, 141, 0.14); --taken: #b0a898; --taken-soft: rgba(163, 155, 140, 0.14);
+  --danger: #f08c8c; --danger-fill: #b03a48; --warn-ink: #e7cd8d;
+  --topbar-bg: rgba(15, 21, 31, 0.94); --head-bg: #0f151f; --head-solid: #0f151f;
+  --head-ink: #f3ecdf; --head-muted: #b9b0a0; --head-title: #fbf4e6; --head-line: #a8823f;
+  --seg-on-bg: #c9a45c; --seg-on-ink: #141c28;
+  --tab-bg: rgba(15, 21, 31, 0.96); --tab-border: #a8823f; --tab-ink: #a8a090; --tab-active: #e7cd8d;
+  --bubble-other: #1a2333; --bubble-other-ink: #f3ecdf; --bubble-mine: #c9a45c; --bubble-mine-ink: #141c28;
+  --composer-bg: rgba(15, 21, 31, 0.96);
+  --sheet-bg: #1a2333; --backdrop: rgba(0, 0, 0, 0.62);
+  --focus: #e7cd8d;
+  --frame: #a8823f; --frame-soft: rgba(201, 164, 92, 0.5); --ornament: #c9a45c; --btn-frame: #141c28; --sheen: rgba(243, 223, 168, 0.22);
+  --mine-bg: linear-gradient(135deg, #2a3446, #1c2534); --mine-ink: #fbf4e6; --mine-muted: #b9b0a0; --mine-label: #d8b979;
+  --mine-frame: inset 0 0 0 1px #c9a45c, inset 0 0 0 4px #1c2534, inset 0 0 0 5px rgba(201, 164, 92, 0.45);
+  --badge-bg: #c9a45c; --badge-ink: #141c28;
+  --toast-bg: #f3ecdf; --toast-ink: #141c28;
+  --tag-bg: #f3ecdf; --tag-ink: #5c4415;
+  --bow-grey: #3a4558; --bow-grey-knot: #5d6880;
+  --brand-ink: #e7cd8d; --twinkle: #e7cd8d;
+  color-scheme: dark;
+}
+
+/* The color of a person (avatar, ribbon and bow of their presents). js/ui.js picks one of seven from the name.
+   Noble shades: wine, fir, gold, royal blue, plum, copper, old rose. --tone-ink-N is the letter on top of it. */
+:root {
+  --tone-0: #8c1f2c; --knot-0: #5e1420; --tone-ink-0: #fffdf8;
+  --tone-1: #1f4a3d; --knot-1: #13302a; --tone-ink-1: #fffdf8;
+  --tone-2: #c9a45c; --knot-2: #8a6a2e; --tone-ink-2: #1f2a3a;
+  --tone-3: #2b4a75; --knot-3: #1b3050; --tone-ink-3: #fffdf8;
+  --tone-4: #5b2a5e; --knot-4: #3c1a3e; --tone-ink-4: #fffdf8;
+  --tone-5: #a4532a; --knot-5: #6e3518; --tone-ink-5: #fffdf8;
+  --tone-6: #a85866; --knot-6: #7a3a46; --tone-ink-6: #fffdf8;
+}
+:root[data-mode="dark"] {
+  --tone-0: #b03a48; --knot-0: #7a1f2c; --tone-ink-0: #fffdf8;
+  --tone-1: #2f6b58; --knot-1: #1d4538; --tone-ink-1: #fffdf8;
+  --tone-2: #c9a45c; --knot-2: #8a6a2e; --tone-ink-2: #141c28;
+  --tone-3: #4a6fa5; --knot-3: #2e4a75; --tone-ink-3: #fffdf8;
+  --tone-4: #8a4f8e; --knot-4: #5b2f5e; --tone-ink-4: #fffdf8;
+  --tone-5: #c0703f; --knot-5: #8a4a26; --tone-ink-5: #141c28;
+  --tone-6: #c07a86; --knot-6: #8a4f5a; --tone-ink-6: #141c28;
+}
+.tone-0 { --ribbon: var(--tone-0); --knot: var(--knot-0); --ribbon-ink: var(--tone-ink-0); }
+.tone-1 { --ribbon: var(--tone-1); --knot: var(--knot-1); --ribbon-ink: var(--tone-ink-1); }
+.tone-2 { --ribbon: var(--tone-2); --knot: var(--knot-2); --ribbon-ink: var(--tone-ink-2); }
+.tone-3 { --ribbon: var(--tone-3); --knot: var(--knot-3); --ribbon-ink: var(--tone-ink-3); }
+.tone-4 { --ribbon: var(--tone-4); --knot: var(--knot-4); --ribbon-ink: var(--tone-ink-4); }
+.tone-5 { --ribbon: var(--tone-5); --knot: var(--knot-5); --ribbon-ink: var(--tone-ink-5); }
+.tone-6 { --ribbon: var(--tone-6); --knot: var(--knot-6); --ribbon-ink: var(--tone-ink-6); }
