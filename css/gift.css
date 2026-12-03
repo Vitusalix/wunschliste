@@ -38,8 +38,10 @@ a.card.package:active { transform: scale(0.98); }
   font: 600 0.62rem/1 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--tag-ink); white-space: nowrap;
 }
 .status.taken { flex-direction: row; align-items: center; justify-content: space-between; }
-/* a slim row only gets the ribbon along its right edge */
-.wish.slim.is-mine { box-shadow: inset -6px 0 0 var(--ribbon, var(--gold)), var(--card-shadow); }
+/* "das schenke ich" at a glance: a wish you get is framed in gold, a double line like the rest of the look; a slim row
+   keeps the ribbon along its right edge inside the frame. Only someone else's list has these classes, never the own one. */
+[data-look] .wish.is-mine { box-shadow: inset 0 0 0 2px var(--gold), inset 0 0 0 4px var(--surface), inset 0 0 0 5px var(--gold), var(--card-shadow); }
+[data-look] .wish.slim.is-mine { box-shadow: inset 0 0 0 2px var(--gold), inset -10px 0 0 var(--ribbon, var(--gold)), var(--card-shadow); }
 
 /* ---------- motion: tied up when the screen opens, and right after "Ich besorge das" ---------- */
 .just-wrapped > .ribbon, main.enter .wish > .ribbon { animation: wrap 0.55s var(--ease) both; }
