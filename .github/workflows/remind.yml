@@ -1,0 +1,22 @@
+# Once a day: asks the mail function to send the reminders due today. Needs no secret: each reminder goes out only once,
+# however often this runs (see public.mail_reminders_take in supabase/migrations/014_mail.sql).
+name: Reminders by mail
+
+on:
+  schedule:
+    - cron: '23 6 * * *' # every day around 7 or 8 o'clock in Germany
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the mail function
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            -X POST 'https://vyibbpccpbqkkqhvfcmg.supabase.co/functions/v1/mail' \
+            -H 'Content-Type: application/json' \
+            --data '{"action":"remind"}'
