@@ -1,5 +1,6 @@
-/* Motion: timing tokens, screen entrances, the background layer and tap effects.
-   "Verspielt" is the default and looks different per look; people who ask their phone for less motion
+/* Motion: timing tokens, screen entrances, the head and tap effects. Edel moves gently: cards rise into place, the
+   ornament draws itself, a gold sheen runs once over "Meine Wünsche"; at night small gold lights twinkle in the head
+   (Christmas: snow, in theme-xmas.css). Ribbons and bows: gift.css. People who ask their phone for less motion
    (data-motion="off", set by js/look.js) get everything still. */
 :root {
   --t-fast: 170ms; --t: 300ms; --t-slow: 480ms;
@@ -11,70 +12,43 @@
 
 /* ---------- screen entrance: list items appear one after another ---------- */
 main.enter .cards > li, main.enter .tiles > * {
-  animation: item-in var(--t-slow) var(--spring) backwards; animation-delay: calc(var(--i, 0) * var(--stagger));
+  animation: item-rise 0.6s var(--ease) backwards; animation-delay: calc(var(--i, 0) * var(--stagger));
 }
 main.enter .progress > span { animation: fill-in 1s var(--ease) 0.25s backwards; }
-/* Neon Bento: rows draw in like a display, the title powers on like a neon tube, counters breathe */
-[data-look="neon"] main.enter .cards > li, [data-look="neon"] main.enter .tiles > * { animation-name: scan-in; }
-[data-look="neon"] main.enter .hello h1, [data-look="neon"] main.enter .page-head h1 { animation: neon-on 900ms linear both; }
-[data-look="neon"] .badge { animation: breathe 2.6s ease-in-out infinite; }
-[data-look="neon"] .tabbar-item[aria-current="page"]::before { animation: bar-in var(--t-slow) var(--spring) both; }
-/* Weihnachten: rows swing in like ornaments, a gold shimmer runs over the progress bars */
-[data-look="xmas"] main.enter .cards > li, [data-look="xmas"] main.enter .tiles > * { animation-name: hang-in; transform-origin: top center; }
-[data-look="xmas"] .progress > span { animation: shimmer 3.2s linear infinite; }
-[data-look="xmas"] main.enter .progress > span { animation: fill-in 1s var(--ease) 0.25s backwards, shimmer 3.2s linear infinite; }
+main.enter :is(.hello, .bento-hello) h1 { animation: item-rise 0.6s var(--ease) 0.08s backwards; }
+main.enter :is(.hello, .bento-hello) .hello-small { animation: item-rise 0.6s var(--ease) 0.16s backwards; }
+main.enter .ornament::before { animation: draw 0.9s var(--ease) 0.2s backwards; }
+/* a gold sheen runs once over the dark card "Meine Wünsche" */
+.tiles > a.tile:first-child::after, .bento-me::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%; pointer-events: none; transform: translateX(-120%);
+  background: linear-gradient(100deg, transparent, var(--sheen), transparent);
+}
+main.enter .tiles > a.tile:first-child::after, main.enter .bento-me::after { animation: sheen 1.6s ease-in-out 0.7s both; }
 
-/* ---------- background layer (behind everything) ---------- */
+/* ---------- background layer: Edel keeps the paper calm ---------- */
 .ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 .ambient span { display: none; }
-/* Neon Bento: faint instrument grid; at night a scan line runs down */
-[data-look="neon"] .ambient {
-  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
-[data-look="neon"][data-mode="dark"] .ambient span:nth-child(1) {
-  display: block; position: absolute; left: 0; right: 0; height: 160px;
-  background: linear-gradient(to bottom, transparent, var(--scan) 92%, transparent);
-  animation: scan 9s linear infinite;
-}
-/* Weihnachten: small lights rise slowly; at night three big warm lights glow behind everything */
-[data-look="xmas"] .ambient {
-  opacity: var(--sparkle-opacity);
+/* at night three small gold lights twinkle in the head */
+[data-mode="dark"] .hello::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background-image:
-    radial-gradient(circle at 24px 36px, var(--light-1) 0 2px, transparent 6px),
-    radial-gradient(circle at 104px 148px, var(--light-2) 0 2.5px, transparent 8px),
-    radial-gradient(circle at 186px 70px, var(--light-3) 0 1.5px, transparent 5px),
-    radial-gradient(circle at 252px 196px, var(--light-1) 0 3px, transparent 9px),
-    radial-gradient(circle at 298px 18px, var(--light-2) 0 1.5px, transparent 5px);
-  background-size: 320px 240px;
-  animation: rise 28s linear infinite;
+    radial-gradient(circle at 34px 26px, var(--twinkle) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 86px 70px, var(--twinkle) 0 1px, transparent 1.5px),
+    radial-gradient(circle at calc(100% - 80px) 92px, var(--twinkle) 0 1.5px, transparent 2px);
+  animation: twinkle 3.2s ease-in-out infinite;
 }
-[data-look="xmas"][data-mode="dark"] .ambient span {
-  display: block; position: absolute; width: 60%; aspect-ratio: 1; border-radius: 50%;
-  filter: blur(46px); opacity: 0.3; animation: bokeh 7s ease-in-out infinite alternate;
-}
-[data-look="xmas"][data-mode="dark"] .ambient span:nth-child(1) { background: #ffb547; top: 6%; left: -22%; }
-[data-look="xmas"][data-mode="dark"] .ambient span:nth-child(2) { background: #ff3b55; top: 42%; right: -26%; animation-delay: -3s; }
-[data-look="xmas"][data-mode="dark"] .ambient span:nth-child(3) { background: #ffd98a; bottom: -14%; left: 18%; animation-delay: -5s; }
 
 /* ---------- tap effects (js/fx.js) ---------- */
 .fx-host { position: fixed; inset: 0; z-index: 50; pointer-events: none; overflow: hidden; }
-.fx-spark { position: absolute; width: 14px; height: 3px; }
+.fx-dust { position: absolute; border-radius: 50%; }
 .fx-flake { position: absolute; line-height: 1; }
-.fx-ring { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 2px solid var(--ok); }
+.fx-ring { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 1px solid var(--gold-bright); }
 
-@keyframes item-in { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
-@keyframes scan-in { from { opacity: 0; clip-path: inset(0 0 100% 0); transform: translateX(-8px); } 60% { opacity: 1; } to { clip-path: inset(0); } }
-@keyframes hang-in { from { opacity: 0; transform: translateY(-16px) rotate(-2.5deg); } 55% { opacity: 1; transform: translateY(3px) rotate(1.2deg); } 80% { transform: rotate(-0.4deg); } }
-@keyframes neon-on { 0% { opacity: 0.1; } 10% { opacity: 1; } 16% { opacity: 0.35; } 26% { opacity: 1; } 32% { opacity: 0.6; } 40%, 100% { opacity: 1; } }
-@keyframes breathe { 50% { box-shadow: var(--glow-strong); } }
-@keyframes bar-in { from { transform: scaleX(0); } }
+@keyframes item-rise { from { opacity: 0; transform: translateY(14px); } }
 @keyframes fill-in { from { width: 0; } }
-@keyframes shimmer { from { background-position: 110% 0; } to { background-position: -110% 0; } }
-@keyframes scan { from { top: -160px; } to { top: 100%; } }
-@keyframes rise { to { background-position: 40px -240px; } }
-@keyframes bokeh { to { opacity: 0.5; transform: scale(1.12); } }
-@keyframes twinkle { 50% { opacity: 0.35; } }
+@keyframes draw { from { clip-path: inset(0 50%); } to { clip-path: inset(0); } }
+@keyframes sheen { from { transform: translateX(-120%); } to { transform: translateX(220%); } }
+@keyframes twinkle { 50% { opacity: 0.25; } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes sheet-in { from { transform: translateY(60px); opacity: 0; } }
 @keyframes spin { to { transform: rotate(360deg); } }

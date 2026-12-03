@@ -1,5 +1,6 @@
 // Someone else's list: reserve wishes, see who gets what. The owner never receives any of this.
-import { h, icon, busy, toast, confirmSheet, safeUrl, hostOf, avatar } from '../ui.js';
+import { h, icon, busy, toast, confirmSheet, safeUrl, hostOf, avatar, toneOf } from '../ui.js';
+import { bow, wrapping, markWrapped, justWrapped } from '../gift.js';
 import { state, person, nameOf, reservationOf, unreadCount, messagesOf, actions } from '../store.js';
 import { wishCover } from '../images.js';
 import { openGallery } from '../gallery.js';
@@ -19,7 +20,7 @@ export function renderList(ownerId) {
   const taken = open.filter((w) => reservationOf(w.id)).length;
   focusPendingWish();
 
-  return h('div', { class: 'page desk-list' },
+  return h('div', { class: `page desk-list ${toneOf(owner.display_name)}` },
     listHeader(owner, 'wishes'),
     h('p', { class: 'secret-note' }, icon('lock'),
       `${owner.display_name} sieht nicht, was hier besorgt wird, und auch nicht den Chat.`),
@@ -108,6 +109,7 @@ function giverParts(wish) {
     const btn = h('button', { class: 'btn primary', type: 'button' }, icon('gift'), 'Ich besorge das');
     btn.addEventListener('click', () => busy(btn, async () => {
       const spot = btn.getBoundingClientRect();
+      markWrapped(wish.id);
       await actions.reserve(wish.id);
       celebrate(spot);
       toast('Eingetragen. Die anderen sehen jetzt, dass du das besorgst.');
@@ -127,7 +129,7 @@ function giverParts(wish) {
       h('div', { class: 'row' }, release, done));
   } else {
     status = h('div', { class: 'status taken' }, h('span', { class: 'pill taken' }, icon('check'),
-      `${nameOf(res.reserved_by)} besorgt das`));
+      `${nameOf(res.reserved_by)} besorgt das`), bow('grey'));
   }
   const talk = state.messages.filter((m) => m.wish_id === wish.id).length;
   const chat = h('button', { class: 'btn ghost small chat-about', type: 'button',
@@ -138,8 +140,8 @@ function giverParts(wish) {
 function giverWishCard(wish, n) {
   const { res, mine, status, chat } = giverParts(wish);
   const statusClass = res ? (mine ? 'is-mine st-mine' : 'is-taken st-taken') : 'st-free';
-  const props = { class: `card wish ${statusClass}`, id: `w-${wish.id}` };
-  if (!isSlim()) return h('li', props, h('div', { class: 'wish-body' }, wishInfo(wish, n), status, chat));
+  const props = { class: `card wish ${statusClass}${mine && justWrapped(wish.id) ? ' just-wrapped' : ''}`, id: `w-${wish.id}` };
+  if (!isSlim()) return h('li', props, h('div', { class: 'wish-body' }, wishInfo(wish, n), status, chat), mine ? wrapping({ tag: true }) : null);
   const short = !res ? { kind: 'free', text: 'noch frei' } : mine ? { kind: 'mine', text: 'besorgst du' }
     : { kind: 'taken', text: `besorgt ${nameOf(res.reserved_by)}` };
   return slimRow(wish, n, { status: short, body: () => [wishCover(wish, openGallery), wishMore(wish), status, chat],

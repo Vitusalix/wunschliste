@@ -37,7 +37,6 @@
 .wish-section .wish.is-taken { opacity: 1; }
 .wish-section .is-taken :is(.wish-img, .slim-img, .slim-pic .icon) { opacity: 0.55; } /* not the button: its "+1" must stay readable */
 .wish-section .is-taken :is(.wish-title, .slim-title) { color: var(--muted); }
-[data-look="xmas"][data-mode="light"] .wish-section .fav { color: var(--warn-ink); }
 
 /* ---------- slim ---------- */
 .is-slim .cards { gap: 3px; }
@@ -74,8 +73,3 @@
 .slim.open .slim-title { white-space: normal; }
 .slim > .wish-body { padding-top: 4px; }
 .slim > .wish-body[hidden] { display: none; }
-/* Neon Bento marks the status with a line along the top; a slim row carries it on the left edge */
-[data-look="neon"] .wish.slim::after { right: auto; bottom: 0; width: 3px; height: auto; }
-[data-look="neon"] .wish.slim { clip-path: none; }
-[data-look="xmas"] .slim-meta { font-family: var(--font-body); font-weight: 600; }
-[data-look="xmas"] .wish.slim { border-radius: 14px; }

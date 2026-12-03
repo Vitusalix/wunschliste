@@ -30,9 +30,12 @@ export function renderHelp() {
         + 'einschalten. Auf dem iPhone geht das nur, wenn die Wunschliste auf dem Home-Bildschirm liegt.')),
     h('section', { class: 'card stack' },
       h('h2', null, 'Aussehen'),
-      h('p', null, 'Oben rechts öffnet das Kreis-Symbol die Darstellung: Neon Bento oder Weihnachten, hell oder dunkel. '
-        + 'Vom 1. bis 26. Dezember ist von selbst Weihnachten. Mit der Christbaumkugel auf der Übersicht schaltest du '
-        + 'es an oder aus. Das gilt nur auf deinem Gerät.')),
+      h('p', null, 'Oben rechts öffnet das Kreis-Symbol die Darstellung: Edel oder Edel Weihnachten, hell oder dunkel. '
+        + 'Ohne eigene Wahl richtet sich hell oder dunkel nach deinem Handy. Vom 1. bis 26. Dezember ist von selbst '
+        + 'Edel Weihnachten. Mit der Christbaumkugel auf der Übersicht schaltest du es an oder aus. Das gilt nur auf '
+        + 'deinem Gerät.'),
+      h('p', null, 'Jede Person hat eine eigene Farbe. Ihre Liste ist ein Päckchen mit Band in dieser Farbe. Was du '
+        + 'besorgst, bekommt Band, Schleife und den Anhänger „Von dir“.')),
     h('section', { class: 'card stack' },
       h('h2', null, 'Als App auf den Startbildschirm'),
       installEntry(),

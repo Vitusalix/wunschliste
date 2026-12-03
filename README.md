@@ -26,7 +26,8 @@ No personal data lives in this repository. Names, wishes and messages are stored
 | Path | Purpose |
 |---|---|
 | `index.html`, `css/`, `js/` | the app (`js/views/*` one file per screen) |
-| `css/theme-neon.css`, `css/theme-xmas.css` | the two looks as color tokens (Neon Bento all year, Weihnachten 1 to 26 December or by choice), each light and dark |
+| `css/theme-edel.css`, `css/theme-xmas.css` | the two looks as color tokens (Edel all year, Edel Weihnachten 1 to 26 December or by choice), each light and dark; `theme-edel.css` also holds the seven person colors |
+| `css/edel.css`, `css/gift.css`, `js/gift.js` | the Edel shapes (gold lines, sharp corners, small capitals) and the presents: lists as packages with a ribbon in the person's color, what you get tied up with a bow and the tag "Von dir" |
 | `js/look.js` | picks look and light/dark before the first paint (plain script, saved per device) |
 | `fonts/`, `css/fonts.css` | self-hosted fonts (SIL Open Font License), so nothing is loaded from Google |
 | `js/price.js`, `js/importprice.js` | typed and imported prices become "12,50 €" or "25 $"; tests: `node js/price.test.mjs`, `node js/importprice.test.mjs` |

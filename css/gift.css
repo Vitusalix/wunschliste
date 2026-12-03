@@ -1,0 +1,53 @@
+/* Presents. Each person has a color (tone-0 to tone-6 from js/ui.js, values in theme-edel.css): their card on the
+   overview is a package with a ribbon and a bow in that color, and a wish you get for them is tied up the same way,
+   with a tag "Von dir". A wish someone else gets shows a grey bow. Elements come from js/gift.js, all aria-hidden. */
+.ribbon { position: absolute; top: 0; bottom: 0; right: 34px; width: 10px; background: var(--ribbon, var(--gold)); pointer-events: none; transform-origin: top; }
+.bow { position: absolute; top: -10px; right: 19px; width: 40px; height: 26px; overflow: visible; pointer-events: none; }
+.bow-loop { fill: var(--ribbon, var(--gold)); stroke: var(--knot, var(--gold)); stroke-width: 1; }
+.bow-tail { fill: none; stroke: var(--knot, var(--gold)); stroke-width: 2.4; stroke-linecap: round; }
+.bow-knot { fill: var(--knot, var(--gold)); }
+.bow.grey { --ribbon: var(--bow-grey); --knot: var(--bow-grey-knot); position: static; flex: none; }
+
+/* ---------- the packages on the overview ---------- */
+.package { position: relative; }
+a.card.package { padding-right: 62px; transition: transform var(--t) var(--ease), box-shadow var(--t) var(--ease); }
+.package .chev { display: none; }
+.bento.package { padding-right: 60px; overflow: visible; }
+.bento.package .ribbon { right: 26px; }
+.bento.package .bow { right: 11px; }
+.cards:has(> li > .package) { gap: 16px; }
+@media (hover: hover) {
+  a.card.package:hover { transform: translateY(-2px); }
+  .package:hover .bow { animation: bow-wiggle 0.7s ease; }
+}
+a.card.package:active { transform: scale(0.98); }
+
+/* ---------- a wish you get: ribbon, bow and tag ---------- */
+.wish-section .cards:not(:has(.slim)) { gap: 18px; }
+.wish.is-mine:not(.slim) { overflow: visible; }
+.wish.is-mine:not(.slim) > .wish-body { padding-right: 58px; }
+.wish > .ribbon {
+  right: 24px; width: 12px;
+  background: linear-gradient(90deg, var(--knot), color-mix(in srgb, var(--ribbon) 62%, #ffffff) 40%, var(--ribbon) 62%, var(--knot));
+}
+.wish > .bow { top: -14px; right: 4px; width: 52px; height: 34px; }
+.gift-tag { position: absolute; top: 18px; right: 1px; display: flex; flex-direction: column; align-items: center; transform: rotate(-8deg); transform-origin: 50% 0; pointer-events: none; }
+.gift-tag::before { content: ""; width: 1px; height: 14px; background: var(--knot); }
+.gift-tag-card {
+  padding: 5px 6px 4px; background: var(--tag-bg); border: 1px solid var(--frame); box-shadow: 0 4px 8px -4px rgba(40, 30, 10, 0.5);
+  font: 600 0.62rem/1 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--tag-ink); white-space: nowrap;
+}
+.status.taken { flex-direction: row; align-items: center; justify-content: space-between; }
+/* a slim row only gets the ribbon along its right edge */
+.wish.slim.is-mine { box-shadow: inset -6px 0 0 var(--ribbon, var(--gold)), var(--card-shadow); }
+
+/* ---------- motion: tied up when the screen opens, and right after "Ich besorge das" ---------- */
+.just-wrapped > .ribbon, main.enter .wish > .ribbon { animation: wrap 0.55s var(--ease) both; }
+.just-wrapped > .bow, main.enter .wish > .bow { animation: bow-pop 0.6s var(--spring) 0.4s both; }
+.just-wrapped > .gift-tag, main.enter .wish > .gift-tag { animation: tag-swing 0.8s var(--spring) 0.75s both; }
+main.enter .package > .ribbon { animation: wrap 0.5s var(--ease) calc(0.15s + var(--i, 0) * var(--stagger)) both; }
+main.enter .package > .bow { animation: bow-pop 0.55s var(--spring) calc(0.4s + var(--i, 0) * var(--stagger)) both; }
+@keyframes wrap { from { transform: scaleY(0); } }
+@keyframes bow-pop { 0% { opacity: 0; transform: scale(0.2) rotate(-30deg); } 60% { opacity: 1; transform: scale(1.15) rotate(6deg); } }
+@keyframes tag-swing { from { opacity: 0; transform: rotate(-45deg); } }
+@keyframes bow-wiggle { 30% { transform: rotate(-10deg) scale(1.08); } 65% { transform: rotate(7deg); } }
