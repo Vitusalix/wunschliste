@@ -156,12 +156,33 @@ await test('texts say nothing about wishes, events or people', () => {
   assert.equal(groupLink('ABCD-EFGH-2345'), null);
   assert.match(codeMail('a@example.org', '123456').text, /123456/);
   assert.match(inviteMail('a@example.org', 'https://x.test/#g=L').text, /Platz einnehmen: https:\/\/x\.test\/#g=L/);
-  for (const mail of [announceMail('a@example.org'), remindMail('a@example.org', 3), remindMail('a@example.org', 1)]) {
+  const june = { y: 2026, m: 6, d: 1 };
+  for (const mail of [announceMail('a@example.org', june), remindMail('a@example.org', 3, june), remindMail('a@example.org', 1, june)]) {
     assert.match(mail.text, new RegExp(APP_URL.replace(/[./]/g, '\\$&')));
     assert.ok(!/Geburtstag|Weihnacht|Wunsch:|Chat/.test(mail.subject + mail.text));
+    assert.ok(!mail.html.includes('class="band"'), 'no Christmas look in June');
   }
-  assert.match(remindMail('a@example.org', 3).text, /in drei Wochen/);
-  assert.match(remindMail('a@example.org', 1).text, /In einer Woche ist es so weit/);
+  assert.match(remindMail('a@example.org', 3, june).text, /in drei Wochen/);
+  assert.match(remindMail('a@example.org', 1, june).text, /In einer Woche ist es so weit/);
+});
+
+await test('Christmas: the look from 1 to 26 December, the words only for 24 to 26 December', async () => {
+  const { berlinDay, isAdvent, remindsChristmas } = await import('./texts.ts');
+  assert.deepEqual(berlinDay(new Date('2026-11-30T23:30:00Z')), { y: 2026, m: 12, d: 1 }); // already December in Berlin
+  assert.ok(isAdvent({ y: 2026, m: 12, d: 1 }) && isAdvent({ y: 2026, m: 12, d: 26 }));
+  assert.ok(!isAdvent({ y: 2026, m: 11, d: 30 }) && !isAdvent({ y: 2026, m: 12, d: 27 }));
+  // 3 weeks: sent 19 to 21 days ahead, so from 3 to 7 December for Christmas; 1 week: from 17 to 21 December
+  for (const d of [3, 4, 5, 6, 7]) assert.ok(remindsChristmas({ y: 2026, m: 12, d }, 3), `3 weeks on ${d}.12.`);
+  for (const d of [2, 8]) assert.ok(!remindsChristmas({ y: 2026, m: 12, d }, 3), `not 3 weeks on ${d}.12.`);
+  for (const d of [17, 21]) assert.ok(remindsChristmas({ y: 2026, m: 12, d }, 1), `1 week on ${d}.12.`);
+  assert.ok(!remindsChristmas({ y: 2026, m: 12, d: 16 }, 1));
+  const xmas = remindMail('a@example.org', 1, { y: 2026, m: 12, d: 17 });
+  assert.equal(xmas.subject, 'In einer Woche ist Weihnachten');
+  assert.match(xmas.html, /class="band"/);
+  const december = remindMail('a@example.org', 3, { y: 2026, m: 12, d: 10 }); // a birthday at the end of December
+  assert.ok(!/Weihnacht/.test(december.subject + december.text));
+  assert.match(december.html, /class="band"/);
+  assert.match(december.text, /Mit festlichen Grüßen/);
 });
 
 await test('designed mails: text and HTML in one, nothing loaded from elsewhere', async () => {
