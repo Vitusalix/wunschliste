@@ -11,6 +11,7 @@ export interface Mail {
   to: string;
   subject: string;
   text: string;
+  html?: string; // then the mail has both, and the program shows what it can
 }
 
 export interface Account {
@@ -43,7 +44,17 @@ function header(text: string): string {
 
 export function buildMessage(from: string, fromName: string, mail: Mail, date = new Date(), id = crypto.randomUUID()): string {
   if (!isAddress(mail.to) || !isAddress(from)) throw new Error('bad address');
-  const body = base64(mail.text.replace(/\r?\n/g, '\r\n')).replace(/.{1,76}/g, '$&\r\n');
+  const part = (type: string, text: string) => [
+    `Content-Type: ${type}; charset=utf-8`,
+    'Content-Transfer-Encoding: base64',
+    '',
+    base64(text.replace(/\r?\n/g, '\r\n')).replace(/.{1,76}/g, '$&\r\n'),
+  ];
+  const boundary = `=_${id.replace(/-/g, '')}`;
+  const content = mail.html
+    ? [`Content-Type: multipart/alternative; boundary="${boundary}"`, '',
+      `--${boundary}`, ...part('text/plain', mail.text), `--${boundary}`, ...part('text/html', mail.html), `--${boundary}--`, '']
+    : part('text/plain', mail.text);
   return [
     `From: ${header(fromName)} <${from}>`,
     `To: <${mail.to}>`,
@@ -51,10 +62,7 @@ export function buildMessage(from: string, fromName: string, mail: Mail, date = 
     `Date: ${date.toUTCString().replace('GMT', '+0000')}`,
     `Message-ID: <${id}@${from.split('@')[1]}>`,
     'MIME-Version: 1.0',
-    'Content-Type: text/plain; charset=utf-8',
-    'Content-Transfer-Encoding: base64',
-    '',
-    body,
+    ...content,
   ].join('\r\n');
 }
 
