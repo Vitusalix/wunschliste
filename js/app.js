@@ -26,6 +26,8 @@ import { renderJoin } from './views/join.js';
 import { joinBanner, placeBanner, watchJoins } from './views/joinadmin.js';
 import { joinStatus, askedCode, settle } from './join.js';
 import { groupCodeIn } from './joinrules.js';
+import { startReports } from './errors.js';
+import { loadNews } from './feedback.js';
 
 const root = document.getElementById('app');
 let current = { key: null, update: null };
@@ -130,6 +132,8 @@ async function enter() {
   langKnown = true;
   followLang();
   startRealtime();
+  startReports((name, args) => sb.rpc(name, args), () => state.me?.id); // errors without content (js/errors.js)
+  loadNews();
   // Tapping a chat notice while the app is open jumps to that chat.
   startWorker((hash) => { location.hash = hash; });
   if (pendingShare) goTo('#/me');

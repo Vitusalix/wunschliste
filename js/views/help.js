@@ -4,6 +4,7 @@ import { t, mark } from '../i18n.js';
 import { savedCode, formatCode, inviteLink } from '../supa.js';
 import { state } from '../store.js';
 import { installEntry } from './install.js';
+import { feedbackSection } from './feedback.js';
 
 // "App neu installieren", folded: Android takes a new icon or start colour only with a new install; everything else
 // comes by itself. The own link has to be safe first. Without a code on this device the steps are not shown at all:
@@ -39,6 +40,7 @@ export function renderHelp() {
     h('header', { class: 'page-head' },
       h('a', { class: 'back', href: '#/' }, icon('back'), t('Übersicht')),
       h('h1', null, t('So funktioniert’s'))),
+    feedbackSection(),
     h('section', { class: 'card stack' },
       h('h2', null, t('Das Geheimnis')),
       h('p', null, t('Du siehst bei allen anderen, was schon besorgt wird, und kannst im Chat mit den anderen planen. Bei deiner eigenen Liste siehst du davon nichts. Das prüft der Server, nicht nur die App.')),

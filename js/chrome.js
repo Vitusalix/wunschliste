@@ -7,6 +7,7 @@ import { t, tn, mark } from './i18n.js';
 import { celebrate } from './fx.js';
 import { logo } from './logo.js';
 import { waiting } from './join.js';
+import { feedbackNews } from './feedback.js';
 
 const look = () => window.wishlistLook;
 
@@ -20,7 +21,8 @@ export function topBar() {
       h('a', { class: 'btn ghost small icon-only', href: '#/termine', 'aria-label': t('Termine'), title: t('Termine') }, icon('calendar')),
       h('button', { class: 'btn ghost small icon-only', type: 'button', 'aria-label': t('Darstellung'), title: t('Darstellung'),
         onClick: openLookSheet }, icon('look')),
-      h('a', { class: 'btn ghost small icon-only', href: '#/hilfe', 'aria-label': t('Hilfe') }, '?')));
+      h('a', { class: 'btn ghost small icon-only help-link', href: '#/hilfe', 'aria-label': t('Hilfe') }, '?',
+        h('span', { class: 'badge help-news', hidden: !feedbackNews(), 'aria-label': t('Neue Antwort auf deine Rückmeldung') }, '!'))));
 }
 
 // Wide screen only (css/desktop.css): what the bottom bar does on a phone, plus everybody's list.

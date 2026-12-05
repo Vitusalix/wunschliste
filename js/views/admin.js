@@ -7,6 +7,7 @@ import { inviteText } from '../invitetext.js';
 import { makeLinkFlow } from '../linkflow.js';
 import { pushStatus, enablePush } from '../push.js';
 import { joinSection } from './joinadmin.js';
+import { ticketsSection } from './tickets.js';
 
 let people = null;
 let reloadAdmin = async () => {}; // of the screen that was drawn last
@@ -48,7 +49,8 @@ export function renderAdmin(rerender) {
     add,
     h('ul', { class: 'cards' }, (people || []).map((p) => personRow(p, refresh))),
     people ? null : h('p', { class: 'muted' }, t('Lädt …')),
-    circlesSection(refresh));
+    circlesSection(refresh),
+    ticketsSection());
 }
 
 function personRow(p, refresh) {
