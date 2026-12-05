@@ -12,6 +12,7 @@ import { personal, OWN_LINK } from '../ownlink.js';
 import { prepare, checkAnswer } from '../aisort.js';
 import { askAi, aiMessage } from '../aisortcall.js';
 import { showAi } from '../aisortview.js';
+import { aiPrompt, copyPrompt } from '../aiprompt.js';
 
 // Lines -> what becomes of them, see js/importlist.js. mine: the own wishes, see js/already.js.
 export function parseLines(lines, mine = []) {
@@ -160,6 +161,7 @@ export function openImport(start = '') {
     return h('div', { class: 'stack' },
       h('p', { class: 'muted' }, 'In Google Docs, Word oder deiner Notiz-App: alles markieren, kopieren und hier einfügen. '
         + 'Oder die Datei direkt wählen (.docx oder .txt).'),
+      ownAi(),
       text,
       h('div', { class: 'row wrap' },
         h('button', { class: 'btn ghost small', type: 'button', onClick: () => fileInput.click() }, 'Datei wählen'),
@@ -204,4 +206,21 @@ async function enrich(created, chosen) {
   };
   await Promise.all([worker(), worker(), worker()]);
   toast(done === 1 ? 'Fertig: 1 Link ausgefüllt' : `Fertig: ${done} Links ausgefüllt`);
+}
+
+// "Vorlage für deine KI": a text for one's own assistant, so that its list fits here (js/aiprompt.js).
+function ownAi() {
+  const prompt = aiPrompt(state.me?.lang);
+  const button = h('button', { class: 'btn ghost small', type: 'button' }, 'Vorlage für deine KI');
+  button.addEventListener('click', async () => {
+    if (await copyPrompt(prompt)) button.textContent = 'Vorlage ist kopiert ✓';
+    else toast('Kopieren ging nicht. Unter „Vorlage ansehen“ kannst du sie selbst markieren und kopieren.', 'error');
+  });
+  return h('div', { class: 'stack import-own-ai' },
+    h('p', { class: 'muted small' }, 'Wünsche mit deiner eigenen KI sammeln (ChatGPT, Gemini, Claude …)? 1. Vorlage kopieren. '
+      + '2. In deine KI einfügen und ihre Fragen beantworten. 3. Die fertige Liste hier einfügen. '
+      + 'Gib der KI nur, was sie für die Wünsche braucht: keine Adresse und nie deinen persönlichen Link zu dieser App.'),
+    h('div', { class: 'row wrap' }, button),
+    h('details', null, h('summary', { class: 'muted small' }, 'Vorlage ansehen'),
+      h('textarea', { rows: 8, readonly: true, class: 'import-text', value: prompt })));
 }

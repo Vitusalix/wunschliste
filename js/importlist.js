@@ -13,7 +13,7 @@ const DONE = /^(?:\[\s?[x✓✔]\s?\]|[☑☒✅])️?\s*/iu;
 const BOX_LEAD = /^(?:[-–—•*·▪●○◦+]+|\d{1,3}[.)]|[a-z][.)])\s*(?=\[[\s_x✓✔]{0,3}\]|[☐□▢◻⬜☑☒✅])/iu;
 // Lines like "Meine Wunschliste 2026" or "Bücher:" are probably headings, not wishes.
 const HEADING = /wunsch\s*liste|wunschzettel|^weihnachten\b|:$/i;
-const NOTE = /^(?:notiz|anmerkung|hinweis)\s*:\s*(?=\S)/i;
+const NOTE = /^(?:notiz|anmerkung|hinweis|note)\s*:\s*(?=\S)/i;
 const NOTHING = /^[\s\-–—_*=~.·•:;,|+#]*$/;
 
 function unwrapGoogle(url) {
