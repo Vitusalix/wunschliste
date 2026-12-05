@@ -11,6 +11,7 @@ import { sortWishes } from '../listview.js';
 import { arrange, tally, wishCount } from '../orview.js';
 import { snippet } from './chatparts.js';
 import { hasMoney, moneyMeta } from './money.js';
+import { yearCard } from './yearcheck.js';
 
 const tile = (cls, label, ...children) => h('section', { class: `card bento ${cls}` },
   label ? h('h2', { class: 'bento-label' }, label) : null, children);
@@ -91,6 +92,7 @@ function chatTile() {
 // groups: [{ title, people }] as on the phone; hello: { greeting, days, bauble }
 export function renderHomeDesk(groups, hello) {
   return h('div', { class: 'page desk-home' },
+    yearCard(),
     h('div', { class: 'bento-grid' }, helloTile(hello), myTile(), getTile()),
     groups.map((group) => [
       h('h2', { class: 'bento-group' }, group.title),
