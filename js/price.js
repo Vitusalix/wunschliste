@@ -21,7 +21,7 @@ export function shownPrice(price) {
 // (then keep what was typed: "ab 20 €", "5 € pro Stück" and "20-30 €" must not lose words).
 export function formatPrice(raw, fallback = 'EUR') {
   const text = String(raw || '').trim();
-  const bare = stripCurrency(text).replace(/^(?:ca\.?|circa|etwa|ungefähr|~)\s*/i, '').replace(/,[-–]+$/, '');
+  const bare = stripCurrency(text).replace(/^(?:ca\.?|circa|etwa|ungefähr|approx\.?|about|around|~)\s*/i, '').replace(/,[-–]+$/, '');
   if (!/^\d[\d.,']*$/.test(bare)) return null;
   const num = bare.replace(/'/g, '').replace(/[.,]+$/, '');
   const sep = Math.max(num.lastIndexOf(','), num.lastIndexOf('.'));
