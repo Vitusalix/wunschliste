@@ -118,3 +118,13 @@
 .money-cents { font-variant-numeric: tabular-nums; }
 .status.taken:has(> .pot) { flex-wrap: wrap; }
 .status > .pot { flex: 1 1 100%; }
+
+/* "Noch aktuell?" after Christmas (js/views/yearcheck.js) */
+.card.yearcheck { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: center; padding: 14px; margin: 0 0 14px; }
+.yearcheck-text h2 { margin: 0; }
+.yearcheck-text p { margin: 2px 0 0; }
+.yearcheck > .row { grid-column: 1 / -1; justify-content: flex-end; flex-wrap: wrap; }
+.yearcheck-list { display: flex; flex-direction: column; max-height: 55vh; overflow-y: auto; }
+.yearcheck-row { font-weight: 500; border-bottom: 1px solid var(--line); }
+.yearcheck-pic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; object-fit: contain; border-radius: 6px; background: var(--surface-2); color: var(--muted); }
+.yearcheck-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
