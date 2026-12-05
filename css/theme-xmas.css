@@ -1,6 +1,7 @@
 /* Edel Weihnachten: the Christmas look (by itself from 1 to 26 December, or with the bauble button). It is Edel with
    a wine-red head, snow falling in it and a turning star in the ornament; fir green for "Meine Wünsche" and your own
-   chat messages. Light = cream paper as in Edel. Dark = the night blue of Dunkel Edel under the same red head.
+   chat messages. Light = cream paper as in Edel. Dark = fir green ground, cards and tab bar under the same red head,
+   wine red for "Meine Wünsche", buttons and your own chat messages (Vitus 05.12.2026: "B Tannengrün", no night blue).
    Loaded after edel.css, so its touches win. */
 :root[data-look="xmas"][data-mode="light"] {
   --accent: #7d1a2a; --accent-ink: #fffdf8; --accent-soft: #f6e3e2; --accent-fill: #7d1a2a; --accent-2: #8c1f2c;
@@ -16,15 +17,21 @@
   --brand-ink: #e7cd8d; --head-frame: #c9a45c; --snow: #fbefd9; --star: #e7cd8d;
 }
 :root[data-look="xmas"][data-mode="dark"] {
-  --accent-fill: #9c2436; --accent-ink: #fffdf8; --btn-frame: #e7cd8d;
+  --bg: #0e2620; --bg-image: radial-gradient(130% 60% at 50% 0%, #1a3d33 0%, #0e2620 55%, #0a1c17 100%);
+  --surface: #153329; --surface-2: #1d4236; --field-bg: #0c211b;
+  --card-border: #2a5244; --line: #2a5244; --muted: #bdb6a4;
+  --accent-fill: #9c2436; --accent-ink: #fffdf8; --accent-2: #f0a3ad; --btn-frame: #e7cd8d;
   --topbar-bg: #561320; --head-bg: linear-gradient(180deg, #561320 0%, #3d0d17 100%); --head-solid: #561320;
   --head-ink: #fbefd9; --head-muted: #efd9b4; --head-title: #fbefd9; --head-line: #c9a45c; --seg-bg: rgba(20, 3, 6, 0.35);
   --seg-on-bg: #fbefd9; --seg-on-ink: #561320;
-  --bubble-mine: #1f4a3d; --bubble-mine-ink: #fbefd9;
-  --mine-bg: linear-gradient(135deg, #24574a, #1a3f35); --mine-ink: #fffdf8; --mine-muted: #c9dccf; --mine-label: #e7cd8d;
-  --mine-frame: inset 0 0 0 1px #c9a45c, inset 0 0 0 4px #1a3f35, inset 0 0 0 5px rgba(201, 164, 92, 0.5);
+  --tab-bg: rgba(10, 28, 23, 0.96); --composer-bg: rgba(10, 28, 23, 0.96); --sheet-bg: #153329;
+  --bubble-other: #153329; --bubble-mine: #7d1a2a; --bubble-mine-ink: #fbefd9;
+  --mine-bg: linear-gradient(135deg, #7a1f2c, #561320); --mine-ink: #fffdf8; --mine-muted: #efd3cf; --mine-label: #e7cd8d;
+  --mine-frame: inset 0 0 0 1px #c9a45c, inset 0 0 0 4px #561320, inset 0 0 0 5px rgba(201, 164, 92, 0.5);
   --badge-bg: #9c2436; --badge-ink: #fffdf8;
-  --toast-bg: #1f4a3d; --toast-ink: #fbefd9; --tag-bg: #1f4a3d; --tag-ink: #fbefd9;
+  --toast-bg: #7d1a2a; --toast-ink: #fbefd9; --tag-bg: #7d1a2a; --tag-ink: #fbefd9;
+  --bow-grey: #3d5a4f; --bow-grey-knot: #5a7a6c;
+  --tone-ink-2: #0e2620; --tone-ink-5: #0e2620; --tone-ink-6: #0e2620;
   --brand-ink: #e7cd8d; --head-frame: #c9a45c; --snow: #fbefd9; --star: #e7cd8d; --twinkle: transparent;
 }
 
