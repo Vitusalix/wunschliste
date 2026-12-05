@@ -7,6 +7,7 @@ import { openGallery } from '../gallery.js';
 import { shownPrice } from '../price.js';
 import { openIdeaForm } from './ideaform.js';
 import { giftPotBlock, potLoss } from './pot.js';
+import { trSwitch } from '../trview.js';
 
 export function ideasSection(owner) {
   const circles = sharedCircles(owner.id);
@@ -65,6 +66,7 @@ function ideaCard(gift, owner, circle) {
       h('div', { class: 'wish-title' }, gift.title),
       gift.price ? h('div', { class: 'wish-price' }, shownPrice(gift.price)) : null,
       gift.note ? h('p', { class: 'wish-note' }, gift.note) : null,
+      trSwitch('gifts', gift),
       url ? h('a', { class: 'btn ghost small', href: url, target: '_blank', rel: 'noopener noreferrer' }, icon('link'), hostOf(url)) : null,
       h('p', { class: 'idea-by' }, circle ? `${by} · ${circle}` : by),
       status,

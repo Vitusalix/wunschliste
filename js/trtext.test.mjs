@@ -1,6 +1,6 @@
 // Test: node js/trtext.test.mjs   Every text in here is invented.
 import assert from 'node:assert/strict';
-import { chunks, langOf, missing, prepareRow, rowTr, shown, TR_LIMITS } from './trtext.js';
+import { chunks, langOf, localize, missing, prepareRow, rowTr, shown, TR_LIMITS } from './trtext.js';
 import { checkTexts, LIMITS } from '../supabase/functions/translate/request.ts';
 
 let passed = 0;
@@ -63,5 +63,21 @@ test('missing: a field with text but no tr entry', () => {
   assert.equal(missing({ title: 'A', note: null, tr: null }, ['title', 'note']), true);
   assert.equal(missing({ title: 'A', note: '', tr: { title: { lang: 'none' } } }, ['title', 'note']), false);
   assert.equal(missing({ title: 'A', note: 'B', tr: { title: { lang: 'de' } } }, ['title', 'note']), true);
+});
+test('localize: the reader\'s language on screen, the texts as written kept for "Original"', () => {
+  const row = { id: 'w1', title: 'Teekanne aus Glas', note: 'gern groß', price: '20 €',
+    tr: { title: { lang: 'de', en: 'Glass teapot' }, note: { lang: 'none' } } };
+  const en = localize(row, ['title', 'note'], 'en');
+  assert.equal(en.title, 'Glass teapot');
+  assert.equal(en.note, 'gern groß');
+  assert.equal(en.price, '20 €');
+  assert.deepEqual(en.tr_original, { title: 'Teekanne aus Glas' });
+  assert.equal(en.tr_shown, 'translation');
+  const back = localize(row, ['title', 'note'], 'en', true);
+  assert.equal(back.title, 'Teekanne aus Glas');
+  assert.equal(back.tr_shown, 'original');
+  assert.equal(localize(row, ['title', 'note'], 'de'), row);
+  assert.equal(localize({ id: 'm1', body: 'Hi', tr: null }, ['body'], 'en').tr_shown, undefined);
+  assert.equal(row.title, 'Teekanne aus Glas');
 });
 console.log(`\n${passed} passed`);

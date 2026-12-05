@@ -91,3 +91,21 @@ export function shown(row, field, lang) {
 export function missing(row, fields) {
   return fields.some((field) => typeof row?.[field] === 'string' && row[field].trim() && !row?.tr?.[field]);
 }
+
+// A row as a reader sees it: the fields in their language where a translation exists, the texts as written in
+// `original` (shown again when keep is true). tr_shown says what is on screen ('translation' or 'original'); a row
+// without any translation comes back unchanged.
+export function localize(row, fields, lang, keep = false) {
+  const original = {};
+  const out = { ...row };
+  for (const field of fields) {
+    const view = shown(row, field, lang);
+    if (!view.translated) continue;
+    original[field] = view.original;
+    if (!keep) out[field] = view.text;
+  }
+  if (!Object.keys(original).length) return row;
+  out.tr_original = original;
+  out.tr_shown = keep ? 'original' : 'translation';
+  return out;
+}

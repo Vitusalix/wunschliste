@@ -54,6 +54,9 @@ a.card.tile { position: relative; flex-direction: column; align-items: flex-star
 .fav { color: var(--gold); margin-right: 6px; }
 .wish-price { color: var(--muted); font-weight: 600; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
 .wish-note { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
+/* "Original" under a translated text (js/trview.js) */
+.tr-switch { align-self: flex-start; margin: 0; padding: 4px 0; border: 0; background: none; font: inherit; font-size: .8125rem;
+  min-height: 32px; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .wish .btn.ghost.small { width: fit-content; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .status { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; padding-top: 12px; border-top: 1px dashed var(--line-strong); }
 .status.free .btn { width: 100%; }
