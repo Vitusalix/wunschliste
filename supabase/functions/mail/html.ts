@@ -15,6 +15,7 @@ export interface Design {
   closing?: string; // a last warm line inside the card
   small?: string[];
   xmas?: boolean; // the Christmas look
+  lang?: string; // de (default) or en, for screen readers and spell checking
 }
 
 const LIGHT = {
@@ -77,7 +78,7 @@ export function renderHtml(d: Design): string {
       </td></tr>`;
   const cardTop = d.xmas ? 'border-top:0' : `border-top:4px double ${c.gold}`;
   return `<!doctype html>
-<html lang="de">
+<html lang="${d.lang === 'en' ? 'en' : 'de'}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
