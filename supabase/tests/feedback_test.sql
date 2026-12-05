@@ -169,7 +169,9 @@ begin
 
   -- ---------- the mail parts ----------
   set local role service_role;
-  select coalesce(string_agg(coalesce(m.mail, 'null') || '=' || m.lang, ' ' order by m.mail), '') into s1 from public.mail_admin_addresses() m;
+  -- only the made-up addresses: on the real database the real admins are there too
+  select coalesce(string_agg(coalesce(m.mail, 'null') || '=' || m.lang, ' ' order by m.mail), '') into s1 from public.mail_admin_addresses() m
+  where m.mail is null or m.mail like '%@example.org';
   select count(*), sum(t.new_count) into n, k from public.mail_errors_take() t;
   select count(*) into i from public.mail_errors_take();
   reset role;
