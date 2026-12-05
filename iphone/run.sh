@@ -40,5 +40,7 @@ shoot() { # name address
 }
 B=http://127.0.0.1:8777/now/
 shoot home "${B}?page=home&look=xmas&mode=light#/" || exit 1
-shoot list "${B}?page=list&look=neon&mode=dark#/p/p2" || exit 1
+shoot list "${B}?page=list&look=edel&mode=dark#/p/p2" || exit 1
+shoot mine "${B}?page=mine&look=edel&mode=light#/me" || exit 1
+shoot install "${B}?page=install&look=edel&mode=dark&install=pending#/" || exit 1
 note "done"

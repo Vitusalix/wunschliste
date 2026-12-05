@@ -12,7 +12,8 @@ const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8'
 const CSP = "default-src 'self' 'unsafe-inline' data: blob:";
 const CONFIG = "export const SUPABASE_URL = 'x', SUPABASE_KEY = 'x', SUPABASE_JS = './fake-client.js';";
 const SHIM = `<script>(() => { const q = new URLSearchParams(location.search);
-  const s = { 'wunschliste-look': JSON.stringify({ look: q.get('look') || 'neon', lookYear: new Date().getFullYear(), mode: q.get('mode') || 'dark' }) };
+  const s = { 'wunschliste-look': JSON.stringify({ look: q.get('look') || 'edel', lookYear: new Date().getFullYear(), mode: q.get('mode') || 'dark' }) };
+  if (q.get('install')) s['wunschliste-install'] = q.get('install');
   Storage.prototype.getItem = (k) => (k in s ? s[k] : null); Storage.prototype.setItem = (k, v) => { s[k] = String(v); }; Storage.prototype.removeItem = (k) => { delete s[k]; };
   try { Object.defineProperty(navigator, 'serviceWorker', { value: { register: async () => { throw 0; }, getRegistration: async () => null, addEventListener() {} } }); } catch { /* not there */ }
   const errors = []; addEventListener('error', (e) => errors.push(e.message)); addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));

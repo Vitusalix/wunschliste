@@ -81,10 +81,12 @@ function table(name) {
 }
 const channel = { on: () => channel, subscribe: () => channel };
 export const createClient = () => ({
-  auth: { getSession: async () => ({ data: { session: { user: { id: 'u1' } } } }) }, rpc: async () => ({ data: DB.persons.map((p) => ({ ...p, devices: 1, has_link: true })), error: null }),
+  auth: { getSession: async () => ({ data: { session: { user: { id: 'u1' } } } }) }, rpc: async (name) => ({ data: { admin_people: DB.persons.map((p) => ({ ...p, devices: 1, has_link: true })), admin_join_list: { links: [], requests: [] } }[name] ?? null, error: null }),
   from: table, channel: () => channel, functions: { invoke: async () => ({ data: null, error: null }) },
   storage: { from: () => ({ createSignedUrl: async (path) => ({ data: { signedUrl: PIC[path] }, error: null }) }) },
 });
+// or-groups (015): options of one wish
+for (const [id, g] of [['p2-3', 'g1'], ['p2-4', 'g1'], ['p1-4', 'g2'], ['p1-5', 'g2']]) DB.wishes.find((w) => w.id === id).or_group = g;
 // some wishes have two pictures, so that the "+1" is there
 for (const id of ['p2-2', 'p2-3', 'p1-1', 'p2-0']) { const w = DB.wishes.find((x) => x.id === id); if (w) w.image_paths = [...w.image_paths, 'book']; }
 window.__db = DB; window.__pic = PIC;
