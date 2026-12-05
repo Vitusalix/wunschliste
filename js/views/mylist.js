@@ -10,6 +10,8 @@ import { openWishForm } from './wishform.js';
 import { openImport } from './import.js';
 import { draftList } from './draftcards.js';
 import { wishSection, isSlim, slimRow, wishNo, detailTitle } from '../listbar.js';
+import { orTitle } from '../orview.js';
+import { orSiblings } from '../orgroup.js';
 
 export { openWishForm };
 
@@ -18,7 +20,7 @@ export { openWishForm };
 // a property, so that a cached older app.js still gets the plain node it expects.
 export function renderMyList() {
   let drafts = draftList();
-  const list = wishSection(openWishesOf(state.me.id), ownCards, { key: state.me.id, detail: ownDetail });
+  const list = wishSection(openWishesOf(state.me.id), ownCards, { key: state.me.id, detail: ownDetail, groupHead: ownGroupHead });
   const empty = emptyNote();
   const node = h('div', { class: 'page desk-list' },
     h('header', { class: 'page-head' },
@@ -111,6 +113,15 @@ function ownDetails(wish) {
     h('div', { class: 'row wrap' },
       url ? h('a', { class: 'btn ghost small', href: url, target: '_blank', rel: 'noopener noreferrer' },
         icon('link'), hostOf(url)) : null,
-      h('button', { class: 'btn ghost small', type: 'button', onClick: () => openWishForm(wish) }, 'Bearbeiten')),
+      h('button', { class: 'btn ghost small', type: 'button', onClick: () => openWishForm(wish) }, 'Bearbeiten'),
+      inShownGroup(wish) ? null : orButton(wish, wish.title)),
   ];
 }
+
+// "+ Oder …": another wish of which one is enough. In a group the button stands once above it, otherwise at each wish.
+const orButton = (wish, title) => h('button', { class: 'btn ghost small or-add', type: 'button',
+  'aria-label': `Andere Möglichkeit zu „${title}“`, onClick: () => openWishForm(null, { orWith: wish }) }, icon('plus'), 'Oder …');
+
+const inShownGroup = (wish) => orSiblings(openWishesOf(state.me.id), wish).length > 0;
+
+const ownGroupHead = (wishes) => orButton(wishes[0], orTitle(wishes));

@@ -5,6 +5,7 @@ import { state, circlesOf, loadAll } from '../store.js';
 import { inviteText } from '../invitetext.js';
 import { makeLinkFlow } from '../linkflow.js';
 import { pushStatus, enablePush } from '../push.js';
+import { joinSection } from './joinadmin.js';
 
 let people = null;
 let reloadAdmin = async () => {}; // of the screen that was drawn last
@@ -36,8 +37,14 @@ export function renderAdmin(rerender) {
     h('header', { class: 'page-head' },
       h('a', { class: 'back', href: '#/' }, icon('back'), 'Übersicht'),
       h('h1', null, 'Verwaltung')),
-    h('p', { class: 'muted' }, 'Jede Person bekommt einen eigenen Link. Wer ihn öffnet, ist sofort drin, '
-      + 'ohne Passwort. Schick ihn deshalb nur an die Person selbst.'),
+    joinSection(async () => {
+      await loadPeople();
+      return people;
+    }, refresh),
+    h('section', { class: 'group' },
+      h('h2', null, 'Personen'),
+      h('p', { class: 'muted' }, 'Jede Person bekommt einen eigenen Link. Wer ihn öffnet, ist sofort drin, '
+        + 'ohne Passwort. Schick ihn deshalb nur an die Person selbst.')),
     add,
     h('ul', { class: 'cards' }, (people || []).map((p) => personRow(p, refresh))),
     people ? null : h('p', { class: 'muted' }, 'Lädt …'),

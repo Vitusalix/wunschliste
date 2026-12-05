@@ -1,5 +1,6 @@
 // Someone else's list: reserve wishes, see who gets what. The owner never receives any of this.
-import { h, icon, busy, toast, confirmSheet, safeUrl, hostOf, avatar } from '../ui.js';
+import { h, icon, busy, toast, confirmSheet, safeUrl, hostOf, avatar, toneOf } from '../ui.js';
+import { bow, wrapping, markWrapped, justWrapped } from '../gift.js';
 import { state, person, nameOf, reservationOf, unreadCount, messagesOf, actions } from '../store.js';
 import { wishCover } from '../images.js';
 import { openGallery } from '../gallery.js';
@@ -7,6 +8,7 @@ import { chatAbout, focusPendingWish } from '../nav.js';
 import { celebrate } from '../fx.js';
 import { shownPrice } from '../price.js';
 import { wishSection, isSlim, slimRow, wishNo, detailTitle } from '../listbar.js';
+import { arrange, tally, groupState } from '../orview.js';
 import { snippet } from './chatparts.js';
 
 export function renderList(ownerId) {
@@ -16,20 +18,21 @@ export function renderList(ownerId) {
   const open = all.filter((w) => !w.deleted_at && !w.gifted_at);
   const deletedMine = all.filter((w) => w.deleted_at && !w.gifted_at && reservationOf(w.id)?.reserved_by === state.me.id);
   const gifted = all.filter((w) => w.gifted_at);
-  const taken = open.filter((w) => reservationOf(w.id)).length;
+  const { taken, total } = tally(arrange(open), (w) => Boolean(reservationOf(w.id))); // an or-group counts once
   focusPendingWish();
 
-  return h('div', { class: 'page desk-list' },
+  return h('div', { class: `page desk-list ${toneOf(owner.display_name)}` },
     listHeader(owner, 'wishes'),
     h('p', { class: 'secret-note' }, icon('lock'),
       `${owner.display_name} sieht nicht, was hier besorgt wird, und auch nicht den Chat.`),
     open.length ? h('div', { class: 'summary' },
-      h('span', null, `${taken} von ${open.length} ${open.length === 1 ? 'Wunsch' : 'Wünschen'} schon vergeben`),
+      h('span', null, `${taken} von ${total} ${total === 1 ? 'Wunsch' : 'Wünschen'} schon vergeben`),
       h('span', { class: 'progress', 'aria-hidden': 'true' },
-        h('span', { style: `--p:${Math.round((taken / open.length) * 100)}%` }))) : null,
+        h('span', { style: `--p:${Math.round((taken / total) * 100)}%` }))) : null,
     deletedMine.length ? h('ul', { class: 'cards' }, deletedMine.map((w) => deletedCard(w, owner))) : null,
     open.length
-      ? wishSection(open, (list) => list.map((w, i) => giverWishCard(w, i + 1)), { key: ownerId, detail: giverDetail })
+      ? wishSection(open, (list) => list.map((w, i) => giverWishCard(w, i + 1)),
+        { key: ownerId, detail: giverDetail, groupHead: giverGroupHead })
       : h('div', { class: 'empty' },
         h('p', { class: 'empty-title' }, `${owner.display_name} hat noch keine Wünsche eingetragen.`),
         h('p', null, 'Ihr könnt im Chat schon mal Ideen sammeln.')),
@@ -47,6 +50,15 @@ export function listHeader(owner, active) {
       h('a', { class: `tab ${active === 'wishes' ? 'active' : ''}`, href: `#/p/${owner.id}` }, icon('gift'), 'Wünsche'),
       h('a', { class: `tab ${active === 'chat' ? 'active' : ''}`, href: `#/p/${owner.id}/chat` }, icon('chat'), 'Chat',
         unread ? h('span', { class: 'badge' }, String(unread)) : null)));
+}
+
+// Above an or-group: whether one of them is being got already, and by whom. Only those who give see this.
+function giverGroupHead(wishes) {
+  const now = groupState(wishes.map((w) => reservationOf(w.id)?.reserved_by), state.me.id);
+  const text = now.kind === 'free' ? 'noch keins vergeben'
+    : now.count > 1 ? `${now.count} davon sind vergeben${now.mine ? ', eins von dir' : ''}`
+      : now.mine ? 'Du besorgst eins davon' : `${nameOf(now.other)} besorgt eins davon`;
+  return h('span', { class: `or-state ${now.kind}` }, text);
 }
 
 function wishInfo(wish, n = 0) {
@@ -68,6 +80,37 @@ function wishMore(wish) {
   ];
 }
 
+const askedFor = new Set(); // reservations with an open question, or just being given back: one tap more changes nothing
+
+// "Doch nicht": asks first, and gives back only what the question was about. The lists may have been redrawn meanwhile.
+async function giveBack(wish, res, button) {
+  if (askedFor.has(res.id)) return;
+  askedFor.add(res.id);
+  try {
+    const ok = await confirmSheet('Doch nicht besorgen?',
+      `Der Wunsch „${wish.title}“ ist dann wieder frei, und andere können ihn besorgen.`, 'Ja, wieder freigeben', false, true);
+    focusAfterQuestion(wish, button);
+    if (!ok) return;
+    const now = state.wishes.find((w) => w.id === wish.id);
+    if (reservationOf(wish.id)?.id !== res.id) { toast('Das hat sich schon erledigt.'); return; }
+    if (!now || now.deleted_at || now.gifted_at) { toast('Hier hat sich gerade etwas geändert. Bitte schau nochmal.'); return; }
+    await busy(button, async () => {
+      await actions.release(res.id);
+      toast('Wieder freigegeben');
+    });
+  } finally {
+    askedFor.delete(res.id);
+  }
+}
+
+// Back to the button that asked, or, if the list is a new one by now, to its successor or the row of the wish.
+function focusAfterQuestion(wish, button) {
+  if (matchMedia('(pointer: coarse)').matches) return;
+  const again = button.isConnected ? button : document.querySelector(`[data-release="${CSS.escape(wish.id)}"]`)
+    || document.getElementById(`w-${wish.id}`)?.querySelector('.slim-row');
+  again?.focus({ preventScroll: true });
+}
+
 // Status with its buttons, and the way to the chat: the same on a card, in an unfolded row and on the right of a wide screen.
 function giverParts(wish) {
   const res = reservationOf(wish.id);
@@ -77,17 +120,15 @@ function giverParts(wish) {
     const btn = h('button', { class: 'btn primary', type: 'button' }, icon('gift'), 'Ich besorge das');
     btn.addEventListener('click', () => busy(btn, async () => {
       const spot = btn.getBoundingClientRect();
+      markWrapped(wish.id);
       await actions.reserve(wish.id);
       celebrate(spot);
       toast('Eingetragen. Die anderen sehen jetzt, dass du das besorgst.');
     }));
     status = h('div', { class: 'status free' }, h('span', { class: 'pill free' }, 'noch frei'), btn);
   } else if (mine) {
-    const release = h('button', { class: 'btn ghost small', type: 'button' }, 'Doch nicht');
-    release.addEventListener('click', () => busy(release, async () => {
-      await actions.release(res.id);
-      toast('Wieder freigegeben');
-    }));
+    const release = h('button', { class: 'btn ghost small', type: 'button', 'data-release': wish.id }, 'Doch nicht');
+    release.addEventListener('click', () => giveBack(wish, res, release));
     const done = h('button', { class: 'btn ghost small', type: 'button' }, icon('check'), 'Ist verschenkt');
     done.addEventListener('click', async () => {
       const ok = await confirmSheet('Schon übergeben?',
@@ -99,7 +140,7 @@ function giverParts(wish) {
       h('div', { class: 'row' }, release, done));
   } else {
     status = h('div', { class: 'status taken' }, h('span', { class: 'pill taken' }, icon('check'),
-      `${nameOf(res.reserved_by)} besorgt das`));
+      `${nameOf(res.reserved_by)} besorgt das`), bow('grey'));
   }
   const talk = state.messages.filter((m) => m.wish_id === wish.id).length;
   const chat = h('button', { class: 'btn ghost small chat-about', type: 'button',
@@ -110,8 +151,8 @@ function giverParts(wish) {
 function giverWishCard(wish, n) {
   const { res, mine, status, chat } = giverParts(wish);
   const statusClass = res ? (mine ? 'is-mine st-mine' : 'is-taken st-taken') : 'st-free';
-  const props = { class: `card wish ${statusClass}`, id: `w-${wish.id}` };
-  if (!isSlim()) return h('li', props, h('div', { class: 'wish-body' }, wishInfo(wish, n), status, chat));
+  const props = { class: `card wish ${statusClass}${mine && justWrapped(wish.id) ? ' just-wrapped' : ''}`, id: `w-${wish.id}` };
+  if (!isSlim()) return h('li', props, h('div', { class: 'wish-body' }, wishInfo(wish, n), status, chat), mine ? wrapping({ tag: true }) : null);
   const short = !res ? { kind: 'free', text: 'noch frei' } : mine ? { kind: 'mine', text: 'besorgst du' }
     : { kind: 'taken', text: `besorgt ${nameOf(res.reserved_by)}` };
   return slimRow(wish, n, { status: short, body: () => [wishCover(wish, openGallery), wishMore(wish), status, chat],

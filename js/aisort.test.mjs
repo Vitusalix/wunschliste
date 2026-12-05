@@ -195,7 +195,7 @@ test('names stay as they are when they are unique, or when the address has nothi
   const same = 'Buch\nhttps://shop.example.com/dp/B0ABCD1234\nhttps://shop.example.com/x/998877';
   const { items } = check(same, [wish('Buch', [1, 2], { links: [1] }), wish('Buch', [1, 3], { links: [2] })]);
   assert.deepEqual(items.map((i) => i.title), ['Buch', 'Buch']);
-  assert.ok(items.every((i) => i.hints.some((t) => t.startsWith('Heißt wie ein anderer'))));
+  assert.deepEqual(items.map((i) => [i.checked, i.known?.same ?? null]), [[true, null], [true, false]]);
   assert.equal(check(`Decke ${ONE}/warme-decke-wolle`, [wish('Decke', [1], { links: [1] })]).items[0].title, 'Decke');
 });
 test('a name from a link keeps within 60 characters and never repeats what is already in it', () => {
@@ -207,7 +207,8 @@ test('a name from a link keeps within 60 characters and never repeats what is al
   assert.ok(items.every((i) => i.title.length <= 60 && i.title.startsWith('Kissen: ')));
 });
 test('same name and same note is double, same name with other notes is not', () => {
-  assert.equal(check('Tasse rot\nTasse blau', [wish('Tasse', [1], { note: 'rot' }), wish('Tasse', [2], { note: 'blau' })]).items[1].double, undefined);
+  const { items } = check('Tasse rot\nTasse blau\nTasse rot', [wish('Tasse', [1], { note: 'rot' }), wish('Tasse', [2], { note: 'blau' }), wish('Tasse', [3], { note: 'rot' })]);
+  assert.deepEqual(items.map((i) => i.checked), [true, true, false]);
 });
 test('merging puts the second into the first and keeps everything of it', () => {
   const list = `Kissenbezug\nMuster\n${ONE}/a\n${ONE}/b`;

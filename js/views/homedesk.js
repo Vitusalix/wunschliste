@@ -1,6 +1,7 @@
 // The overview on a wide screen: one bento of tiles instead of a column. Only drawn there (js/desk.js), so that a phone
 // does not load pictures it never shows.
-import { h, icon, avatar, plural } from '../ui.js';
+import { h, icon, avatar, plural, toneOf } from '../ui.js';
+import { wrapping } from '../gift.js';
 import { state, others, person, nameOf, openWishesOf, reservationOf, messagesOf, unreadCount } from '../store.js';
 import { pathsOf, wishImage } from '../images.js';
 import { shownPrice } from '../price.js';
@@ -28,7 +29,7 @@ function helloTile({ greeting, days, bauble }) {
   return tile('bento-hello', null,
     h('p', { class: 'hello-small' }, greeting),
     days ? h('p', { class: 'bento-big', 'aria-hidden': 'true' }, String(days)) : null,
-    h('h1', null, `Hallo ${state.me.display_name}!`), bauble);
+    h('h1', null, `Hallo ${state.me.display_name}!`), h('span', { class: 'ornament', 'aria-hidden': 'true' }, h('span', { class: 'ornament-mid' })), bauble);
 }
 
 function myTile() {
@@ -52,7 +53,7 @@ function personTile(p) {
   const taken = open.filter((wish) => reservationOf(wish.id)).length;
   const free = sortWishes(open, 'fav').filter((wish) => !reservationOf(wish.id)).slice(0, 3);
   const unread = unreadCount(p.id);
-  return tile('bento-person', null,
+  return tile(`bento-person package ${toneOf(p.display_name)}`, null, wrapping(),
     h('a', { class: 'bento-head', href: `#/p/${p.id}` }, avatar(p.display_name),
       h('span', { class: 'bento-who' }, p.display_name),
       unread ? h('span', { class: 'badge', title: 'neue Nachrichten' }, icon('chat'), String(unread)) : null,

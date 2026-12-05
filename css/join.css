@@ -1,0 +1,18 @@
+/* Invitation link of a circle: the waiting page and the note for the admins. Tokens only. */
+
+.join-slot:empty { display: none; }
+.join-slot { margin: 0 0 14px; }
+main > .join-slot { padding: 14px 28px 0; margin: 0; }
+.card.join-banner {
+  display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 14px;
+  color: inherit; text-decoration: none; font-weight: 600;
+}
+.card.join-banner .icon { flex: none; color: var(--accent); }
+/* on the corner of the button: inside it, the narrowest phones would lose the button next to it */
+.topbar .btn:has(> .badge) { position: relative; }
+.topbar .btn > .badge { position: absolute; top: -7px; right: -5px; min-width: 20px; height: 20px; padding: 0 5px; font-size: 0.75rem; }
+
+.join-warn { color: var(--warn-ink); font-weight: 600; }
+
+.page.join .btn.wide { margin-top: 14px; }
+@media (min-width: 1000px) { .page.join { max-width: 560px; } }

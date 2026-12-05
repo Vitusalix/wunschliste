@@ -1,5 +1,6 @@
 // Overview: two tiles (my list, chats), then everyone I share a circle with, each with a progress bar.
-import { h, icon, avatar, plural } from '../ui.js';
+import { h, icon, avatar, plural, toneOf } from '../ui.js';
+import { wrapping } from '../gift.js';
 import { christmasButton } from '../chrome.js';
 import { desk } from '../desk.js';
 import { renderHomeDesk } from './homedesk.js';
@@ -26,6 +27,7 @@ export function renderHome() {
     h('section', { class: 'hello' },
       h('p', { class: 'hello-small' }, greeting()),
       h('h1', null, `Hallo ${state.me.display_name}!`),
+      h('span', { class: 'ornament', 'aria-hidden': 'true' }, h('span', { class: 'ornament-mid' })),
       christmasButton()),
     h('div', { class: 'tiles' },
       h('a', { class: 'card tile', href: '#/me' },
@@ -63,7 +65,7 @@ function personCard(p) {
   else lines.push(`${plural(open.length, 'Wunsch', 'Wünsche')}, ${taken} vergeben`);
   const pct = open.length ? Math.round((taken / open.length) * 100) : 0;
   return h('li', null,
-    h('a', { class: 'card person-card', href: `#/p/${p.id}` },
+    h('a', { class: `card person-card package ${toneOf(p.display_name)}`, href: `#/p/${p.id}` },
       avatar(p.display_name),
       h('span', { class: 'grow' },
         h('span', { class: 'card-title' }, p.display_name),
@@ -71,7 +73,8 @@ function personCard(p) {
         open.length ? h('span', { class: 'progress', 'aria-hidden': 'true' }, h('span', { style: `--p:${pct}%` })) : null,
         mineCount ? h('span', { class: 'pill mine small' }, icon('gift'), `du besorgst ${mineCount}`) : null),
       unread ? h('span', { class: 'badge', title: 'neue Nachrichten' }, icon('chat'), String(unread)) : null,
-      h('span', { class: 'chev' }, '›')));
+      h('span', { class: 'chev' }, '›'),
+      wrapping()));
 }
 
 function greeting() {

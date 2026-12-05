@@ -5,6 +5,7 @@
 import { extractPrice } from './importprice.js';
 import { formatPrice } from './price.js';
 import { LIMITS, readList, splitName } from './importlist.js';
+import { linkKey, markKnown } from './already.js';
 
 // The edge function (supabase/functions/sort-list/request.ts) refuses more than this, too.
 export const AI_LIMITS = { chars: 6000, lines: 150 };
@@ -112,8 +113,9 @@ export function problemOf(item) {
 const strip = (text) => String(text || '').replace(PLACEHOLDER, ' ').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').trim();
 
 // answer: { wishes: [{ title, links, price, note, lines, done }], ignored: [line] }, line numbers count from 1.
+// mine: the own wishes on the list, only compared on the device (js/already.js).
 // -> { items, leftovers }. Throws if the answer has no usable shape at all.
-export function checkAnswer(answer, prepared) {
+export function checkAnswer(answer, prepared, mine = []) {
   if (!answer || !Array.isArray(answer.wishes)) throw new Error('bad answer');
   const { lines, links } = prepared;
   const usable = (n) => Number.isInteger(n) && n >= 1 && n <= lines.length && lines[n - 1] !== '';
@@ -162,11 +164,13 @@ export function checkAnswer(answer, prepared) {
   nameFromLinks(items);
   for (const item of items) {
     [item.lost, item.lostLines] = lostWords(item, items, lines);
-    item.why = item.done ? 'schon abgehakt' : (item.double ? 'doppelt' : (item.fromLink ? 'Name aus dem Link ergänzt' : ''));
-    item.checked = !item.done && !item.double && !item.problem && !item.invented.length && Boolean(item.lines.length);
+    item.why = item.done ? 'schon abgehakt' : (item.fromLink ? 'Name aus dem Link ergänzt' : '');
+    item.checked = !item.done && !item.problem && !item.invented.length && Boolean(item.lines.length);
     if (!item.lines.length) item.hints.push('Steht so nicht in deinem Text. Bitte prüfen.');
   }
-  return { items, leftovers: leftoversOf(answer, items, prepared, claimed, usable) };
+  const leftovers = leftoversOf(answer, items, prepared, claimed, usable);
+  markKnown(items, mine, { first: true, leftovers });
+  return { items, leftovers };
 }
 
 // A price the model forgot: only if the wish's lines hold exactly one and no other wish shares that line.
@@ -178,10 +182,12 @@ function fillPrices(items, lines) {
   }
 }
 
+// Only for the names: what is the same wish twice must not get a name of its own from its link.
 function markDuplicates(items) {
   const seen = new Map();
   for (const item of items) {
-    const key = `${fold(item.title)}|${item.url || ''}|${fold(item.note)}`;
+    const link = linkKey(item.url);
+    const key = `${fold(item.title)}|${link || ''}|${link ? '' : fold(item.note)}`;
     if (item.title && seen.has(key)) item.double = true;
     seen.set(key, true);
   }
@@ -217,7 +223,6 @@ function nameFromLinks(items) {
     const names = group.map((i) => i.named || i.title);
     group.forEach((item, i) => {
       if (item.named && names.indexOf(item.named) === i) { item.title = item.named; item.fromLink = true; }
-      if (names.filter((n) => fold(n) === fold(item.title)).length > 1) item.hints.push('Heißt wie ein anderer Wunsch. Bitte den Namen anpassen.');
     });
   }
 }
@@ -242,11 +247,12 @@ export function mergeItems(items, index) {
   const merged = { ...keep, title: keep.title || add.title, url: keep.url || add.url, price: keep.price || add.price,
     note: [...new Set(lines)].join('\n'), lines: [...new Set([...keep.lines, ...add.lines])].sort((a, b) => a - b),
     links: [...new Set([...keep.links, ...add.links])], invented: [...keep.invented, ...add.invented],
-    hints: [...new Set([...keep.hints, ...add.hints])].filter((h) => !/^Heißt wie ein anderer/.test(h)),
-    done: keep.done && add.done, double: false, why: '',
+    hints: [...new Set([...keep.hints, ...add.hints])],
+    done: keep.done && add.done, double: false, why: '', ready: Boolean(keep.ready || add.ready),
     edited: false, ...lostOf(keep, add),
     checked: (keep.checked || add.checked) && ![keep, add].some((i) => i.invented.length && !i.edited) };
   merged.problem = problemOf(merged);
+  merged.off = Boolean(keep.off && add.off);
   if (merged.problem) merged.checked = false;
   return [...items.slice(0, index - 1), merged, ...items.slice(index + 1)];
 }

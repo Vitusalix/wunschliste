@@ -7,15 +7,17 @@ import { fetchPreview, fetchImageFile, findUrl } from '../preview.js';
 import { docxLines, htmlLines } from '../docx.js';
 import { readList, missingLines } from '../importlist.js';
 import { knownIds, arrivedWishes } from '../once.js';
+import { ownWishes, markKnown, knownSummary } from '../already.js';
 import { personal, OWN_LINK } from '../ownlink.js';
 import { prepare, checkAnswer } from '../aisort.js';
 import { askAi, aiMessage } from '../aisortcall.js';
 import { showAi } from '../aisortview.js';
 
-// Lines -> what becomes of them, see js/importlist.js.
-export function parseLines(lines) {
-  return readList(lines, findUrl).map((item) => (personal(item.title, item.url, item.price, item.note)
+// Lines -> what becomes of them, see js/importlist.js. mine: the own wishes, see js/already.js.
+export function parseLines(lines, mine = []) {
+  const items = readList(lines, findUrl).map((item) => (personal(item.title, item.url, item.price, item.note)
     ? { ...item, checked: false, problem: OWN_LINK } : item));
+  return markKnown(items, mine, { first: true });
 }
 
 function linkText({ url, title }) {
@@ -30,6 +32,8 @@ export function openImport(start = '') {
   let turn = 0; // counts every new text, so that a late answer of the AI does not replace newer input
   let adding = false; // a tap may come before the answer of the server
   let frozen = false; // after the first try to add nothing may be reworded: it would be added a second time
+  let before = null; // the own wishes before the first try: what has arrived since must not count as "there already"
+  const mine = () => before || ownWishes(state.wishes, state.me.id);
   sheet('Liste übernehmen', (close) => {
     const text = h('textarea', { rows: 6, class: 'import-text',
       placeholder: 'Hier deine Liste einfügen: ein Wunsch pro Zeile, Links dürfen dabei sein.' });
@@ -40,14 +44,15 @@ export function openImport(start = '') {
 
     const status = h('p', { class: 'autofill-status import-ai-status', role: 'status' });
     const aiButton = h('button', { class: 'btn ghost small', type: 'button', disabled: true }, 'Mit KI sortieren');
-    const say = (message, kind = '') => { status.textContent = message; status.className = `autofill-status import-ai-status ${kind}`; };
+    const say = (message, kind = '') => { if (status.textContent !== message) status.textContent = message; status.className = `autofill-status import-ai-status ${kind}`; };
 
     const show = (lines) => {
       turn += 1;
       chosenOf = null;
       list.classList.remove('ai');
-      say('');
-      items = parseLines(lines);
+      items = parseLines(lines, mine());
+      const summary = knownSummary(items);
+      say(summary && `Davon ${summary}.`);
       list.replaceChildren(...items.map((item) => {
         // What does not fit cannot be added: shortening it without asking would lose a part of the wish.
         const box = h('input', { type: 'checkbox', checked: item.checked, disabled: Boolean(item.problem) });
@@ -56,6 +61,7 @@ export function openImport(start = '') {
           h('span', { class: 'grow' },
             h('span', null, item.title || hostOf(item.url) || 'Link'),
             h('span', { class: 'muted small' }, [item.price, linkText(item), item.why].filter(Boolean).join(' · ')),
+            item.known ? h('span', { class: 'import-known' }, item.known.text) : null,
             item.note ? h('span', { class: 'import-note' }, item.note) : null,
             item.problem ? h('span', { class: 'import-problem' }, item.problem) : null)));
       }));
@@ -106,14 +112,15 @@ export function openImport(start = '') {
       let result = null;
       let problem = reply.error || null;
       if (!problem) {
-        try { result = checkAnswer(reply.answer, prepared); } catch { problem = 'bad_answer'; }
+        try { result = checkAnswer(reply.answer, prepared, mine()); } catch { problem = 'bad_answer'; }
         if (result && !result.items.length) problem = 'empty';
       }
       if (problem) say(aiMessage(problem));
       else {
         list.classList.add('ai');
-        chosenOf = showAi(list, result, prepared, update);
-        say(`${plural(result.items.length, 'Wunsch', 'Wünsche')} erkannt. Bitte kurz prüfen.`, 'done');
+        chosenOf = showAi(list, result, prepared, update, mine());
+        const summary = knownSummary(result.items);
+        say(`${plural(result.items.length, 'Wunsch', 'Wünsche')} erkannt${summary && `, davon ${summary}`}. Bitte kurz prüfen.`, 'done');
       }
       update();
     });
@@ -129,7 +136,10 @@ export function openImport(start = '') {
       freeze();
       const rows = chosen.map((i) => ({ title: i.title || hostOf(i.url) || 'Wunsch', url: i.url, price: i.price, note: i.note || null }));
       if (known) await loadAll();
-      else known = knownIds(state.wishes, state.me.id);
+      else {
+        before = mine();
+        known = knownIds(state.wishes, state.me.id);
+      }
       const arrived = arrivedWishes(rows, known, state.wishes, state.me.id);
       const missing = rows.filter((_, i) => !arrived[i]);
       const added = missing.length ? await actions.addWishes(missing) : [];

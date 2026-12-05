@@ -37,7 +37,6 @@
 .wish-section .wish.is-taken { opacity: 1; }
 .wish-section .is-taken :is(.wish-img, .slim-img, .slim-pic .icon) { opacity: 0.55; } /* not the button: its "+1" must stay readable */
 .wish-section .is-taken :is(.wish-title, .slim-title) { color: var(--muted); }
-[data-look="xmas"][data-mode="light"] .wish-section .fav { color: var(--warn-ink); }
 
 /* ---------- slim ---------- */
 .is-slim .cards { gap: 3px; }
@@ -74,8 +73,20 @@
 .slim.open .slim-title { white-space: normal; }
 .slim > .wish-body { padding-top: 4px; }
 .slim > .wish-body[hidden] { display: none; }
-/* Neon Bento marks the status with a line along the top; a slim row carries it on the left edge */
-[data-look="neon"] .wish.slim::after { right: auto; bottom: 0; width: 3px; height: auto; }
-[data-look="neon"] .wish.slim { clip-path: none; }
-[data-look="xmas"] .slim-meta { font-family: var(--font-body); font-weight: 600; }
-[data-look="xmas"] .wish.slim { border-radius: 14px; }
+
+/* ---------- or-groups: one of them is enough (js/orview.js), framed in gold with "oder" between the wishes ---------- */
+.or-group { padding: 10px 8px 8px; border: 1px solid var(--frame); outline: 1px solid var(--frame-soft); outline-offset: -5px; }
+.or-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 32px; margin: 0 6px 10px; }
+.or-label { font: 600 0.72rem/1.2 var(--font-body); letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); }
+.or-state { font-size: 0.86rem; font-weight: 600; color: var(--muted); }
+.or-state.free { color: var(--free); }
+.or-state.mine { color: var(--ok); }
+.or-state.taken { color: var(--taken); }
+.or-head > .or-add { margin-left: auto; }
+.wish-section .or-members { gap: 0; }
+.or-sep { display: flex; align-items: center; gap: 12px; padding: 8px 18px; font: italic 600 1.1rem/1 var(--font-display); color: var(--accent); }
+.or-sep::before, .or-sep::after { content: ""; flex: 1; height: 1px; background: var(--frame); }
+.is-slim .or-group { padding-block: 6px; }
+.is-slim .or-head { margin-bottom: 4px; }
+.is-slim .or-sep { padding-block: 3px; font-size: 0.95rem; }
+.or-hint { margin: 0; padding: 10px 12px; border-left: 3px solid var(--gold); background: var(--surface-2); font-size: 0.92rem; }

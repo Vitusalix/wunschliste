@@ -1,6 +1,7 @@
 // Small DOM helpers. All user content goes in as text nodes, never as HTML.
 import { dragToClose } from './sheetdrag.js';
 import { OWN_LINK_FIX } from './ownlink.js';
+import { joinError } from './joinrules.js';
 
 export function h(tag, props, ...children) {
   const el = document.createElement(tag);
@@ -35,6 +36,7 @@ export function icon(name) {
     home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
     bauble: 'M12 9a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zM10 6.5h4V9h-4zM12 6.5V4M7 13.5h10',
     look: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M12 8h6M12 12h9M12 16h6',
+    calendar: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
   };
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
@@ -59,12 +61,15 @@ export function hostOf(value) {
   try { return new URL(value).hostname.replace(/^www\./, ''); } catch { return ''; }
 }
 
-const HUES = [352, 145, 38, 200, 280, 20, 165];
-export function avatar(name, size = '') {
+// Each person has one of seven colors, always the same for the same name (css/theme-edel.css: tone-0 to tone-6).
+// It colors the avatar and the ribbons of their presents (css/gift.css).
+export function toneOf(name) {
   let hash = 0;
   for (const ch of name || '?') hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
-  const hue = HUES[hash % HUES.length];
-  return h('span', { class: `avatar ${size}`, style: `--hue:${hue}` }, (name || '?').trim().charAt(0).toUpperCase());
+  return `tone-${hash % 7}`;
+}
+export function avatar(name, size = '') {
+  return h('span', { class: `avatar ${size} ${toneOf(name)}` }, (name || '?').trim().charAt(0).toUpperCase());
 }
 
 export function relTime(iso) {
@@ -173,12 +178,36 @@ function askUnsaved(onOpen, offer) {
   }, { closeButton: false });
 }
 
-export function confirmSheet(title, text, okLabel, danger = false) {
-  return sheet(title, (close) => h('div', { class: 'stack' },
-    h('p', null, text),
-    h('div', { class: 'row end' },
-      h('button', { class: 'btn ghost', type: 'button', onClick: () => close(false) }, 'Abbrechen'),
-      h('button', { class: `btn ${danger ? 'danger' : 'primary'}`, type: 'button', onClick: () => close(true) }, okLabel))));
+// careful: for a question that a double tap must not answer. "Abbrechen" has the focus, and neither the second tap of a
+// double tap nor a key that is still held down counts.
+export function confirmSheet(title, text, okLabel, danger = false, careful = false) {
+  let cancel;
+  const answer = sheet(title, (close) => {
+    cancel = h('button', { class: 'btn ghost', type: 'button', onClick: () => close(false) }, 'Abbrechen');
+    return h('div', { class: 'stack' },
+      h('p', null, text),
+      h('div', { class: 'row end' }, cancel,
+        h('button', { class: `btn ${danger ? 'danger' : 'primary'}`, type: 'button', onClick: () => close(true) }, okLabel)));
+  });
+  if (careful) waitForCalmHands(cancel);
+  return answer;
+}
+
+const DOUBLE_TAP = 500; // ms, as long as Windows waits for the second click
+function waitForCalmHands(cancel) {
+  const backdrop = cancel.closest('.sheet-backdrop');
+  const opened = performance.now();
+  // The time of the tap itself, not of now: on a slow phone the second tap may be handled late.
+  const soon = (event) => event.timeStamp - opened < DOUBLE_TAP;
+  let early = false; // the press began too soon: its click does not count, however late the finger goes up
+  backdrop.addEventListener('pointerdown', (event) => { early = soon(event); }, true);
+  // Pressing a button moves the focus to it, and beside one takes it away: the space bar would then answer the question.
+  backdrop.addEventListener('mousedown', (event) => { if (early) event.preventDefault(); }, true);
+  backdrop.addEventListener('click', (event) => {
+    if (soon(event) || (early && event.detail)) event.stopImmediatePropagation(); // no detail: pressed by key
+  }, true);
+  backdrop.addEventListener('keydown', (event) => { if (event.repeat && event.key === 'Enter') event.preventDefault(); });
+  cancel.focus({ preventScroll: true });
 }
 
 export function field(label, input, hint) {
@@ -201,9 +230,11 @@ export async function busy(button, action) {
 }
 
 export function friendlyError(error) {
+  if (error?.friendly) return error.message; // already said in plain words (see mail.js)
   const msg = String(error?.message || error || '');
   if (/fetch|network|Failed to fetch/i.test(msg)) return 'Keine Verbindung. Bitte gleich nochmal versuchen.';
   if (msg === 'personal link') return OWN_LINK_FIX;
+  if (joinError(msg)) return joinError(msg);
   if (/invalid code/i.test(msg)) return 'Dieser Link oder Code ist nicht (mehr) gültig.';
   if (/duplicate key|unique/i.test(msg)) return 'Das hat gerade schon jemand anderes übernommen.';
   if (/row-level security|permission/i.test(msg)) return 'Das ist leider nicht erlaubt.';

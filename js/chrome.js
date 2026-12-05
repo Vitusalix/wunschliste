@@ -4,6 +4,7 @@ import { h, icon, avatar, sheet, toast } from './ui.js';
 import { state, others, totalUnread, onChange } from './store.js';
 import { celebrate } from './fx.js';
 import { logo } from './logo.js';
+import { waiting } from './join.js';
 
 const look = () => window.wishlistLook;
 
@@ -12,7 +13,9 @@ export function topBar() {
     h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand-star', 'aria-hidden': 'true' }, logo()), 'Wunschliste'),
     deskNav(),
     h('nav', { class: 'top-actions' },
-      state.me.is_admin ? h('a', { class: 'btn ghost small', href: '#/admin' }, 'Verwaltung') : null,
+      state.me.is_admin ? h('a', { class: 'btn ghost small', href: '#/admin' }, 'Verwaltung', waiting().length
+        ? h('span', { class: 'badge', 'aria-label': `${waiting().length} warten auf Freigabe` }, String(waiting().length)) : null) : null,
+      h('a', { class: 'btn ghost small icon-only', href: '#/termine', 'aria-label': 'Termine', title: 'Termine' }, icon('calendar')),
       h('button', { class: 'btn ghost small icon-only', type: 'button', 'aria-label': 'Darstellung', title: 'Darstellung',
         onClick: openLookSheet }, icon('look')),
       h('a', { class: 'btn ghost small icon-only', href: '#/hilfe', 'aria-label': 'Hilfe' }, '?')));
@@ -58,7 +61,7 @@ export function christmasButton() {
   btn.addEventListener('click', () => {
     const turnOn = look().currentLook() !== 'xmas';
     const spot = btn.getBoundingClientRect();
-    look().setLook(turnOn ? 'xmas' : 'neon');
+    look().setLook(turnOn ? 'xmas' : 'edel');
     btn.setAttribute('aria-pressed', String(turnOn));
     if (turnOn) celebrate(spot);
     toast(turnOn ? 'Weihnachtsmodus an' : 'Weihnachtsmodus aus');
@@ -79,10 +82,10 @@ export function openLookSheet() {
   sheet('Darstellung', () => {
     const body = h('div', { class: 'stack' });
     const draw = () => body.replaceChildren(
-      choiceGroup('Stil', [['auto', 'Automatisch'], ['neon', 'Neon Bento'], ['xmas', 'Weihnachten']],
+      choiceGroup('Stil', [['auto', 'Automatisch'], ['edel', 'Edel'], ['xmas', 'Edel Weihnachten']],
         look().lookChoice(), (value) => { look().setLook(value); draw(); }),
-      h('p', { class: 'field-hint' }, 'Automatisch heißt: vom 1. bis 26. Dezember Weihnachten, sonst Neon Bento.'),
-      choiceGroup('Hell oder dunkel', [['dark', 'Dunkel'], ['light', 'Hell'], ['auto', 'Wie das Handy']],
+      h('p', { class: 'field-hint' }, 'Automatisch heißt: vom 1. bis 26. Dezember Edel Weihnachten, sonst Edel.'),
+      choiceGroup('Hell oder dunkel', [['auto', 'Wie das Handy'], ['light', 'Hell'], ['dark', 'Dunkel']],
         look().modeChoice(), (value) => { look().setMode(value); draw(); }),
       h('p', { class: 'field-hint' }, 'Gilt nur auf diesem Gerät.'));
     draw();

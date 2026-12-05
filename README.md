@@ -16,33 +16,42 @@ No personal data lives in this repository. Names, wishes and messages are stored
 - **Sign-in without accounts**: every device signs in as an anonymous Supabase user. A personal invite link
   (`…/#k=XXXX-XXXX-XXXX`) maps that device to a person via `claim_invite()`. Codes are stored only as SHA-256
   hashes. A new link for a person revokes the old one and signs out the devices that used it.
+- **Invitation link for a circle** (`…/#g=XXXX-XXXX-XXXX-XXXX`, 7 days, 10 people): whoever opens it types a name and waits.
+  An admin of the circle says who it is; until then nobody new exists and the access rules turn the device away. The approval
+  is needed because a second account of the same human would see the reservations on their own list. Codes are made on the
+  devices, the database only gets their SHA-256 hashes (`013_join.sql`).
 - **Circles**: people only see lists of people they share a circle with (e.g. "Familie", later "Freunde").
 - **Admin**: the first person (`#setup`, works only while the database is empty) becomes admin and invites others.
 
 | Path | Purpose |
 |---|---|
 | `index.html`, `css/`, `js/` | the app (`js/views/*` one file per screen) |
-| `css/theme-neon.css`, `css/theme-xmas.css` | the two looks as color tokens (Neon Bento all year, Weihnachten 1 to 26 December or by choice), each light and dark |
+| `css/theme-edel.css`, `css/theme-xmas.css` | the two looks as color tokens (Edel all year, Edel Weihnachten 1 to 26 December or by choice), each light and dark; `theme-edel.css` also holds the seven person colors |
+| `css/edel.css`, `css/gift.css`, `js/gift.js` | the Edel shapes (gold lines, sharp corners, small capitals) and the presents: lists as packages with a ribbon in the person's color, what you get tied up with a bow and the tag "Von dir" |
 | `js/look.js` | picks look and light/dark before the first paint (plain script, saved per device) |
 | `fonts/`, `css/fonts.css` | self-hosted fonts (SIL Open Font License), so nothing is loaded from Google |
 | `js/price.js`, `js/importprice.js` | typed and imported prices become "12,50 €" or "25 $"; tests: `node js/price.test.mjs`, `node js/importprice.test.mjs` |
 | `js/drafts.js` | unfinished new wishes, kept on the device only (one entry per person and draft); test: `node js/drafts.test.mjs` |
+| `js/orview.js` | or-groups ("+ Oder …", one of them is enough): ordinary wishes with the same `wishes.or_group` (migration 015), shown together in one gold frame; test: `node js/orview.test.mjs` |
 | `js/importlist.js` | reads pasted lists (boxes, notes, several links) without losing a word; test: `node js/importlist.test.mjs` |
 | `js/aisort.js`, `js/aisortcall.js`, `js/aisortview.js` | "Mit KI sortieren": a raw list (messenger, notes) goes to Claude, but the answer only counts if every word, number, price and link is in the original text and every line ends up in a wish or is shown as left over; links are sent as numbers, never as addresses; test: `node js/aisort.test.mjs` (invented lists in `js/aisortlists.mjs`) |
 | `supabase/functions/sort-list/` | the edge function behind it (`claude-sonnet-5-5`, only for signed-in people, no text in logs, nothing stored; secret `ANTHROPIC_API_KEY`); test: `node supabase/functions/sort-list/request.test.mjs` |
 | `supabase/functions/link-preview/` | reads name, price and picture from a shop page; `shopimage.ts` finds the main picture of Amazon pages in the page itself (only addresses the page names, only from Amazon's picture server); test: `node supabase/functions/link-preview/shopimage.test.mjs` |
 | `js/share.js` | "Teilen" to the app: several lines or links open the import with the whole text, a single link the wish form; `sw.js` answers share addresses with the plain page, so the text does not reach GitHub Pages; test: `node js/share.test.mjs` |
 | `js/ownlink.js` | personal links and codes never become a wish, a draft, a chat message or a shop lookup; test: `node js/ownlink.test.mjs` |
+| `js/already.js` | the import: what stands on the own list already, or twice in the same text, only loses its tick and says why; compared on the device, only with the wishes the owner sees; test: `node js/already.test.mjs` |
 | `js/once.js` | importing a list never adds a wish twice, even if an answer got lost; test: `node js/once.test.mjs` |
 | `js/install.js`, `js/installplan.js` | "App installieren": catches the browser's install offer, once per device; drawn steps for browsers without one (`js/views/install*.js`); test: `node js/installplan.test.mjs` |
 | `js/invitetext.js` | the message that goes with a personal link |
 | `js/linkflow.js` | making a personal link in an order in which it can never get lost; test: `node js/linkflow.test.mjs` |
+| `js/join.js`, `js/joinrules.js`, `js/views/join.js`, `js/views/joinadmin.js` | the invitation link of a circle: asking, waiting, approving, and a warning if a name sounds like somebody who is in already; test: `node js/joinrules.test.mjs` |
 | `js/listview.js`, `js/listbar.js` | sorting, numbers and the big or slim view of a wish list, saved per device; order and numbers never depend on reservations; test: `node js/listview.test.mjs` |
 | `js/desk.js`, `css/desktop.css`, `js/views/homedesk.js` | the layout for wide screens (from 1000 px): list and details side by side, the overview as one bento |
 | `supabase/migrations/` | schema, access rules, functions, realtime/storage, ping |
 | `supabase/tests/access_test.sql` | access checks, run as one statement; ends with `RESULT x/y passed` and rolls back |
 | `supabase/tests/pulse_test.sql` | live hints: what the gifted person could find out from them; run the same way |
 | `supabase/tests/position_test.sql` | the order of wishes, and what its numbers could tell the gifted person; run the same way |
+| `supabase/tests/join_test.sql` | invitation links: nobody sees or becomes anything without an approval; run the same way |
 | `supabase/rollback/` | takes the migration with the same number back |
 | `.github/workflows/keep-alive.yml` | pings the free project every 3 days so it does not pause |
 

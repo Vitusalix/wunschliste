@@ -3,6 +3,7 @@ import { h, hostOf } from './ui.js';
 import { LIMITS } from './importlist.js';
 import { mergeItems, problemOf, withLost } from './aisort.js';
 import { personal, OWN_LINK } from './ownlink.js';
+import { markKnown } from './already.js';
 
 const KIND = { ignored: 'weggelassen', unassigned: 'nicht zugeordnet', link: 'Link ohne Wunsch' };
 
@@ -11,10 +12,13 @@ function checkItem(item) {
   if (item.problem) item.checked = false;
 }
 
-function wishRow(result, index, prepared, update, refresh) {
+function wishRow(result, index, prepared, update, refresh, again) {
   const item = result.items[index];
   const box = h('input', { type: 'checkbox', checked: item.checked, disabled: Boolean(item.problem), 'aria-label': 'Übernehmen' });
-  box.addEventListener('change', () => { item.checked = box.checked; update(); });
+  box.addEventListener('change', () => { item.checked = box.checked; item.off = false; update(); });
+  const known = h('span', { class: 'import-known' });
+  const sync = () => { known.textContent = item.known?.text || ''; box.checked = item.checked; };
+  sync();
   const name = h('input', { class: 'import-name', type: 'text', value: item.title, maxlength: LIMITS.title, 'aria-label': 'Name',
     placeholder: item.url ? 'Name wird im Shop gesucht' : 'Name' });
   const edited = (el, key) => el.addEventListener('change', () => {
@@ -24,7 +28,7 @@ function wishRow(result, index, prepared, update, refresh) {
     checkItem(item);
     // Redrawing now would swallow the tap on the next button, which is why this only happens if something changes.
     if (item.problem !== before) refresh();
-    else update();
+    else { again(); update(); }
   });
   edited(name, 'title');
   const note = item.note ? h('textarea', { class: 'import-note-edit', rows: 2, maxlength: LIMITS.note, 'aria-label': 'Notiz', value: item.note }) : null;
@@ -37,14 +41,15 @@ function wishRow(result, index, prepared, update, refresh) {
       checkItem(item);
       refresh();
     } }, 'In die Notiz')) : null;
-  return h('li', { class: 'import-ai' }, box, h('div', { class: 'grow' },
-    name, facts ? h('span', { class: 'muted small' }, facts) : null, note,
+  const row = h('li', { class: 'import-ai' }, box, h('div', { class: 'grow' },
+    name, known, facts ? h('span', { class: 'muted small' }, facts) : null, note,
     [...item.hints, item.problem].filter(Boolean).map((text) => h('span', { class: 'import-problem' }, text)), lost,
     index ? h('button', { class: 'btn ghost small import-merge', type: 'button', onClick: () => {
       result.items = mergeItems(result.items, index);
       checkItem(result.items[index - 1]);
       refresh();
     } }, 'Mit dem vorigen zusammenlegen') : null));
+  return { row, sync };
 }
 
 function leftoverRow(left, update) {
@@ -52,13 +57,19 @@ function leftoverRow(left, update) {
   box.addEventListener('change', () => { left.checked = box.checked; update(); });
   return h('li', null, h('label', { class: 'check' }, box, h('span', { class: 'grow' },
     h('span', null, left.text),
+    left.known ? h('span', { class: 'import-known' }, left.known.text) : null,
     h('span', { class: 'muted small' }, KIND[left.kind]))));
 }
 
 // Fills the list with the result. Returns a function that gives the ticked ones in the shape the import needs.
-export function showAi(list, result, prepared, update) {
+// mine: the own wishes as they were before the first try to add.
+export function showAi(list, result, prepared, update, mine = []) {
+  const mark = () => markKnown(result.items, mine, { leftovers: result.leftovers });
   const draw = () => {
-    const rows = result.items.map((_, i) => wishRow(result, i, prepared, update, () => { draw(); update(); }));
+    const refresh = () => { mark(); draw(); update(); };
+    const again = () => { mark(); made.forEach(({ sync }) => sync()); };
+    const made = result.items.map((_, i) => wishRow(result, i, prepared, update, refresh, again));
+    const rows = made.map(({ row }) => row);
     const open = result.leftovers.filter((l) => l.kind !== 'ignored');
     const put = result.leftovers.filter((l) => l.kind === 'ignored');
     const part = (title, some) => (some.length

@@ -75,7 +75,19 @@ function otherBrowser(apple, canCopy) {
   };
 }
 
-export function stepsFor(kind, { canCopy = false } = {}) {
+// Who came with the invitation link of a circle has no message with a link of their own: on an iPhone, where the app asks
+// for it once, the page has to hand it out first.
+function copyFirst() {
+  const { steps } = STEPS.ios;
+  return { steps: [
+    { copy: true, text: 'Tippe hier auf „Link kopieren“. Das ist dein eigener Link, den brauchst du gleich.' },
+    ...steps.slice(0, 4),
+    { ...steps[5], text: 'Drück lange in das Feld „Dein Link oder Code“, tippe auf „Einsetzen“ und dann auf „Los geht’s“.' },
+  ] };
+}
+
+export function stepsFor(kind, { canCopy = false, ownMessage = true } = {}) {
   if (kind.endsWith('-inapp')) return otherBrowser(kind === 'ios-inapp', canCopy);
+  if (kind === 'ios' && canCopy && !ownMessage) return copyFirst();
   return STEPS[kind] || STEPS.chrome;
 }

@@ -1,0 +1,107 @@
+// Mails, for four things only. Addresses are never logged and never sent back to a device.
+// { action: 'code', address }            -> a 6-digit code to the own new address (any signed-in person)
+// { action: 'invite', code, addresses }  -> the group link to up to 10 typed-in addresses (admin of that circle; not stored)
+// { action: 'announce', event }          -> "something new" to the circle of a new event (admin, once per event)
+// { action: 'remind' }                   -> the reminders due today; needs no sign-in, because each goes out only once anyway
+// The account: secrets SMTP_USER and SMTP_PASS (a Gmail app password), set by hand in Supabase, never in the repo.
+import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
+import { cleanAddress, isAddress, type Mail, sendMails } from './smtp.ts';
+import { announceMail, codeMail, groupLink, inviteMail, remindMail } from './texts.ts';
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+}
+
+// New API keys first; the legacy ones only as fallback (as in notify).
+function apiKey(newName: string, legacyName: string): string {
+  try {
+    const keys = JSON.parse(Deno.env.get(newName) || '{}');
+    if (keys.default) return keys.default;
+  } catch {
+    // fall through
+  }
+  return Deno.env.get(legacyName) ?? '';
+}
+
+async function send(mails: Mail[]): Promise<number> {
+  if (!mails.length) return 0;
+  const user = (Deno.env.get('SMTP_USER') ?? '').trim().toLowerCase();
+  const pass = (Deno.env.get('SMTP_PASS') ?? '').replace(/\s+/g, '');
+  if (!user || !pass) throw new Error('mail not set up');
+  const conn = await Deno.connectTls({ hostname: 'smtp.gmail.com', port: 465 });
+  const results = await sendMails(conn, { user, pass, fromName: 'Wunschliste', helo: 'wunschliste' }, mails);
+  const sent = results.filter(Boolean).length;
+  console.log('mail', sent, 'of', mails.length);
+  return sent;
+}
+
+function must<T>({ data, error }: { data: T | null; error: unknown }): T {
+  if (error) throw error;
+  return data as T;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  try {
+    const url = Deno.env.get('SUPABASE_URL')!;
+    const admin = createClient(url, apiKey('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY'), {
+      auth: { persistSession: false },
+    });
+    const body = await req.json().catch(() => ({}));
+
+    if (body?.action === 'remind') {
+      const due = must(await admin.rpc('mail_reminders_take')) as { weeks: number; mail: string }[];
+      return json({ sent: await send(due.map((d) => remindMail(d.mail, d.weeks))) });
+    }
+
+    // Everything else only for a signed-in device, and the database checks the rest as that device.
+    const asUser = createClient(url, apiKey('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY'), {
+      global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
+      auth: { persistSession: false },
+    });
+    const { data: { user } } = await asUser.auth.getUser();
+    if (!user) return json({ error: 'not signed in' }, 401);
+
+    if (body?.action === 'code') {
+      const address = cleanAddress(body.address);
+      if (!isAddress(address)) return json({ error: 'bad address' }, 400);
+      const code = must(await admin.rpc('mail_code_new', { uid: user.id, wanted: address })) as string | null;
+      if (!code) return json({ error: 'too many' }, 429);
+      const sent = await send([codeMail(address, code)]);
+      return sent ? json({ sent }) : json({ error: 'not sent' }, 502);
+    }
+
+    if (body?.action === 'invite') {
+      const link = groupLink(body.code);
+      const list = Array.isArray(body.addresses) ? body.addresses.map(cleanAddress) : [];
+      const addresses = [...new Set(list as string[])];
+      if (!link || !addresses.length || addresses.length > 10 || !addresses.every(isAddress)) {
+        return json({ error: 'bad request' }, 400);
+      }
+      const allowed = must(await asUser.rpc('admin_invite_mail_allow', { code: body.code, n: addresses.length }));
+      if (!allowed) return json({ error: 'too many' }, 429);
+      return json({ sent: await send(addresses.map((to) => inviteMail(to, link))), of: addresses.length });
+    }
+
+    if (body?.action === 'announce') {
+      if (typeof body.event !== 'string') return json({ error: 'bad request' }, 400);
+      const first = must(await asUser.rpc('admin_event_announce', { event: body.event }));
+      if (!first) return json({ sent: 0, reason: 'already announced' });
+      const addresses = must(await admin.rpc('mail_event_addresses', { event: body.event })) as string[];
+      return json({ sent: await send(addresses.map((to) => announceMail(to))) });
+    }
+
+    return json({ error: 'bad request' }, 400);
+  } catch (error) {
+    const text = String((error as Error)?.message ?? error);
+    console.warn('mail failed', text.replace(/[^\s@]+@[^\s@]+/g, '<address>'));
+    const known = ['mail not set up', 'admin only', 'unknown circle', 'unknown person', 'invalid link', 'bad address'];
+    return json({ error: known.includes(text) ? text : 'failed' }, 502);
+  }
+});

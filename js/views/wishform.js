@@ -8,15 +8,18 @@ import { formatPrice, detectCurrency, stripCurrency } from '../price.js';
 import { personal, OWN_LINK_FIX } from '../ownlink.js';
 import { noteAfterShop } from '../share.js';
 import { saveDraft, removeDraft, isEmpty, contentOf, makeAttempt, findSaved } from '../drafts.js';
+import { groupOf } from '../orview.js';
 
 const draftsChanged = () => dispatchEvent(new Event('wishlist-drafts'));
 
 // wish: existing wish to edit, or null. prefill for a new wish: { url, title } (quick add), { url, title, note, shared }
-// (shared to the app, js/share.js) or { draft }.
+// (shared to the app, js/share.js), { orWith } ("+ Oder …": one of the two is enough, js/orview.js) or { draft }.
 export function openWishForm(wish = null, prefill = {}) {
   const editing = Boolean(wish);
   const draft = (!editing && prefill.draft) || null;
   const start = draft || prefill;
+  const ownOpen = (id) => state.wishes.find((w) => w.id === id && w.owner_id === state.me?.id && !w.deleted_at && !w.gifted_at);
+  const orWith = editing ? null : ownOpen(prefill.orWith?.id || draft?.orWith); // from a draft only while that wish is there
   // Picture slots: { path } already stored, { file } picked or pasted, { file, shop } fetched from the shop.
   let items = pathsOf(wish).map((path) => ({ path }));
   const removed = [];
@@ -56,7 +59,7 @@ export function openWishForm(wish = null, prefill = {}) {
     drop: (offered) => { if (offered || !draft) drop(); else ended = true; },
   };
 
-  return sheet(editing ? 'Wunsch bearbeiten' : 'Neuer Wunsch', (close) => {
+  return sheet(editing ? 'Wunsch bearbeiten' : orWith ? 'Andere Möglichkeit' : 'Neuer Wunsch', (close) => {
     const url = h('input', { type: 'url', inputmode: 'url', maxlength: 2000, value: wish?.url || start.url || '',
       placeholder: 'Link aus dem Shop einfügen', autocomplete: 'off' });
     const title = h('input', { maxlength: 120, value: wish?.title || start.title || '',
@@ -94,6 +97,7 @@ export function openWishForm(wish = null, prefill = {}) {
     const note = h('textarea', { maxlength: 1000, rows: 3, placeholder: 'Größe, Farbe, was dir wichtig ist …' },
       wish?.note || start.note || '');
     const favorite = h('input', { type: 'checkbox', checked: Boolean(wish?.favorite || draft?.favorite) });
+    const keepGroup = groupOf(wish) ? h('input', { type: 'checkbox', checked: true }) : null; // unticked: an ordinary wish again
     const status = h('p', { class: 'autofill-status', 'aria-live': 'polite' });
     // What the shop has told, and what is still missing then. Said again when a picture comes or goes.
     let shopSaid = null; // null: no answer yet, false: nothing, true: something is filled in
@@ -120,7 +124,8 @@ export function openWishForm(wish = null, prefill = {}) {
 
     current = () => ({
       id: draftId, title: title.value, url: url.value, price: price.value, currency, note: note.value,
-      favorite: favorite.checked, autoTitle: lastAutoTitle === sharedName ? '' : lastAutoTitle, looked: Boolean(lookedUp) && lookedUp === url.value.trim(),
+      favorite: favorite.checked, orWith: orWith?.id || null,
+      autoTitle: lastAutoTitle === sharedName ? '' : lastAutoTitle, looked: Boolean(lookedUp) && lookedUp === url.value.trim(),
       shopImage: items.find((item) => item.shop)?.shop || pendingShop, photos: ownPhotos() || missingPhotos(), attempt,
     });
 
@@ -245,6 +250,7 @@ export function openWishForm(wish = null, prefill = {}) {
 
     const save = h('button', { class: 'btn primary', type: 'submit' }, editing ? 'Speichern' : 'Hinzufügen');
     const form = h('form', { class: 'stack', novalidate: true },
+      orWith ? h('p', { class: 'or-hint' }, `Oder statt „${orWith.title}“. Die anderen sehen: Eins davon reicht.`) : null,
       ownLink,
       field('Link (optional)', url, 'Mit Link füllt die App Name, Preis und Bild selbst aus.'),
       status,
@@ -254,6 +260,7 @@ export function openWishForm(wish = null, prefill = {}) {
       preview,
       field('Notiz (optional)', note),
       h('label', { class: 'check' }, favorite, h('span', null, '★ Herzenswunsch')),
+      keepGroup ? h('label', { class: 'check' }, keepGroup, h('span', null, 'Gehört zu „Eins davon reicht“')) : null,
       h('div', { class: 'field' },
         h('span', { class: 'field-label' }, `Bilder (optional, bis zu ${MAX_IMAGES})`),
         thumbs,
@@ -316,6 +323,7 @@ export function openWishForm(wish = null, prefill = {}) {
         note: note.value.trim() || null,
         favorite: favorite.checked,
       };
+      if (keepGroup && !keepGroup.checked) fields.or_group = null;
       if (!fields.title) {
         toast('Bitte gib dem Wunsch einen Namen.', 'error');
         title.focus();
@@ -335,12 +343,18 @@ export function openWishForm(wish = null, prefill = {}) {
         }
         fields.image_paths = paths;
         fields.image_path = null; // old single-picture column, replaced by image_paths
+        if (orWith) {
+          // The group as it is now (another device may have made one meanwhile); a wish without one gets one first. Is the
+          // other wish gone, this one is an ordinary wish. A repeated try finds the group made by the first one.
+          const other = ownOpen(orWith.id);
+          if (other) fields.or_group = groupOf(other) || await actions.joinOr([other.id]);
+        }
         if (editing) await actions.updateWish(wish.id, fields);
         else await addOnce(fields);
         if (!editing) drop();
         if (removed.length) removeImages(removed).catch(() => {});
         close(true);
-        toast(editing ? 'Gespeichert' : 'Wunsch hinzugefügt');
+        toast(editing ? 'Gespeichert' : orWith ? 'Möglichkeit hinzugefügt' : 'Wunsch hinzugefügt');
       });
     });
     holdsOwnLink();

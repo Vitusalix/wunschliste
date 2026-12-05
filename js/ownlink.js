@@ -12,7 +12,10 @@ const END = '(?![A-Za-z0-9])';
 // "#k=" with three groups of four is ours whatever the address; "?k=" and "&k=" are common in shops, so those only
 // count behind the address of this app.
 const IN_FRAGMENT = new RegExp(`#(?:[^\\s#]*&)?k=${SIGN}{4}-${SIGN}{4}-${SIGN}{4}${END}`);
-const IN_OURS = new RegExp(`[#?&]k=${GROUPS}${END}`);
+const IN_OURS = new RegExp(`[#?&](?:k=${GROUPS}|g=${GROUPS}-?${SIGN}{4})${END}`);
+// The invitation link of a whole circle, "#g=" with four groups (js/joinrules.js). Four groups alone are not refused:
+// vouchers look like that. The codes this device knows are refused in any spelling anyway.
+const GROUP_LINK = new RegExp(`#(?:[^\\s#]*&)?g=${SIGN}{4}-${SIGN}{4}-${SIGN}{4}-${SIGN}{4}${END}`);
 // A code on its own: capitals, not part of a longer number. Without a digit it could be three words.
 const ALONE = /(?:^|[^A-Za-z0-9-])([A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4})(?![A-Za-z0-9-])/g;
 const URLS = /(?:https?:\/\/|www\.)\S+/gi;
@@ -38,7 +41,7 @@ export function isPersonal(value, { bases = [PUBLIC], codes = [] } = {}) {
   return readings(value).some((text) => {
     const letters = bare(text);
     if (codes.some((code) => bare(code).length >= 12 && letters.includes(bare(code)))) return true;
-    if (IN_FRAGMENT.test(text)) return true;
+    if (IN_FRAGMENT.test(text) || GROUP_LINK.test(text)) return true;
     const ours = bases.some((base) => base && text.split(base).slice(1).some((rest) => IN_OURS.test(rest.split(/\s/)[0])));
     if (ours) return true;
     const words = text.replace(URLS, ' ');

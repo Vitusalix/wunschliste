@@ -1,10 +1,11 @@
 // Look of the app, loaded as a plain script in <head> so the right colors are there before the first paint.
-// Neon Bento all year; Weihnachten from 1 to 26 December or when chosen with the bauble button.
-// Light/dark: dark unless the person picks "Hell" or "Wie das Handy". Saved per device only.
+// Edel all year; Edel Weihnachten from 1 to 26 December or when chosen with the bauble button.
+// Light/dark: like the phone unless the person picks "Hell" or "Dunkel". Saved per device only.
 // A look picked by hand counts for the current calendar year, so next December starts festive again.
+// "neon" (the look before Edel, until December 2026) still stands in some phones and now means Edel.
 (() => {
   const KEY = 'wunschliste-look';
-  const THEME_COLORS = { neon: { dark: '#0a0b0f', light: '#ebe4d6' }, xmas: { dark: '#3a0711', light: '#7d0f22' } };
+  const THEME_COLORS = { edel: { dark: '#0f151f', light: '#fffdf8' }, xmas: { dark: '#561320', light: '#6e1824' } };
   const dark = matchMedia('(prefers-color-scheme: dark)');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -18,13 +19,14 @@
   const isChristmasTime = (now = new Date()) => now.getMonth() === 11 && now.getDate() <= 26;
   const lookChoice = () => {
     const saved = read();
-    return saved.lookYear === new Date().getFullYear() && ['neon', 'xmas'].includes(saved.look) ? saved.look : 'auto';
+    const look = saved.look === 'neon' ? 'edel' : saved.look;
+    return saved.lookYear === new Date().getFullYear() && ['edel', 'xmas'].includes(look) ? look : 'auto';
   };
-  const modeChoice = () => (['dark', 'light', 'auto'].includes(read().mode) ? read().mode : 'dark');
+  const modeChoice = () => (['dark', 'light', 'auto'].includes(read().mode) ? read().mode : 'auto');
   const currentLook = () => {
     const choice = lookChoice();
     if (choice !== 'auto') return choice;
-    return isChristmasTime() ? 'xmas' : 'neon';
+    return isChristmasTime() ? 'xmas' : 'edel';
   };
   const currentMode = () => {
     const choice = modeChoice();

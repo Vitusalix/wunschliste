@@ -2,12 +2,13 @@
 import { h, field, busy, toast } from '../ui.js';
 import { extractCode, claimCode, bootstrap } from '../supa.js';
 import { logo } from '../logo.js';
+import { typedGroupCode } from '../joinrules.js';
 
-export function renderGate(onReady, { setup = false } = {}) {
-  return setup ? setupForm(onReady) : codeForm(onReady);
+export function renderGate(onReady, { setup = false, onGroupCode = null } = {}) {
+  return setup ? setupForm(onReady) : codeForm(onReady, onGroupCode);
 }
 
-function codeForm(onReady) {
+function codeForm(onReady, onGroupCode) {
   const input = h('input', { autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false',
     placeholder: 'z. B. K7QM-2XTR-9HBW' });
   const go = h('button', { class: 'btn primary wide', type: 'submit' }, 'Los geht’s');
@@ -15,6 +16,11 @@ function codeForm(onReady) {
     field('Dein Link oder Code', input, 'Steht in der Nachricht mit deinem persönlichen Link.'), go);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
+    const group = onGroupCode && typedGroupCode(input.value); // the invitation link of a circle
+    if (group) {
+      onGroupCode(group);
+      return;
+    }
     const code = extractCode(input.value);
     if (code.length < 12) {
       toast('Bitte den ganzen Link oder Code einfügen.', 'error');
