@@ -16,3 +16,8 @@ main > .join-slot { padding: 14px 28px 0; margin: 0; }
 
 .page.join .btn.wide { margin-top: 14px; }
 @media (min-width: 1000px) { .page.join { max-width: 560px; } }
+
+/* The language before sign-in (js/views/gate.js langSwitch): the one in use is filled, like the choices under "Darstellung". */
+.lang-switch { justify-content: center; margin-top: 8px; }
+.lang-switch .btn[aria-pressed="true"] { background: var(--accent-fill, var(--accent)); color: var(--accent-ink, #fff);
+  border-color: var(--accent-fill, var(--accent)); font-weight: 600; }

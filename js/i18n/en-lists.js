@@ -22,7 +22,7 @@ export default {
   'Hier hat sich gerade etwas geändert. Bitte schau nochmal.': 'Something just changed here. Please have another look.',
   'Wieder freigegeben': 'Released again',
   'Ich besorge das': "I'll get this",
-  'Eingetragen. Die anderen sehen jetzt, dass du das besorgst.': "Saved. The others can now see that you're getting this.",
+  'Eingetragen. Die anderen sehen jetzt, dass du das besorgst.': "Noted. The others can now see that you're getting this.",
   'Doch nicht': 'Not after all',
   'Ist verschenkt': 'Given',
   'Schon übergeben?': 'Already handed over?',

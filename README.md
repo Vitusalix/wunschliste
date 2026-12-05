@@ -1,6 +1,6 @@
 # Wunschliste
 
-Small family wishlist web app (German UI). Everyone has their own list; the others reserve wishes
+Small family wishlist web app (German and English UI). Everyone has their own list; the others reserve wishes
 ("Ich besorge das") and chat per list, e.g. to buy something together. The person being gifted never
 receives reservations or chat messages of their own list. This is enforced by the database
 (row level security), not only hidden in the UI.
@@ -38,6 +38,7 @@ No personal data lives in this repository. Names, wishes and messages are stored
 | `supabase/functions/sort-list/` | the edge function behind it (`claude-sonnet-5-5`, only for signed-in people, no text in logs, nothing stored; secret `ANTHROPIC_API_KEY`); test: `node supabase/functions/sort-list/request.test.mjs` |
 | `js/trtext.js`, `js/translate.js` | translations German/English of what people write (wishes, gift ideas, chat): made once on the writer's device right before saving, stored next to the text (column `tr`, migration 018) so the same rules apply; links go out as numbers, personal links and codes never; `js/store.js` shows others' texts in the reader's language (`persons.lang`, chosen under "Darstellung"), `js/trview.js` is the "Original" switch below them, and the writer's device catches up on older texts; `js/trread.js`: who reads English gets texts of others that came without a translation translated on their own device and kept there only (never in the database, at most 120 texts per visit); tests: `node js/trtext.test.mjs`, `node js/trread.test.mjs` |
 | `supabase/functions/translate/` | the edge function behind it (`claude-haiku-5-5`, only for signed-in people, reads nothing from the database, no text in logs, nothing stored); test: `node supabase/functions/translate/request.test.mjs` |
+| `js/i18n.js`, `js/i18n/` | the app's own texts in German or English, in the language the person chose (`persons.lang`, before sign-in the one this device used last): German stays in the code and is the key, `t('Speichern')`; English lives in `js/i18n/en-*.js`, one file per area; dates and amounts follow (`en-GB`); switching draws the screen again at once; test: `node js/i18n.test.mjs` (English missing or left over, German left outside of `t()`, files over 400 lines), `node js/i18n/scan.mjs <files>` lists what is open in some files |
 | `js/aiprompt.js` | "Vorlage für deine KI" in the import: a prompt (German or English) for one's own assistant, whose list fits the import as it is (boxes, " – " between the parts, "Notiz:"/"Note:"); test: `node js/aiprompt.test.mjs` |
 | `supabase/functions/link-preview/` | reads name, price and picture from a shop page; `shopimage.ts` finds the main picture of Amazon pages in the page itself (only addresses the page names, only from Amazon's picture server); test: `node supabase/functions/link-preview/shopimage.test.mjs` |
 | `js/share.js` | "Teilen" to the app: several lines or links open the import with the whole text, a single link the wish form; `sw.js` answers share addresses with the plain page, so the text does not reach GitHub Pages; test: `node js/share.test.mjs` |

@@ -3,7 +3,7 @@
 import { h, icon, sheet, field, busy, toast, confirmSheet } from '../ui.js';
 import { state, nameOf, actions, potOfGift, potOfWish } from '../store.js';
 import { splitPot, euro, parseCents } from '../split.js';
-import { t, tn } from '../i18n.js';
+import { t, tn, lang } from '../i18n.js';
 
 const lower = (id) => (id === state.me.id ? t('du') : nameOf(id));
 
@@ -87,7 +87,8 @@ export function wishPotBlock(wish, res) {
   return potBlock(potOfWish(wish.id), { target: { wish: wish.id }, payerId: res.reserved_by, people });
 }
 
-const typed = (cents) => (cents == null ? '' : (cents / 100).toFixed(cents % 100 ? 2 : 0).replace('.', ','));
+// "12,50" in German, "12.50" in English (parseCents reads both)
+const typed = (cents) => (cents == null ? '' : (cents / 100).toFixed(cents % 100 ? 2 : 0).replace('.', lang() === 'en' ? '.' : ','));
 
 function openPotForm(pot, { target, people }) {
   const inPot = new Map((pot?.shares || []).map((s) => [s.person_id, s]));
