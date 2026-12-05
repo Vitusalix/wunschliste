@@ -10,6 +10,7 @@ import { shownPrice } from '../price.js';
 import { wishSection, isSlim, slimRow, wishNo, detailTitle } from '../listbar.js';
 import { arrange, tally, groupState } from '../orview.js';
 import { snippet } from './chatparts.js';
+import { ideasSection } from './ideas.js';
 
 export function renderList(ownerId) {
   const owner = person(ownerId);
@@ -38,7 +39,8 @@ export function renderList(ownerId) {
         h('p', null, 'Ihr könnt im Chat schon mal Ideen sammeln.')),
     gifted.length ? h('details', { class: 'gifted' },
       h('summary', null, `Schon verschenkt (${gifted.length})`),
-      h('ul', { class: 'cards' }, gifted.map(giftedCard))) : null);
+      h('ul', { class: 'cards' }, gifted.map(giftedCard))) : null,
+    ideasSection(owner));
 }
 
 export function listHeader(owner, active) {
