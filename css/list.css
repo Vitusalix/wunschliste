@@ -90,3 +90,11 @@
 .is-slim .or-head { margin-bottom: 4px; }
 .is-slim .or-sep { padding-block: 3px; font-size: 0.95rem; }
 .or-hint { margin: 0; padding: 10px 12px; border-left: 3px solid var(--gold); background: var(--surface-2); font-size: 0.92rem; }
+
+/* Gift ideas below someone else's wishes (js/views/ideas.js) */
+.ideas { margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--frame); }
+.ideas-title { margin: 0 0 10px; font: 600 1.35rem/1.2 var(--font-display); }
+.ideas .cards { margin-bottom: 12px; }
+.idea-by { margin: 4px 0 0; font-size: 0.86rem; color: var(--muted); }
+.idea-own { margin-top: 10px; justify-content: flex-end; }
+.add-idea { width: 100%; justify-content: center; }

@@ -3,6 +3,7 @@ import { sb, suffix } from './supa.js';
 import { refusePersonal } from './ownlink.js';
 import { sortWishes } from './listview.js';
 import { orJoin } from './orgroup.js';
+import { removeImages } from './images.js';
 
 export const state = {
   me: null,
@@ -12,6 +13,7 @@ export const state = {
   wishes: [],
   reservations: [],
   messages: [],
+  gifts: [], // ideas for others (016_gifts.sql); never one for me
   loaded: false,
 };
 
@@ -30,7 +32,7 @@ function must({ data, error }) {
 }
 
 export async function loadAll() {
-  const [persons, circles, members, wishes, reservations, messages] = await Promise.all([
+  const [persons, circles, members, wishes, reservations, messages, gifts] = await Promise.all([
     sb.from('persons').select('id, display_name, is_admin, created_at').order('created_at'),
     sb.from('circles').select('id, name, created_at').order('created_at'),
     sb.from('circle_members').select('circle_id, person_id'),
@@ -38,6 +40,7 @@ export async function loadAll() {
     sb.from('reservations').select('id, wish_id, reserved_by, created_at'),
     sb.from('messages').select('id, list_owner_id, author_id, body, reply_to, wish_id, created_at')
       .order('created_at', { ascending: false }).limit(1000),
+    sb.rpc('gift_list'),
   ]);
   state.persons = must(persons);
   state.circles = must(circles);
@@ -45,6 +48,7 @@ export async function loadAll() {
   state.wishes = sortWishes(must(wishes)); // also for places without a choice of sorting, like the chat
   state.reservations = must(reservations);
   state.messages = must(messages).reverse();
+  state.gifts = gifts.error ? [] : gifts.data || []; // without 016 on the server there are simply no ideas yet
   const me = state.persons.find((p) => p.id === state.me?.id);
   if (me) state.me = me;
   state.loaded = true;
@@ -125,6 +129,17 @@ export function totalUnread() {
   return others().reduce((sum, p) => sum + unreadCount(p.id), 0);
 }
 
+// Ideas for this person that I may see, in the order they were noted.
+export function giftsFor(personId) {
+  return state.gifts.filter((g) => g.recipient_id === personId);
+}
+
+// Circles this person and I are both in: an idea belongs to one of them.
+export function sharedCircles(personId) {
+  const mine = new Set(state.members.filter((m) => m.person_id === state.me?.id).map((m) => m.circle_id));
+  return circlesOf(personId).filter((c) => mine.has(c.id));
+}
+
 export function messageById(id) {
   return state.messages.find((m) => m.id === id);
 }
@@ -202,4 +217,22 @@ export const actions = {
     return row.id;
   },
   deleteMessage: (id) => act(sb.from('messages').delete().eq('id', id)),
+  // Gift ideas: only through the functions of 016. fields: { title, url, price, note, image_paths }.
+  addGift: async (circle, recipient, fields) => {
+    checkWish(fields);
+    must(await sb.rpc('gift_add', { circle, recipient, ...fields }));
+    await reloadAfterAdding();
+  },
+  updateGift: (gift, fields) => {
+    checkWish(fields);
+    return act(sb.rpc('gift_update', { gift, ...fields }));
+  },
+  // The idea first; its pictures after, so a failed delete loses nothing.
+  deleteGift: async (gift) => {
+    const paths = state.gifts.find((g) => g.id === gift)?.image_paths || [];
+    await act(sb.rpc('gift_delete', { gift }));
+    removeImages(paths).catch(() => {});
+  },
+  buyGift: (gift, buy) => act(sb.rpc('gift_buy', { gift, buy })),
+  giftGiven: (gift, gifted) => act(sb.rpc('gift_gifted', { gift, gifted })),
 };
