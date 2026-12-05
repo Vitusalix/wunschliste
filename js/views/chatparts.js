@@ -98,7 +98,7 @@ export function bubble(message, onTap) {
     if (event.key === 'Enter' && event.target === body) onTap(message);
   });
   return h('li', { class: `bubble ${mine ? 'mine' : ''}`, id: `m-${message.id}` },
-    mine ? null : avatar(author?.display_name || '?', 'small'),
+    mine ? null : avatar(author?.display_name || '?', 'small', author?.photo_path),
     body);
 }
 

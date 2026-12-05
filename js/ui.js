@@ -69,8 +69,19 @@ export function toneOf(name) {
   for (const ch of name || '?') hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
   return `tone-${hash % 7}`;
 }
-export function avatar(name, size = '') {
-  return h('span', { class: `avatar ${size} ${toneOf(name)}` }, (name || '?').trim().charAt(0).toUpperCase());
+// photo: the storage path of a profile photo (019), shown over the letter once it has loaded.
+let photoUrl = null;
+export function setPhotoSource(load) { photoUrl = load; } // js/photos.js: path -> Promise<url>
+export function avatar(name, size = '', photo = null) {
+  const node = h('span', { class: `avatar ${size} ${toneOf(name)}` }, (name || '?').trim().charAt(0).toUpperCase());
+  if (photo && photoUrl) {
+    const img = h('img', { class: 'avatar-photo', alt: '' });
+    img.addEventListener('load', () => node.classList.add('has-photo'));
+    img.addEventListener('error', () => img.remove());
+    node.append(img);
+    photoUrl(photo).then((url) => { img.src = url; }, () => img.remove());
+  }
+  return node;
 }
 
 export function relTime(iso) {

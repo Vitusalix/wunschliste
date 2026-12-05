@@ -49,7 +49,7 @@ export function listHeader(owner, active) {
   const unread = unreadCount(owner.id);
   return h('header', { class: 'page-head' },
     h('a', { class: 'back', href: '#/' }, icon('back'), 'Übersicht'),
-    h('div', { class: 'title-row' }, avatar(owner.display_name, 'big'), h('h1', null, owner.display_name)),
+    h('div', { class: 'title-row' }, avatar(owner.display_name, 'big', owner.photo_path), h('h1', null, owner.display_name)),
     h('nav', { class: 'tabs', 'aria-label': 'Ansicht' },
       h('a', { class: `tab ${active === 'wishes' ? 'active' : ''}`, href: `#/p/${owner.id}` }, icon('gift'), 'Wünsche'),
       h('a', { class: `tab ${active === 'chat' ? 'active' : ''}`, href: `#/p/${owner.id}/chat` }, icon('chat'), 'Chat',

@@ -12,6 +12,7 @@ import { draftList } from './draftcards.js';
 import { wishSection, isSlim, slimRow, wishNo, detailTitle } from '../listbar.js';
 import { orTitle } from '../orview.js';
 import { orSiblings } from '../orgroup.js';
+import { photoButton } from './photoform.js';
 
 export { openWishForm };
 
@@ -25,7 +26,7 @@ export function renderMyList() {
   const node = h('div', { class: 'page desk-list' },
     h('header', { class: 'page-head' },
       h('a', { class: 'back', href: '#/' }, icon('back'), 'Übersicht'),
-      h('h1', null, 'Meine Wünsche')),
+      h('div', { class: 'title-row' }, photoButton(), h('h1', null, 'Meine Wünsche'))),
     h('p', { class: 'secret-note' }, icon('lock'),
       'Was die anderen davon besorgen, bleibt für dich geheim. So bleibt es eine Überraschung.'),
     quickAdd(),

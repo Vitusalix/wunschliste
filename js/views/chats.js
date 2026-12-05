@@ -25,7 +25,7 @@ function chatRow({ person, last, unread }) {
   const line = last ? `${nameOf(last.author_id)}: ${snippet(last.body, 60)}` : 'Noch keine Nachrichten';
   return h('li', null,
     h('a', { class: `card person-card chat-row ${unread ? 'has-unread' : ''}`, href: `#/p/${person.id}/chat` },
-      avatar(person.display_name),
+      avatar(person.display_name, '', person.photo_path),
       h('span', { class: 'grow' },
         h('span', { class: 'chat-row-head' },
           h('span', { class: 'card-title' }, `Chat zu ${person.display_name}`),

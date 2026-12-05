@@ -63,7 +63,7 @@ async function withTr(build, columns, extra) {
 
 export async function loadAll() {
   const [persons, circles, members, wishes, reservations, messages, gifts, pots, giftTr] = await Promise.all([
-    withTr((cols) => sb.from('persons').select(cols).order('created_at'), 'id, display_name, is_admin, created_at', 'lang'),
+    withTr((cols) => sb.from('persons').select(cols).order('created_at'), 'id, display_name, is_admin, created_at, photo_path', 'lang'),
     sb.from('circles').select('id, name, created_at').order('created_at'),
     sb.from('circle_members').select('circle_id, person_id'),
     sb.from('wishes').select('*').order('created_at'),

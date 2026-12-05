@@ -58,7 +58,7 @@ function personRow(p, refresh) {
     ? `auf ${p.devices === 1 ? 'einem Gerät' : `${p.devices} Geräten`} angemeldet`
     : (p.has_link ? 'Link verschickt, noch nicht geöffnet' : 'noch kein Link');
   return h('li', { class: 'card person-admin' },
-    h('div', { class: 'row' }, avatar(p.display_name),
+    h('div', { class: 'row' }, avatar(p.display_name, '', p.photo_path),
       h('div', { class: 'grow' },
         h('div', { class: 'card-title' }, p.display_name, isMe ? ' (du)' : '', p.is_admin ? ' · Verwaltung' : ''),
         h('div', { class: 'muted small' }, status),
