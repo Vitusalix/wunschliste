@@ -1,0 +1,67 @@
+// Test: node js/trtext.test.mjs   Every text in here is invented.
+import assert from 'node:assert/strict';
+import { chunks, langOf, missing, prepareRow, rowTr, shown, TR_LIMITS } from './trtext.js';
+import { checkTexts, LIMITS } from '../supabase/functions/translate/request.ts';
+
+let passed = 0;
+const test = (name, fn) => { fn(); passed += 1; console.log(`ok  ${name}`); };
+
+test('the limits are the same in the app and in the function', () => {
+  assert.deepEqual(TR_LIMITS, { count: LIMITS.count, text: LIMITS.text, chars: LIMITS.chars });
+});
+test('a person reads English only if they chose it', () => {
+  assert.deepEqual([langOf({ lang: 'en' }), langOf({ lang: 'de' }), langOf({}), langOf(null), langOf({ lang: 'fr' })], ['en', 'de', 'de', 'de', 'de']);
+});
+test('links go out as numbers, empty fields stay home, and the function takes what the app sends', () => {
+  const p = prepareRow('w1', { title: 'Jacke', note: 'in Grün https://shop.example/a?x=1 oder www.laden.example/b', price: '' });
+  assert.deepEqual(p.texts, [{ id: 'w1.title', text: 'Jacke' }, { id: 'w1.note', text: 'in Grün [Link 1] oder [Link 2]' }]);
+  assert.deepEqual(p.links, { 'w1.title': [], 'w1.note': ['https://shop.example/a?x=1', 'www.laden.example/b'] });
+  assert.ok('texts' in checkTexts({ texts: p.texts }));
+});
+test('personal links and codes never leave, a field of only links has nothing to translate', () => {
+  const p = prepareRow('m1', { body: 'mein Link: https://vitusalix.github.io/wunschliste/#k=K7QM-2XTR-9HBW', note: 'https://shop.example/x' });
+  assert.deepEqual(p.texts, []);
+  assert.deepEqual(rowTr('m1', { body: 'x', note: 'https://shop.example/x' }, p, {}), { body: { lang: 'none' }, note: { lang: 'none' } });
+});
+test('pieces stay within count and length, nothing is lost or doubled', () => {
+  const texts = Array.from({ length: 95 }, (_, i) => ({ id: `t${i}`, text: 'x'.repeat(i % 7 === 0 ? 1900 : 50) }));
+  const parts = chunks(texts);
+  assert.deepEqual(parts.flat(), texts);
+  for (const part of parts) {
+    assert.ok(part.length <= TR_LIMITS.count);
+    assert.ok(part.reduce((s, t) => s + t.text.length, 0) <= TR_LIMITS.chars);
+    assert.ok('texts' in checkTexts({ texts: part }));
+  }
+});
+test('the answer becomes tr: other language only, links back in place', () => {
+  const fields = { title: 'Jacke', note: 'in Grün [x] https://shop.example/a' };
+  const p = prepareRow('w1', fields);
+  const tr = rowTr('w1', fields, p, {
+    'w1.title': { lang: 'de', en: 'Jacket' },
+    'w1.note': { lang: 'de', en: 'in green [x] [Link 1]' },
+  });
+  assert.deepEqual(tr, { title: { lang: 'de', en: 'Jacket' }, note: { lang: 'de', en: 'in green [x] https://shop.example/a' } });
+});
+test('a translation that lost, added or doubled a link is not used; a missing answer leaves the field out', () => {
+  const fields = { title: 'A', note: 'B https://shop.example/a', body: 'C' };
+  const p = prepareRow('r', fields);
+  assert.deepEqual(rowTr('r', fields, p, { 'r.note': { lang: 'de', en: 'B' }, 'r.title': { lang: 'de', en: 'A [Link 1]' } }),
+    { title: { lang: 'de' }, note: { lang: 'de' } });
+  assert.deepEqual(rowTr('r', fields, p, { 'r.note': { lang: 'de', en: '[Link 1] B [Link 1]' } }), { note: { lang: 'de' } });
+  assert.equal(rowTr('r', { title: 'A' }, prepareRow('r', { title: 'A' }), {}), null);
+});
+test('what a reader sees: the translation into their language, else the text itself', () => {
+  const row = { title: 'Jacke', note: 'Grün', body: '', tr: { title: { lang: 'de', en: 'Jacket' }, note: { lang: 'none' } } };
+  assert.deepEqual(shown(row, 'title', 'en'), { text: 'Jacket', translated: true, original: 'Jacke' });
+  assert.deepEqual(shown(row, 'title', 'de'), { text: 'Jacke', translated: false });
+  assert.deepEqual(shown(row, 'note', 'en'), { text: 'Grün', translated: false });
+  assert.deepEqual(shown({ title: 'Jacke', tr: null }, 'title', 'en'), { text: 'Jacke', translated: false });
+  assert.deepEqual(shown({ title: 'Jacke', tr: { title: { lang: 'de', en: '' } } }, 'title', 'en'), { text: 'Jacke', translated: false });
+  assert.deepEqual(shown({ title: 'Jacke', tr: { title: 'x' } }, 'title', 'en'), { text: 'Jacke', translated: false });
+});
+test('missing: a field with text but no tr entry', () => {
+  assert.equal(missing({ title: 'A', note: null, tr: null }, ['title', 'note']), true);
+  assert.equal(missing({ title: 'A', note: '', tr: { title: { lang: 'none' } } }, ['title', 'note']), false);
+  assert.equal(missing({ title: 'A', note: 'B', tr: { title: { lang: 'de' } } }, ['title', 'note']), true);
+});
+console.log(`\n${passed} passed`);
