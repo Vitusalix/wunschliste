@@ -32,9 +32,16 @@ function must({ data, error }) {
   return data;
 }
 
+// photo_path comes with 019; without it on the server everybody simply keeps their letter.
+async function loadPersons() {
+  const query = (columns) => sb.from('persons').select(columns).order('created_at');
+  const first = await query('id, display_name, is_admin, created_at, photo_path');
+  return first.error?.code === '42703' ? query('id, display_name, is_admin, created_at') : first;
+}
+
 export async function loadAll() {
   const [persons, circles, members, wishes, reservations, messages, gifts, pots] = await Promise.all([
-    sb.from('persons').select('id, display_name, is_admin, created_at').order('created_at'),
+    loadPersons(),
     sb.from('circles').select('id, name, created_at').order('created_at'),
     sb.from('circle_members').select('circle_id, person_id'),
     sb.from('wishes').select('*').order('created_at'),

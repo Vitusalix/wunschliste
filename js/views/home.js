@@ -79,7 +79,7 @@ function personCard(p) {
   const pct = total ? Math.round((taken / total) * 100) : 0;
   return h('li', null,
     h('a', { class: `card person-card package ${toneOf(p.display_name)}`, href: `#/p/${p.id}` },
-      avatar(p.display_name),
+      avatar(p.display_name, '', p.photo_path),
       h('span', { class: 'grow' },
         h('span', { class: 'card-title' }, p.display_name),
         h('span', { class: 'person-meta' }, lines.join(' · ')),

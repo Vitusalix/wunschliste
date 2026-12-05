@@ -65,7 +65,7 @@ function personTile(p) {
   const free = sortWishes(open, 'fav').filter((wish) => !reservationOf(wish.id)).slice(0, 3);
   const unread = unreadCount(p.id);
   return tile(`bento-person package ${toneOf(p.display_name)}`, null, wrapping(),
-    h('a', { class: 'bento-head', href: `#/p/${p.id}` }, avatar(p.display_name),
+    h('a', { class: 'bento-head', href: `#/p/${p.id}` }, avatar(p.display_name, '', p.photo_path),
       h('span', { class: 'bento-who' }, p.display_name),
       unread ? h('span', { class: 'badge', title: 'neue Nachrichten' }, icon('chat'), String(unread)) : null,
       h('span', { class: 'chev', 'aria-hidden': 'true' }, '›')),
