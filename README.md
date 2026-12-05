@@ -56,6 +56,9 @@ No personal data lives in this repository. Names, wishes and messages are stored
 | `supabase/tests/pulse_test.sql` | live hints: what the gifted person could find out from them; run the same way |
 | `supabase/tests/position_test.sql` | the order of wishes, and what its numbers could tell the gifted person; run the same way |
 | `supabase/tests/join_test.sql` | invitation links: nobody sees or becomes anything without an approval; run the same way |
+| `js/feedback.js`, `js/views/feedback.js`, `js/views/tickets.js` | feedback like small tickets (migration 021): "Feedback geben" and "Meine Rückmeldungen" on the help page, a dot at the "?" when there is an answer, the list with status and answer for admins under "Verwaltung"; admins get a mail per new ticket (kind only, never the text) |
+| `js/errors.js`, `js/reportrules.js`, `js/version.js` | unexpected errors (script errors, uncaught promises, failed server calls) reported by themselves, counted together and limited per device; what a report or a ticket may carry: the kind of page only (never whose list), "gift action" for everything about gifts, messages without quoted text, links, ids or addresses; a daily mail to the admins if there were any; test: `node js/reportrules.test.mjs`. `js/version.js` is the day of the last change, set with every change to main |
+| `supabase/tests/feedback_test.sql` | tickets and error reports: nobody reads others' tickets, only admins answer, limits, the mail parts; run the same way |
 | `supabase/rollback/` | takes the migration with the same number back |
 | `.github/workflows/keep-alive.yml` | pings the free project every 3 days so it does not pause |
 
