@@ -18,6 +18,7 @@ import { startWorker } from './push.js';
 import { renderAdmin } from './views/admin.js';
 import { renderHelp } from './views/help.js';
 import { renderTermine } from './views/termine.js';
+import { renderMoney } from './views/money.js';
 import { renderInstall } from './views/install.js';
 import { renderJoin } from './views/join.js';
 import { joinBanner, placeBanner, watchJoins } from './views/joinadmin.js';
@@ -37,6 +38,7 @@ function route() {
   if (parts[0] === 'admin') return { key: 'admin' };
   if (parts[0] === 'hilfe') return { key: 'help' };
   if (parts[0] === 'termine') return { key: 'termine' };
+  if (parts[0] === 'geld') return { key: 'money' };
   if (parts[0] === 'installieren') return { key: 'install' };
   return { key: 'home' };
 }
@@ -79,6 +81,7 @@ function render(force = false) {
   else if (key === 'admin') view = renderAdmin(() => render(true));
   else if (key === 'help') view = renderHelp();
   else if (key === 'termine') view = renderTermine(() => render(true));
+  else if (key === 'money') view = renderMoney();
   else if (key === 'install') {
     view = renderInstall();
     update = () => {}; // it redraws itself

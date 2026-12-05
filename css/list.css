@@ -98,3 +98,23 @@
 .idea-by { margin: 4px 0 0; font-size: 0.86rem; color: var(--muted); }
 .idea-own { margin-top: 10px; justify-content: flex-end; }
 .add-idea { width: 100%; justify-content: center; }
+
+/* Shared costs on a card and the page "Was zahle ich an wen" (js/views/pot.js, js/views/money.js) */
+.tiles > .tile-wide { grid-column: 1 / -1; }
+.pot { display: flex; flex-direction: column; gap: 6px; }
+.pot-line { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-size: 0.92rem; }
+.pot-line .icon { flex: none; margin-top: 2px; color: var(--gold); }
+.pot-mine { margin: 0; font-weight: 600; font-size: 0.92rem; }
+.pot .row { flex-wrap: wrap; }
+.pot-people { gap: 4px; }
+.pot-person { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); }
+.pot-person input[inputmode] { width: 8.5em; }
+.pot-who { flex: 1; min-width: 0; }
+.money-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.money-open { font-weight: 600; }
+.money-lines { list-style: none; margin: 8px 0 0; padding: 0; }
+.money-line .check { font-weight: 500; border-top: 1px solid var(--line); }
+.money-line.done .grow, .money-line.done .money-cents { text-decoration: line-through; color: var(--muted); }
+.money-cents { font-variant-numeric: tabular-nums; }
+.status.taken:has(> .pot) { flex-wrap: wrap; }
+.status > .pot { flex: 1 1 100%; }

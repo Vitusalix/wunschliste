@@ -1,7 +1,7 @@
 // Someone else's list: reserve wishes, see who gets what. The owner never receives any of this.
 import { h, icon, busy, toast, confirmSheet, safeUrl, hostOf, avatar, toneOf } from '../ui.js';
 import { bow, wrapping, markWrapped, justWrapped } from '../gift.js';
-import { state, person, nameOf, reservationOf, unreadCount, messagesOf, actions } from '../store.js';
+import { state, person, nameOf, reservationOf, unreadCount, messagesOf, actions, potOfWish } from '../store.js';
 import { wishCover } from '../images.js';
 import { openGallery } from '../gallery.js';
 import { chatAbout, focusPendingWish } from '../nav.js';
@@ -11,6 +11,7 @@ import { wishSection, isSlim, slimRow, wishNo, detailTitle } from '../listbar.js
 import { arrange, tally, groupState } from '../orview.js';
 import { snippet } from './chatparts.js';
 import { ideasSection } from './ideas.js';
+import { wishPotBlock, potLoss } from './pot.js';
 
 export function renderList(ownerId) {
   const owner = person(ownerId);
@@ -90,7 +91,8 @@ async function giveBack(wish, res, button) {
   askedFor.add(res.id);
   try {
     const ok = await confirmSheet('Doch nicht besorgen?',
-      `Der Wunsch „${wish.title}“ ist dann wieder frei, und andere können ihn besorgen.`, 'Ja, wieder freigeben', false, true);
+      `Der Wunsch „${wish.title}“ ist dann wieder frei, und andere können ihn besorgen.${potLoss(potOfWish(wish.id))}`,
+      'Ja, wieder freigeben', false, true);
     focusAfterQuestion(wish, button);
     if (!ok) return;
     const now = state.wishes.find((w) => w.id === wish.id);
@@ -144,6 +146,8 @@ function giverParts(wish) {
     status = h('div', { class: 'status taken' }, h('span', { class: 'pill taken' }, icon('check'),
       `${nameOf(res.reserved_by)} besorgt das`), bow('grey'));
   }
+  const pot = wishPotBlock(wish, res); // shared costs (017), inside the status so every view of a wish shows them
+  if (pot) status.append(pot);
   const talk = state.messages.filter((m) => m.wish_id === wish.id).length;
   const chat = h('button', { class: 'btn ghost small chat-about', type: 'button',
     onClick: () => chatAbout(wish.owner_id, wish.id) }, icon('chat'), talk ? `Im Chat (${talk})` : 'Im Chat besprechen');
@@ -178,7 +182,11 @@ function giverDetail(wish, n) {
 function deletedCard(wish, owner) {
   const res = reservationOf(wish.id);
   const release = h('button', { class: 'btn ghost small', type: 'button' }, 'Freigeben');
-  release.addEventListener('click', () => busy(release, () => actions.release(res.id)));
+  release.addEventListener('click', async () => {
+    const loss = potLoss(potOfWish(wish.id)); // only ask when shared costs would go with it
+    if (loss && !(await confirmSheet('Freigeben?', loss.trim(), 'Ja, freigeben', false, true))) return;
+    busy(release, () => actions.release(res.id));
+  });
   const done = h('button', { class: 'btn ghost small', type: 'button' }, icon('check'), 'Habe ich trotzdem');
   done.addEventListener('click', () => busy(done, () => actions.setGifted(wish.id, true)));
   return h('li', { class: 'card wish warn', id: `w-${wish.id}` },
@@ -200,6 +208,7 @@ function giftedCard(wish) {
     h('div', { class: 'wish-body' },
       h('div', { class: 'wish-title' }, wish.title),
       h('div', { class: 'muted' }, res ? `verschenkt von ${nameOf(res.reserved_by)}` : 'verschenkt'),
+      wishPotBlock(wish, res),
       undo));
 }
 

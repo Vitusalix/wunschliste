@@ -14,6 +14,7 @@ export const state = {
   reservations: [],
   messages: [],
   gifts: [], // ideas for others (016_gifts.sql); never one for me
+  pots: [], // shared costs of ideas and reserved wishes (017_costs.sql); never one for a present for me
   loaded: false,
 };
 
@@ -32,7 +33,7 @@ function must({ data, error }) {
 }
 
 export async function loadAll() {
-  const [persons, circles, members, wishes, reservations, messages, gifts] = await Promise.all([
+  const [persons, circles, members, wishes, reservations, messages, gifts, pots] = await Promise.all([
     sb.from('persons').select('id, display_name, is_admin, created_at').order('created_at'),
     sb.from('circles').select('id, name, created_at').order('created_at'),
     sb.from('circle_members').select('circle_id, person_id'),
@@ -41,6 +42,7 @@ export async function loadAll() {
     sb.from('messages').select('id, list_owner_id, author_id, body, reply_to, wish_id, created_at')
       .order('created_at', { ascending: false }).limit(1000),
     sb.rpc('gift_list'),
+    sb.rpc('pot_list'),
   ]);
   state.persons = must(persons);
   state.circles = must(circles);
@@ -49,6 +51,7 @@ export async function loadAll() {
   state.reservations = must(reservations);
   state.messages = must(messages).reverse();
   state.gifts = gifts.error ? [] : gifts.data || []; // without 016 on the server there are simply no ideas yet
+  state.pots = pots.error ? [] : pots.data || []; // the same for 017
   const me = state.persons.find((p) => p.id === state.me?.id);
   if (me) state.me = me;
   state.loaded = true;
@@ -138,6 +141,14 @@ export function giftsFor(personId) {
 export function sharedCircles(personId) {
   const mine = new Set(state.members.filter((m) => m.person_id === state.me?.id).map((m) => m.circle_id));
   return circlesOf(personId).filter((c) => mine.has(c.id));
+}
+
+// The shared costs of an idea or of a reserved wish, if someone noted them.
+export function potOfGift(giftId) {
+  return state.pots.find((p) => p.gift_id === giftId);
+}
+export function potOfWish(wishId) {
+  return state.pots.find((p) => p.wish_id === wishId);
 }
 
 export function messageById(id) {
@@ -235,4 +246,21 @@ export const actions = {
   },
   buyGift: (gift, buy) => act(sb.rpc('gift_buy', { gift, buy })),
   giftGiven: (gift, gifted) => act(sb.rpc('gift_gifted', { gift, gifted })),
+  // Shared costs (017). The payer notes the total, then who is in and fixed amounts; anyone in ticks off "paid".
+  // Several calls, in an order that never breaks the rule "fixed amounts <= total" on the way: out and back to an equal
+  // part first, then the total, then who is new, then the fixed amounts. amounts: [{ person, cents }] (cents null: equal).
+  savePot: async ({ pot = null, gift = null, wish = null, total, payerIn, join = [], leave = [], amounts = [] }) => {
+    const call = async (name, args) => must(await sb.rpc(name, args));
+    if (pot) {
+      for (const person of leave) await call('share_join', { pot, person, take_part: false });
+      for (const { person } of amounts) if (!join.includes(person)) await call('share_cents', { pot, person, cents: null });
+    }
+    const id = await call('pot_set', { gift, wish, total_cents: total, payer_in: payerIn });
+    for (const person of join) await call('share_join', { pot: id, person, take_part: true });
+    for (const { person, cents } of amounts) if (cents != null) await call('share_cents', { pot: id, person, cents });
+    await loadAll();
+  },
+  deletePot: (pot) => act(sb.rpc('pot_delete', { pot })),
+  joinPot: (pot, takePart) => act(sb.rpc('share_join', { pot, person: state.me.id, take_part: takePart })),
+  settleShare: (pot, person, settled) => act(sb.rpc('share_settled', { pot, person, settled })),
 };
