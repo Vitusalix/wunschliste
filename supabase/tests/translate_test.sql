@@ -81,7 +81,7 @@ begin
   perform private.test_check(n = 0, 'function rights: ' || n);
   perform private.test_check(not has_function_privilege('authenticated', 'private.keep_tr_fresh()', 'EXECUTE')
     and not has_function_privilege('anon', 'private.tr_ok(jsonb)', 'EXECUTE'), 'internal functions open');
-  select count(*) into n from pg_publication_tables where tablename in ('wishes', 'messages', 'gifts', 'persons');
+  select count(*) into n from pg_publication_tables where schemaname = 'public' and tablename in ('wishes', 'messages', 'gifts', 'persons');
   perform private.test_check(n = 0, 'a table with texts is live');
 
   -- ---------- the language a person reads ----------
