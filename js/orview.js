@@ -33,11 +33,15 @@ export function arrange(sorted) {
 // The wishes in the order they are shown, numbered one after the other.
 export const flatten = (blocks) => blocks.flatMap((block) => block.wishes);
 
-// "X von Y Wünschen schon vergeben": a group counts once, and as taken as soon as one of its wishes is.
-export function tally(blocks, isTaken) {
+// "X von Y Wünschen schon vergeben": a group counts once, and as taken as soon as one of its wishes is. The same count
+// everywhere (overview, list); without isTaken (the own list) only how many there are, nothing about reservations.
+export function tally(blocks, isTaken = () => false) {
   const taken = blocks.filter((block) => block.wishes.some(isTaken)).length;
   return { taken, total: blocks.length };
 }
+
+// How many wishes a list has, a group counted once.
+export const wishCount = (wishes) => arrange(wishes).length;
 
 // What a group says to those who give, from the reservations of its wishes (who: reserver id per taken wish).
 export function groupState(who, me) {

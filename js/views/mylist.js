@@ -64,7 +64,7 @@ function quickAdd() {
   const owner = state.me.id;
   const input = h('input', { class: 'quick-input', autocomplete: 'off', enterkeyhint: 'go',
     value: typed.owner === owner ? typed.text : '',
-    placeholder: 'Link einfügen oder Wunsch eintippen', 'aria-label': 'Neuer Wunsch' });
+    placeholder: 'Link oder Wunsch tippen', 'aria-label': 'Neuer Wunsch' }); // short: whole even on a 320 px phone
   input.addEventListener('input', () => { typed = { owner, text: input.value }; });
   const go = h('button', { class: 'btn primary icon-only', type: 'submit', 'aria-label': 'Hinzufügen' }, icon('plus'));
   const form = h('form', { class: 'quick-add' }, input, go);

@@ -1,6 +1,6 @@
 // Unit test for js/orview.js. Run: node js/orview.test.mjs (invented wishes only)
 import assert from 'node:assert/strict';
-import { groupOf, arrange, flatten, tally, groupState, orTitle } from './orview.js';
+import { groupOf, arrange, flatten, tally, groupState, orTitle, wishCount } from './orview.js';
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed += 1; console.log(`ok  ${name}`); };
@@ -36,6 +36,14 @@ test('a group counts once, and as taken as soon as one of its wishes is', () => 
   assert.deepEqual(tally(blocks, (x) => x.id === 'c'), { taken: 1, total: 3 });
   assert.deepEqual(tally(blocks, (x) => ['b', 'c', 'd'].includes(x.id)), { taken: 2, total: 3 });
   assert.deepEqual(tally([], () => true), { taken: 0, total: 0 });
+  assert.deepEqual(tally(blocks), { taken: 0, total: 3 }); // the own list: nothing about reservations
+});
+
+test('overview and list count the same: a group once', () => {
+  const list = [w('a'), w('b', 'g'), w('c', 'g'), w('d', 'h'), w('e')]; // h has one wish left: an ordinary wish
+  assert.equal(wishCount(list), 4);
+  assert.equal(wishCount(list), tally(arrange(list)).total);
+  assert.equal(wishCount([]), 0);
 });
 
 test('what a group says to those who give', () => {

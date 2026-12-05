@@ -5,9 +5,10 @@ import { christmasButton } from '../chrome.js';
 import { desk } from '../desk.js';
 import { renderHomeDesk } from './homedesk.js';
 import { state, others, openWishesOf, reservationOf, unreadCount, circlesOf, totalUnread } from '../store.js';
+import { arrange, tally, wishCount } from '../orview.js';
 
 export function renderHome() {
-  const mine = openWishesOf(state.me.id).length;
+  const mine = wishCount(openWishesOf(state.me.id)); // an or-group counts once, as in the lists
   const people = others();
   const myCircles = circlesOf(state.me.id);
 
@@ -57,13 +58,13 @@ function chatsTile() {
 
 function personCard(p) {
   const open = openWishesOf(p.id);
-  const taken = open.filter((w) => reservationOf(w.id)).length;
+  const { taken, total } = tally(arrange(open), (w) => Boolean(reservationOf(w.id))); // the same count as on the list
   const mineCount = open.filter((w) => reservationOf(w.id)?.reserved_by === state.me.id).length;
   const unread = unreadCount(p.id);
   const lines = [];
   if (!open.length) lines.push('noch keine Wünsche');
-  else lines.push(`${plural(open.length, 'Wunsch', 'Wünsche')}, ${taken} vergeben`);
-  const pct = open.length ? Math.round((taken / open.length) * 100) : 0;
+  else lines.push(`${plural(total, 'Wunsch', 'Wünsche')}, ${taken} vergeben`);
+  const pct = total ? Math.round((taken / total) * 100) : 0;
   return h('li', null,
     h('a', { class: `card person-card package ${toneOf(p.display_name)}`, href: `#/p/${p.id}` },
       avatar(p.display_name),
