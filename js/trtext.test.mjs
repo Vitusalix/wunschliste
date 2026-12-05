@@ -42,6 +42,12 @@ test('the answer becomes tr: other language only, links back in place', () => {
   });
   assert.deepEqual(tr, { title: { lang: 'de', en: 'Jacket' }, note: { lang: 'de', en: 'in green [x] https://shop.example/a' } });
 });
+test('a "translation" that is the text itself is not kept, so no "Original" switch shows', () => {
+  const fields = { title: 'LEGO Technic 42115' };
+  const tr = rowTr('w2', fields, prepareRow('w2', fields), { 'w2.title': { lang: 'de', en: 'LEGO Technic 42115' } });
+  assert.deepEqual(tr, { title: { lang: 'de' } });
+  assert.equal(localize({ title: fields.title, tr }, ['title'], 'en').tr_shown, undefined);
+});
 test('a translation that lost, added or doubled a link is not used; a missing answer leaves the field out', () => {
   const fields = { title: 'A', note: 'B https://shop.example/a', body: 'C' };
   const p = prepareRow('r', fields);

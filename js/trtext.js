@@ -72,7 +72,8 @@ export function rowTr(key, fields, prepared, answers) {
     const one = { lang: answer.lang };
     for (const lang of LANGS) {
       const text = typeof answer[lang] === 'string' ? withLinks(answer[lang], prepared.links[id]) : null;
-      if (text && lang !== answer.lang && answer.lang !== 'none') one[lang] = text;
+      // A "translation" that is the text itself (brands, model numbers) is not kept: nothing to switch to.
+      if (text && text.trim() !== value.trim() && lang !== answer.lang && answer.lang !== 'none') one[lang] = text;
     }
     tr[field] = one;
   }
