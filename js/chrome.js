@@ -1,7 +1,8 @@
 // The frame around every screen: top bar, bottom tab bar, the bauble button and the "Darstellung" sheet.
 // The look itself (colors, light/dark, Christmas) is handled by js/look.js (window.wishlistLook).
 import { h, icon, avatar, sheet, toast } from './ui.js';
-import { state, others, totalUnread, onChange } from './store.js';
+import { state, others, totalUnread, onChange, actions, canTranslate } from './store.js';
+import { langOf } from './trtext.js';
 import { celebrate } from './fx.js';
 import { logo } from './logo.js';
 import { waiting } from './join.js';
@@ -78,6 +79,18 @@ function choiceGroup(label, options, current, onPick) {
         'aria-checked': String(value === current), onClick: () => onPick(value) }, text))));
 }
 
+// What others write (wishes, ideas, chat) in my language (018). Saved for me, so it applies on every device.
+function langChoice(draw) {
+  return [
+    choiceGroup('Sprache', [['de', 'Deutsch'], ['en', 'English']], langOf(state.me), (value) => {
+      if (value === langOf(state.me)) return;
+      actions.setLang(value).then(draw, () => toast('Sprache nicht gespeichert, bitte noch einmal versuchen'));
+    }),
+    h('p', { class: 'field-hint' }, 'Was andere schreiben (Wünsche, Ideen, Chat), zeigt die App in dieser Sprache, '
+      + 'übersetzt von einer KI. Darunter kannst du immer das Original ansehen. Gilt für dich auf allen Geräten.'),
+  ];
+}
+
 export function openLookSheet() {
   sheet('Darstellung', () => {
     const body = h('div', { class: 'stack' });
@@ -87,7 +100,8 @@ export function openLookSheet() {
       h('p', { class: 'field-hint' }, 'Automatisch heißt: vom 1. bis 26. Dezember Edel Weihnachten, sonst Edel.'),
       choiceGroup('Hell oder dunkel', [['auto', 'Wie das Handy'], ['light', 'Hell'], ['dark', 'Dunkel']],
         look().modeChoice(), (value) => { look().setMode(value); draw(); }),
-      h('p', { class: 'field-hint' }, 'Gilt nur auf diesem Gerät.'));
+      h('p', { class: 'field-hint' }, 'Gilt nur auf diesem Gerät.'),
+      ...(canTranslate() ? langChoice(draw) : []));
     draw();
     return body;
   });

@@ -3,6 +3,7 @@ import { h, icon, sheet, safeUrl, hostOf, relTime, avatar } from '../ui.js';
 import { state, person, nameOf, reservationOf, messageById, wishById } from '../store.js';
 import { wishImage, pathsOf } from '../images.js';
 import { showWish } from '../nav.js';
+import { trSwitch } from '../trview.js';
 
 const URL_RE = /\bhttps?:\/\/[^\s<>"']+|\bwww\.[a-z0-9-]+\.[^\s<>"']+/gi;
 
@@ -87,7 +88,8 @@ export function bubble(message, onTap) {
   h('div', { class: 'bubble-meta' }, mine ? 'Du' : nameOf(message.author_id), ' · ', relTime(message.created_at)),
   message.reply_to ? quote(message) : null,
   wish ? wishRef(wish) : null,
-  h('div', { class: 'bubble-text' }, linkify(message.body)));
+  h('div', { class: 'bubble-text' }, linkify(message.body)),
+  trSwitch('messages', message));
   body.addEventListener('click', (event) => {
     if (event.target.closest('a, button')) return;
     onTap(message);

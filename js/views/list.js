@@ -12,6 +12,7 @@ import { arrange, tally, groupState } from '../orview.js';
 import { snippet } from './chatparts.js';
 import { ideasSection } from './ideas.js';
 import { wishPotBlock, potLoss } from './pot.js';
+import { trSwitch } from '../trview.js';
 
 export function renderList(ownerId) {
   const owner = person(ownerId);
@@ -78,6 +79,7 @@ function wishMore(wish) {
   const url = safeUrl(wish.url);
   return [
     wish.note ? h('p', { class: 'wish-note' }, wish.note) : null,
+    trSwitch('wishes', wish),
     url ? h('a', { class: 'btn ghost small', href: url, target: '_blank', rel: 'noopener noreferrer' },
       icon('link'), hostOf(url)) : null,
   ];
