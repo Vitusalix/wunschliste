@@ -11,6 +11,7 @@ import { wishSection, isSlim, slimRow, wishNo, detailTitle } from '../listbar.js
 import { arrange, tally, groupState } from '../orview.js';
 import { snippet } from './chatparts.js';
 import { ideasSection } from './ideas.js';
+import { wishPotBlock } from './pot.js';
 
 export function renderList(ownerId) {
   const owner = person(ownerId);
@@ -144,6 +145,8 @@ function giverParts(wish) {
     status = h('div', { class: 'status taken' }, h('span', { class: 'pill taken' }, icon('check'),
       `${nameOf(res.reserved_by)} besorgt das`), bow('grey'));
   }
+  const pot = wishPotBlock(wish, res); // shared costs (017), inside the status so every view of a wish shows them
+  if (pot) status.append(pot);
   const talk = state.messages.filter((m) => m.wish_id === wish.id).length;
   const chat = h('button', { class: 'btn ghost small chat-about', type: 'button',
     onClick: () => chatAbout(wish.owner_id, wish.id) }, icon('chat'), talk ? `Im Chat (${talk})` : 'Im Chat besprechen');
@@ -200,6 +203,7 @@ function giftedCard(wish) {
     h('div', { class: 'wish-body' },
       h('div', { class: 'wish-title' }, wish.title),
       h('div', { class: 'muted' }, res ? `verschenkt von ${nameOf(res.reserved_by)}` : 'verschenkt'),
+      wishPotBlock(wish, res),
       undo));
 }
 

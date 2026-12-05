@@ -6,6 +6,7 @@ import { wishCover } from '../images.js';
 import { openGallery } from '../gallery.js';
 import { shownPrice } from '../price.js';
 import { openIdeaForm } from './ideaform.js';
+import { giftPotBlock } from './pot.js';
 
 export function ideasSection(owner) {
   const circles = sharedCircles(owner.id);
@@ -66,6 +67,7 @@ function ideaCard(gift, owner, circle) {
       url ? h('a', { class: 'btn ghost small', href: url, target: '_blank', rel: 'noopener noreferrer' }, icon('link'), hostOf(url)) : null,
       h('p', { class: 'idea-by' }, circle ? `${by} · ${circle}` : by),
       status,
+      giftPotBlock(gift),
       gift.created_by === me ? ownButtons(gift, owner) : null));
 }
 
@@ -91,5 +93,6 @@ function givenCard(gift) {
     h('div', { class: 'wish-body' },
       h('div', { class: 'wish-title' }, gift.title),
       h('div', { class: 'muted' }, gift.buyer_id ? `verschenkt von ${nameOf(gift.buyer_id)}` : 'verschenkt'),
+      giftPotBlock(gift),
       undo));
 }

@@ -10,6 +10,7 @@ import { pickWish } from '../listbar.js';
 import { sortWishes } from '../listview.js';
 import { arrange, tally, wishCount } from '../orview.js';
 import { snippet } from './chatparts.js';
+import { hasMoney, moneyMeta } from './money.js';
 
 const tile = (cls, label, ...children) => h('section', { class: `card bento ${cls}` },
   label ? h('h2', { class: 'bento-label' }, label) : null, children);
@@ -46,7 +47,8 @@ function getTile() {
   const got = others().flatMap((p) => openWishesOf(p.id)).filter((wish) => reservationOf(wish.id)?.reserved_by === state.me.id);
   return tile('bento-get', 'Das besorgst du', got.length
     ? h('div', { class: 'bento-lines' }, got.map((wish) => line(wish, nameOf(wish.owner_id))))
-    : h('p', { class: 'muted' }, 'Noch nichts. Such dir in einer Liste etwas aus.'));
+    : h('p', { class: 'muted' }, 'Noch nichts. Such dir in einer Liste etwas aus.'),
+  hasMoney() ? h('a', { class: 'btn ghost small', href: '#/geld' }, icon('euro'), `Was zahle ich an wen · ${moneyMeta()}`) : null);
 }
 
 function personTile(p) {

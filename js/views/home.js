@@ -6,6 +6,7 @@ import { desk } from '../desk.js';
 import { renderHomeDesk } from './homedesk.js';
 import { state, others, openWishesOf, reservationOf, unreadCount, circlesOf, totalUnread } from '../store.js';
 import { arrange, tally, wishCount } from '../orview.js';
+import { hasMoney, moneyMeta } from './money.js';
 
 export function renderHome() {
   const mine = wishCount(openWishesOf(state.me.id)); // an or-group counts once, as in the lists
@@ -36,7 +37,8 @@ export function renderHome() {
         h('span', null,
           h('span', { class: 'card-title' }, 'Meine Wünsche'),
           h('span', { class: 'tile-meta' }, mine ? plural(mine, 'Wunsch', 'Wünsche') : 'Noch leer'))),
-      chatsTile()),
+      chatsTile(),
+      moneyTile()),
     groups.map((group) => h('section', { class: 'group' },
       h('h2', null, group.title),
       group.people.length
@@ -54,6 +56,16 @@ function chatsTile() {
       h('span', { class: 'card-title' }, 'Alle Chats'),
       h('span', { class: 'tile-meta' }, unread ? plural(unread, 'neue Nachricht', 'neue Nachrichten') : 'Alles gelesen')),
     unread ? h('span', { class: 'badge', 'aria-label': `${unread} neue Nachrichten` }, String(unread)) : null);
+}
+
+// Only for whoever shares costs of a present (017): what is still open, and the way to "Was zahle ich an wen".
+function moneyTile() {
+  if (!hasMoney()) return null;
+  return h('a', { class: 'card tile tile-wide', href: '#/geld' },
+    h('span', { class: 'tile-icon' }, icon('euro')),
+    h('span', null,
+      h('span', { class: 'card-title' }, 'Was zahle ich an wen'),
+      h('span', { class: 'tile-meta' }, moneyMeta())));
 }
 
 function personCard(p) {
