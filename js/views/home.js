@@ -55,7 +55,7 @@ function chatsTile() {
     h('span', null,
       h('span', { class: 'card-title' }, 'Alle Chats'),
       h('span', { class: 'tile-meta' }, unread ? plural(unread, 'neue Nachricht', 'neue Nachrichten') : 'Alles gelesen')),
-    unread ? h('span', { class: 'badge', 'aria-label': `${unread} neue Nachrichten` }, String(unread)) : null);
+    unread ? h('span', { class: 'badge', 'aria-label': plural(unread, 'neue Nachricht', 'neue Nachrichten') }, String(unread)) : null);
 }
 
 // Only for whoever shares costs of a present (017): what is still open, and the way to "Was zahle ich an wen".

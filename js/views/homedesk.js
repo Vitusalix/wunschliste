@@ -43,10 +43,18 @@ function myTile() {
     h('a', { class: 'btn primary', href: '#/me' }, 'Liste öffnen'));
 }
 
+// An idea as a line: opens the list of the person it is for, where the ideas are.
+function ideaLine(gift) {
+  return h('button', { class: 'bento-line', type: 'button', onClick: () => { location.hash = `#/p/${gift.recipient_id}`; } },
+    picture(gift, 'bento-pic'), h('span', { class: 'bento-name' }, gift.title),
+    h('span', { class: 'bento-right' }, `Idee · ${nameOf(gift.recipient_id)}`));
+}
+
 function getTile() {
   const got = others().flatMap((p) => openWishesOf(p.id)).filter((wish) => reservationOf(wish.id)?.reserved_by === state.me.id);
-  return tile('bento-get', 'Das besorgst du', got.length
-    ? h('div', { class: 'bento-lines' }, got.map((wish) => line(wish, nameOf(wish.owner_id))))
+  const ideas = state.gifts.filter((g) => g.buyer_id === state.me.id && !g.gifted_at); // ideas I get (016)
+  return tile('bento-get', 'Das besorgst du', got.length || ideas.length
+    ? h('div', { class: 'bento-lines' }, got.map((wish) => line(wish, nameOf(wish.owner_id))), ideas.map(ideaLine))
     : h('p', { class: 'muted' }, 'Noch nichts. Such dir in einer Liste etwas aus.'),
   hasMoney() ? h('a', { class: 'btn ghost small', href: '#/geld' }, icon('euro'), `Was zahle ich an wen · ${moneyMeta()}`) : null);
 }

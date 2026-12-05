@@ -22,11 +22,21 @@ export function potSummary(pot) {
     const ids = lines.map((l) => l.person_id);
     const verb = ids.length > 1 ? 'geben' : ids[0] === state.me.id ? 'gibst' : 'gibt';
     const equal = lines.every((l) => !l.fixed);
-    parts.push(equal
-      ? capital(`${names(ids)} ${verb} dazu, je ${euro(part)}`)
-      : `Dazu: ${lines.map((l) => `${lower(l.person_id)} ${euro(l.cents)}`).join(', ')}`);
+    let text;
+    if (!equal) text = `Dazu: ${lines.map((l) => `${lower(l.person_id)} ${euro(l.cents)}`).join(', ')}`;
+    else if (ids.length > 1) text = capital(`${names(ids)} ${verb} dazu, je ${euro(part)}`);
+    else text = capital(`${names(ids)} ${verb} ${euro(part)} dazu`);
+    parts.push(text);
   }
   return parts.join(' · ');
+}
+
+// For the question before giving a present back or deleting an idea: what of the shared costs goes with it.
+export function potLoss(pot) {
+  if (!pot) return '';
+  const n = (pot.shares || []).length;
+  const who = n ? `, ${n === 1 ? '1 Person gibt' : `${n} Leute geben`} dazu` : '';
+  return ` Die Kostenaufteilung (${euro(pot.total_cents)}${who}) wird dabei für alle gelöscht, auch die Haken „bezahlt“.`;
 }
 
 // target: { gift } or { wish }; payerId: who gets it; people: who may join besides the payer (never the gifted person).
@@ -119,7 +129,7 @@ function openPotForm(pot, { target, people }) {
       h('label', { class: 'check' }, payerIn, h('span', null, 'Ich zahle selbst mit')),
       ids.length ? h('div', { class: 'field pot-people' }, h('span', { class: 'field-label' }, 'Wer gibt dazu?'),
         rows.map((r) => h('div', { class: 'pot-person' },
-          h('label', { class: 'check grow' }, r.box, h('span', null, nameOf(r.id))), r.amount)),
+          h('label', { class: 'check pot-who' }, r.box, h('span', null, nameOf(r.id))), r.amount)),
         h('span', { class: 'field-hint' }, 'Ohne Betrag teilen sich alle den Rest gleich. Jede:r kann sich auch selbst eintragen.'))
         : null,
       preview,

@@ -1,12 +1,12 @@
 // Gift ideas on someone else's list, below their wishes: noted by the others of a circle, never shown to the
 // person themselves (016_gifts.sql). Who noted an idea changes or deletes it; anyone else of the circle can get it.
 import { h, icon, busy, toast, confirmSheet, safeUrl, hostOf } from '../ui.js';
-import { state, nameOf, giftsFor, sharedCircles, actions } from '../store.js';
+import { state, nameOf, giftsFor, sharedCircles, actions, potOfGift } from '../store.js';
 import { wishCover } from '../images.js';
 import { openGallery } from '../gallery.js';
 import { shownPrice } from '../price.js';
 import { openIdeaForm } from './ideaform.js';
-import { giftPotBlock } from './pot.js';
+import { giftPotBlock, potLoss } from './pot.js';
 
 export function ideasSection(owner) {
   const circles = sharedCircles(owner.id);
@@ -43,7 +43,8 @@ function ideaCard(gift, owner, circle) {
   } else if (mine) {
     const back = h('button', { class: 'btn ghost small', type: 'button' }, 'Doch nicht');
     back.addEventListener('click', async () => {
-      const ok = await confirmSheet('Doch nicht besorgen?', `Die Idee „${gift.title}“ ist dann wieder frei.`, 'Ja, wieder freigeben', false, true);
+      const ok = await confirmSheet('Doch nicht besorgen?', `Die Idee „${gift.title}“ ist dann wieder frei.${potLoss(potOfGift(gift.id))}`,
+        'Ja, wieder freigeben', false, true);
       if (ok) busy(back, () => actions.buyGift(gift.id, false));
     });
     const done = h('button', { class: 'btn ghost small', type: 'button' }, icon('check'), 'Ist verschenkt');
@@ -76,7 +77,8 @@ function ownButtons(gift, owner) {
   const remove = h('button', { class: 'btn danger-ghost small', type: 'button' }, 'Löschen');
   remove.addEventListener('click', async () => {
     const buyer = gift.buyer_id && gift.buyer_id !== state.me.id ? ` ${nameOf(gift.buyer_id)} besorgt sie gerade.` : '';
-    const ok = await confirmSheet('Idee löschen?', `„${gift.title}“ ist dann für alle weg.${buyer}`, 'Löschen', true, true);
+    const ok = await confirmSheet('Idee löschen?', `„${gift.title}“ ist dann für alle weg.${buyer}${potLoss(potOfGift(gift.id))}`,
+      'Löschen', true, true);
     if (ok) busy(remove, async () => { await actions.deleteGift(gift.id); toast('Idee gelöscht'); });
   });
   return h('div', { class: 'row idea-own' }, edit, remove);
