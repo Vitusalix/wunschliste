@@ -47,7 +47,7 @@ function plain(d: Design): string {
   ].join('\n').trim();
 }
 
-function mail(to: string, subject: string, day: Day, lang: Lang, d: Design): Mail {
+export function mail(to: string, subject: string, day: Day, lang: Lang, d: Design): Mail {
   const design = { ...d, xmas: isAdvent(day), lang };
   return { to, subject, text: plain(design), html: renderHtml(design) };
 }
