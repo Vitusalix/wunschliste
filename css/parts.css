@@ -65,6 +65,15 @@ a.card.tile { position: relative; flex-direction: column; align-items: flex-star
 .gifted summary { cursor: pointer; color: var(--muted); font-weight: 650; padding: 8px 0; }
 .gifted .cards { margin-top: 8px; }
 .gifted-card { opacity: 0.92; }
+/* help: a part that opens on a tap ("App neu installieren"), so that the page stays short */
+.help-more > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; }
+.help-more > summary::-webkit-details-marker { display: none; }
+.help-more > summary h2 { margin: 0; }
+.help-more > summary::after { content: "+"; flex: none; font: 600 1.6rem/1 var(--font-body); color: var(--accent); }
+.help-more[open] > summary::after { content: "–"; }
+.help-more > .stack { margin-top: 14px; }
+.help-more h3 { margin: 4px 0 -6px; font-size: 1.05rem; }
+.help-steps { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; }
 
 .empty { text-align: center; padding: 26px 12px; color: var(--muted); }
 .empty-title { font-family: var(--font-display); font-size: 1.2rem; color: var(--ink); margin-bottom: 6px; }

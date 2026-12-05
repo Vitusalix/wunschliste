@@ -1,7 +1,41 @@
-// Help: how it works, how to put it on the home screen, own code for other devices.
+// Help: how it works, how to put it on the home screen, a new install, own code for other devices.
 import { h, icon, toast } from '../ui.js';
 import { savedCode, formatCode, inviteLink } from '../supa.js';
+import { state } from '../store.js';
 import { installEntry } from './install.js';
+
+// "App neu installieren", folded: Android takes a new icon or start colour only with a new install; everything else
+// comes by itself. The own link has to be safe first. Without a code on this device the steps are not shown at all:
+// whoever uninstalls then may not get back in without the person who runs the list.
+function reinstall(code) {
+  const steps = (items) => h('ol', { class: 'help-steps' }, items.map((text) => h('li', null, text)));
+  return h('details', { class: 'card help-more' },
+    h('summary', null, h('h2', null, 'App neu installieren')),
+    h('div', { class: 'stack' },
+      h('p', null, 'Nur nötig, wenn das Zeichen auf dem Startbildschirm oder die Farben beim Start nicht stimmen. Sonst nie: '
+        + 'Alles andere bringt die App von selbst auf den neuen Stand.'),
+      code ? [
+        h('p', null, h('strong', null, 'Zuerst deinen Link sichern. '), 'Tippe unten auf „Meinen Link kopieren“ und schick ihn '
+          + 'dir selbst, zum Beispiel in einer Nachricht oder Notiz. Angefangene Entwürfe vorher fertig machen.'),
+        h('h3', null, 'Android'),
+        steps(['Das Zeichen der Wunschliste gedrückt halten und „Deinstallieren“ wählen. Fragt das Handy, ob auch Daten '
+          + 'gelöscht werden sollen: Nein.', 'Die Wunschliste in Chrome öffnen, zum Beispiel über deinen gesicherten Link.',
+        'Auf die drei Punkte tippen, dann auf die Zeile mit „Installieren“ oder „Startbildschirm“.',
+        'Bist du danach abgemeldet, öffne deinen gesicherten Link.']),
+        h('h3', null, 'iPhone'),
+        steps(['Das Zeichen der Wunschliste gedrückt halten und löschen.',
+          'Die Wunschliste in Safari öffnen, zum Beispiel über deinen gesicherten Link.',
+          'Auf das Teilen-Zeichen tippen, dann auf „Zum Home-Bildschirm“ und „Hinzufügen“.',
+          'Über das neue Zeichen öffnen. Die App fragt einmal nach deinem Link: den gesicherten Link einsetzen.']),
+        h('p', { class: 'muted small' }, 'Bilder zu jedem Schritt zeigt „App installieren“ weiter oben, sobald die '
+          + 'Wunschliste im Browser offen ist.'),
+      ] : [
+        h('p', { class: 'warn-text' }, 'Auf diesem Gerät ist kein Code gespeichert. Bitte NICHT deinstallieren, sonst '
+          + 'kommst du vielleicht nicht mehr rein. Bitte zuerst die Person, die die Wunschliste verwaltet, um deinen Link.'),
+        state.me?.is_admin ? h('p', { class: 'muted small' }, 'Du verwaltest selbst? Dann über Verwaltung → bei „(du)“ → '
+          + '„Link teilen“. Dein alter Link gilt danach nicht mehr.') : null,
+      ]));
+}
 
 export function renderHelp() {
   const code = savedCode();
@@ -41,6 +75,7 @@ export function renderHelp() {
       installEntry(),
       h('p', { class: 'muted small' }, 'Auf dem iPhone fragt die App beim ersten Öffnen vom Home-Bildschirm einmal nach deinem '
         + 'Code (steht unten).')),
+    reinstall(code),
     h('section', { class: 'card stack' },
       h('h2', null, 'Dein persönlicher Code'),
       code
