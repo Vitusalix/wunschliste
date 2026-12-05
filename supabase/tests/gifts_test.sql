@@ -98,6 +98,8 @@ begin
     and has_function_privilege('authenticated', 'public.gift_buy(uuid, boolean)', 'EXECUTE'), 'app users cannot call gift_list or gift_buy');
   select count(*) into n from storage.buckets where id = 'gift-images' and not public;
   perform private.test_check(n = 1, 'no private bucket gift-images');
+  -- Supabase refuses to delete files by SQL unless this is set, as the Storage API does for its own statements.
+  perform set_config('storage.allow_delete_query', 'true', true);
 
   -- ---------- Ben and Cara note ideas for Anna ----------
   set local role authenticated;
