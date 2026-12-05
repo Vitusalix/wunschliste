@@ -42,11 +42,11 @@ begin
   -- what the caller sees: per pot "what:total(payer_in):name=cents+paid,...", e.g. "a:6000:Cara=-,Alma=2000+"
   create function private.test_pots() returns text
   language sql set search_path = '' as $f$
-    select coalesce(string_agg(q.line, ' ' order by q.line), '') from (
+    select coalesce(string_agg(q.line, ' ' order by q.line collate "C"), '') from (
       select coalesce((select g.title from public.gift_list() g where g.id = p.gift_id),
         (select w.title from public.wishes w where w.id = p.wish_id)) || ':' || p.total_cents
         || case when p.payer_in then '' else '(out)' end || ':'
-        || coalesce((select string_agg(z.v, ',' order by z.v) from (
+        || coalesce((select string_agg(z.v, ',' order by z.v collate "C") from (
           select coalesce((select x.display_name from public.persons x where x.id = (s->>'person_id')::uuid), '?')
             || '=' || coalesce(s->>'cents', '-') || case when s->>'settled_at' is null then '' else '+' end as v
           from jsonb_array_elements(p.shares) s) z), '') as line
