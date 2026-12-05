@@ -1,12 +1,15 @@
 // Mails, for four things only. Addresses are never logged and never sent back to a device.
-// { action: 'code', address }            -> a 6-digit code to the own new address (any signed-in person)
-// { action: 'invite', code, addresses }  -> the group link to up to 10 typed-in addresses (admin of that circle; not stored)
+// { action: 'code', address, lang }            -> a 6-digit code to the own new address (any signed-in person)
+// { action: 'invite', code, addresses, lang }  -> the group link to up to 10 typed-in addresses (admin of that circle; not stored)
 // { action: 'announce', event }          -> "something new" to the circle of a new event (admin, once per event)
 // { action: 'remind' }                   -> the reminders due today; needs no sign-in, because each goes out only once anyway
 // The account: secrets SMTP_USER and SMTP_PASS (a Gmail app password), set by hand in Supabase, never in the repo.
+// Language: code and invitation as the device asks (its own language, or the one picked for the invitation); announcements
+// and reminders in the language of each address (020 mail_langs). Unknown, or without 020 on the server: German.
 import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
 import { cleanAddress, isAddress, type Mail, sendMails } from './smtp.ts';
-import { announceMail, codeMail, groupLink, inviteMail, remindMail } from './texts.ts';
+import { announceMail, berlinDay, codeMail, groupLink, inviteMail, remindMail } from './texts.ts';
+import { type Lang, pickLang } from './words.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -41,6 +44,15 @@ async function send(mails: Mail[]): Promise<number> {
   return sent;
 }
 
+// The language of each address; an empty map (so German) if the server does not know mail_langs yet.
+// deno-lint-ignore no-explicit-any
+async function langsOf(admin: any, mails: string[]): Promise<Map<string, Lang>> {
+  if (!mails.length) return new Map();
+  const { data, error } = await admin.rpc('mail_langs', { mails });
+  if (error) { console.warn('mail_langs failed', error.code); return new Map(); }
+  return new Map((data as { mail: string; lang: string }[]).map((r) => [r.mail, pickLang(r.lang)]));
+}
+
 function must<T>({ data, error }: { data: T | null; error: unknown }): T {
   if (error) throw error;
   return data as T;
@@ -57,7 +69,9 @@ Deno.serve(async (req) => {
 
     if (body?.action === 'remind') {
       const due = must(await admin.rpc('mail_reminders_take')) as { weeks: number; mail: string }[];
-      return json({ sent: await send(due.map((d) => remindMail(d.mail, d.weeks))) });
+      const langs = await langsOf(admin, due.map((d) => d.mail));
+      const today = berlinDay();
+      return json({ sent: await send(due.map((d) => remindMail(d.mail, d.weeks, today, langs.get(d.mail)))) });
     }
 
     // Everything else only for a signed-in device, and the database checks the rest as that device.
@@ -73,7 +87,7 @@ Deno.serve(async (req) => {
       if (!isAddress(address)) return json({ error: 'bad address' }, 400);
       const code = must(await admin.rpc('mail_code_new', { uid: user.id, wanted: address })) as string | null;
       if (!code) return json({ error: 'too many' }, 429);
-      const sent = await send([codeMail(address, code)]);
+      const sent = await send([codeMail(address, code, berlinDay(), pickLang(body.lang))]);
       return sent ? json({ sent }) : json({ error: 'not sent' }, 502);
     }
 
@@ -86,7 +100,8 @@ Deno.serve(async (req) => {
       }
       const allowed = must(await asUser.rpc('admin_invite_mail_allow', { code: body.code, n: addresses.length }));
       if (!allowed) return json({ error: 'too many' }, 429);
-      return json({ sent: await send(addresses.map((to) => inviteMail(to, link))), of: addresses.length });
+      const lang = pickLang(body.lang);
+      return json({ sent: await send(addresses.map((to) => inviteMail(to, link, berlinDay(), lang))), of: addresses.length });
     }
 
     if (body?.action === 'announce') {
@@ -94,7 +109,9 @@ Deno.serve(async (req) => {
       const first = must(await asUser.rpc('admin_event_announce', { event: body.event }));
       if (!first) return json({ sent: 0, reason: 'already announced' });
       const addresses = must(await admin.rpc('mail_event_addresses', { event: body.event })) as string[];
-      return json({ sent: await send(addresses.map((to) => announceMail(to))) });
+      const langs = await langsOf(admin, addresses);
+      const today = berlinDay();
+      return json({ sent: await send(addresses.map((to) => announceMail(to, today, langs.get(to)))) });
     }
 
     return json({ error: 'bad request' }, 400);

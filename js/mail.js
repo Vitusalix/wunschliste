@@ -1,5 +1,7 @@
 // Own mail address, events and the invitation mail: the calls to the database and to the edge function `mail`.
 import { sb } from './supa.js';
+import { state } from './store.js';
+import { langOf } from './trtext.js';
 
 const TEXTS = {
   'bad address': 'Das sieht nicht nach einer Mail-Adresse aus.',
@@ -41,7 +43,7 @@ async function invoke(body) {
 
 // ---------- own address ----------
 export const mailMine = () => rpc('mail_mine'); // { address, pending } or null
-export const requestCode = (address) => invoke({ action: 'code', address });
+export const requestCode = (address) => invoke({ action: 'code', address, lang: langOf(state.me) }); // in the own language
 export const confirmCode = (code) => rpc('mail_confirm', { code });
 export const deleteMail = (onlyPending = false) => rpc('mail_delete', { only_pending: onlyPending });
 
@@ -52,7 +54,8 @@ export function splitAddresses(text) {
   const good = [...new Set(parts.filter((s) => /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(s) && s.length <= 254))];
   return { good, bad: parts.filter((s) => !good.includes(s)) };
 }
-export const sendInvites = (code, addresses) => invoke({ action: 'invite', code, addresses });
+// lang: 'de' or 'en', picked in the form (the invited people have no language of their own yet)
+export const sendInvites = (code, addresses, lang) => invoke({ action: 'invite', code, addresses, lang });
 
 // ---------- events ----------
 export async function loadEvents() {

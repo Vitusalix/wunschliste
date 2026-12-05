@@ -2,13 +2,12 @@
 // no name of an event or of a person, only that there is something to look at and the link to the app.
 // Each mail comes as plain text and designed (html.ts). From 1 to 26 December (Berlin time) every mail wears the Christmas
 // look, like the app. A reminder whose day falls on 24 to 26 December gets its own Christmas words. That says no more than
-// the date the reminder already gives away.
+// the date the reminder already gives away. The words come from words.ts, in the language the person reads (German if unknown).
 import type { Mail } from './smtp.ts';
 import { type Design, renderHtml } from './html.ts';
+import { type Lang, WORDS } from './words.ts';
 
 export const APP_URL = 'https://vitusalix.github.io/wunschliste/';
-const AUTOMATIC = 'Diese Mail kommt automatisch von eurer Wunschliste.';
-const UNSUBSCRIBE = 'Keine Mails mehr? In der App unter „Termine“ kannst du deine Adresse jederzeit löschen.';
 
 export interface Day { y: number; m: number; d: number }
 
@@ -27,8 +26,6 @@ export function remindsChristmas(day: Day, weeks: number): boolean {
   }
   return false;
 }
-
-const signed = (day: Day) => (isAdvent(day) ? 'Mit festlichen Grüßen, deine Wunschliste' : 'Mit herzlichen Grüßen, deine Wunschliste');
 
 // The group code as the app writes it: 16 letters and digits in groups of four.
 export function groupLink(code: string): string | null {
@@ -50,84 +47,63 @@ function plain(d: Design): string {
   ].join('\n').trim();
 }
 
-function mail(to: string, subject: string, day: Day, d: Design): Mail {
-  const design = { ...d, xmas: isAdvent(day) };
+function mail(to: string, subject: string, day: Day, lang: Lang, d: Design): Mail {
+  const design = { ...d, xmas: isAdvent(day), lang };
   return { to, subject, text: plain(design), html: renderHtml(design) };
 }
 
-export function codeMail(to: string, code: string, day = berlinDay()): Mail {
-  return mail(to, `Dein Code für die Wunschliste: ${code}`, day, {
-    preheader: `Dein Bestätigungscode: ${code}. Er ist 15 Minuten gültig.`,
+export function codeMail(to: string, code: string, day = berlinDay(), lang: Lang = 'de'): Mail {
+  const w = WORDS[lang];
+  return mail(to, w.code.subject(code), day, lang, {
+    preheader: w.code.preheader(code),
     icon: '🔑',
-    heading: 'Bitte bestätige deine Adresse',
-    lines: ['Damit unsere Nachrichten dich zuverlässig erreichen, bitten wir dich, deine Adresse kurz zu bestätigen. Gib dazu bitte den folgenden Code in der Wunschliste ein.'],
+    heading: w.code.heading,
+    lines: [w.code.line],
     code,
-    closing: 'Der Code ist 15 Minuten gültig. Danach kannst du in der App jederzeit einen neuen anfordern.',
-    small: ['Du hast keinen Code angefordert? Dann kannst du diese Mail unbeachtet lassen.', AUTOMATIC],
+    closing: w.code.closing,
+    small: [w.code.notMine, w.automatic],
   });
 }
 
-export function inviteMail(to: string, link: string, day = berlinDay()): Mail {
-  return mail(to, 'Einladung zur Wunschliste', day, {
-    preheader: 'Für dich ist ein Platz an der gemeinsamen Wunschliste deiner Familie reserviert.',
+export function inviteMail(to: string, link: string, day = berlinDay(), lang: Lang = 'de'): Mail {
+  const w = WORDS[lang];
+  return mail(to, w.invite.subject, day, lang, {
+    preheader: w.invite.preheader,
     icon: '✉️',
-    heading: 'Einladung zur Wunschliste',
-    lines: [
-      'Jemand aus deiner Familie hat für dich einen Platz an der gemeinsamen Wunschliste reserviert. Wir freuen uns, dich herzlich dazu einzuladen.',
-      'Dort hält jeder seine Wünsche fest. Wer etwas schenken möchte, reserviert es im Stillen, und jede Überraschung bleibt eine Überraschung.',
-      'Um deinen Platz einzunehmen, öffne bitte den Link und trage deinen Namen ein. Sobald dich jemand aus der Gruppe bestätigt hat, bist du dabei.',
-    ],
-    button: { label: 'Platz einnehmen', url: link },
-    closing: signed(day),
-    small: ['Du weißt nicht, von wem diese Einladung kommt? Dann kannst du sie unbeachtet lassen, es geschieht nichts.', AUTOMATIC],
+    heading: w.invite.heading,
+    lines: w.invite.lines,
+    button: { label: w.invite.button, url: link },
+    closing: w.signed(isAdvent(day)),
+    small: [w.invite.unknown, w.automatic],
   });
 }
 
-export function announceMail(to: string, day = berlinDay()): Mail {
-  return mail(to, 'Ein neuer Termin in deiner Gruppe', day, {
-    preheader: 'In deiner Gruppe wurde ein neuer Termin eingetragen.',
+export function announceMail(to: string, day = berlinDay(), lang: Lang = 'de'): Mail {
+  const w = WORDS[lang];
+  return mail(to, w.announce.subject, day, lang, {
+    preheader: w.announce.preheader,
     icon: '📅',
-    heading: 'Ein neuer Termin steht an',
-    lines: [
-      'In deiner Gruppe wurde ein neuer Termin eingetragen.',
-      'Anlass und Datum findest du in der Wunschliste. Damit keine Überraschung verraten wird, nennt diese Mail bewusst keine Einzelheiten. Gern kannst du schon jetzt einen Blick in die Listen werfen.',
-    ],
-    button: { label: 'Zur Wunschliste', url: APP_URL },
-    closing: signed(day),
-    small: [AUTOMATIC, UNSUBSCRIBE],
+    heading: w.announce.heading,
+    lines: w.announce.lines,
+    button: { label: w.toApp, url: APP_URL },
+    closing: w.signed(isAdvent(day)),
+    small: [w.automatic, w.unsubscribe],
   });
 }
 
-export function remindMail(to: string, weeks: number, day = berlinDay()): Mail {
+export function remindMail(to: string, weeks: number, day = berlinDay(), lang: Lang = 'de'): Mail {
+  const w = WORDS[lang];
   const soon = weeks === 1;
-  const small = [AUTOMATIC, UNSUBSCRIBE];
-  const button = { label: 'Zur Wunschliste', url: APP_URL };
+  const small = [w.automatic, w.unsubscribe];
+  const button = { label: w.toApp, url: APP_URL };
   if (remindsChristmas(day, weeks)) {
-    return mail(to, soon ? 'In einer Woche ist Weihnachten' : 'In drei Wochen ist Weihnachten', day, {
-      preheader: soon ? 'Eine weihnachtliche Erinnerung: Das Fest ist nah.' : 'Eine weihnachtliche Erinnerung aus deiner Gruppe.',
-      icon: soon ? '🌟' : '🎄',
-      heading: soon ? 'In einer Woche ist Weihnachten' : 'In drei Wochen ist Weihnachten',
-      lines: soon
-        ? ['Wir möchten dich daran erinnern, dass in einer Woche Weihnachten ist.',
-          'Falls dir noch ein Geschenk fehlt, ist jetzt ein guter Zeitpunkt für einen Blick in die Wunschliste, damit zum Fest alles bereitliegt.']
-        : ['Wir möchten dich daran erinnern, dass in drei Wochen Weihnachten ist.',
-          'Jetzt ist eine schöne Zeit, in Ruhe nach dem passenden Geschenk zu suchen. Was sich die anderen wünschen, findest du in der Wunschliste.'],
-      button,
-      closing: soon ? 'Frohe Festtage wünscht dir deine Wunschliste' : 'Eine besinnliche Adventszeit wünscht dir deine Wunschliste',
-      small,
+    const x = w.christmas(soon);
+    return mail(to, x.subject, day, lang, {
+      preheader: x.preheader, icon: soon ? '🌟' : '🎄', heading: x.subject, lines: x.lines, button, closing: x.closing, small,
     });
   }
-  return mail(to, soon ? 'Nur noch eine Woche' : 'Noch drei Wochen', day, {
-    preheader: soon ? 'Eine Erinnerung: Der Termin in deiner Gruppe ist in einer Woche.' : 'Eine Erinnerung an den nächsten Termin in deiner Gruppe.',
-    icon: soon ? '🎁' : '⏳',
-    heading: soon ? 'In einer Woche ist es so weit' : 'In drei Wochen ist es so weit',
-    lines: soon
-      ? ['Wir möchten dich daran erinnern, dass der Termin in deiner Gruppe in einer Woche ansteht.',
-        'Falls du noch ein Geschenk suchst, ist jetzt ein guter Zeitpunkt für einen Blick in die Wunschliste.']
-      : ['Wir möchten dich daran erinnern, dass in deiner Gruppe in drei Wochen ein Termin ansteht.',
-        'So bleibt genügend Zeit, in Ruhe ein passendes Geschenk zu wählen. Was sich die anderen wünschen, findest du in der Wunschliste.'],
-    button,
-    closing: signed(day),
-    small,
+  const r = w.remind(soon);
+  return mail(to, r.subject, day, lang, {
+    preheader: r.preheader, icon: soon ? '🎁' : '⏳', heading: r.heading, lines: r.lines, button, closing: w.signed(isAdvent(day)), small,
   });
 }
