@@ -1,8 +1,10 @@
 // Asks the edge function translate for the texts a person is saving. Never throws and never holds saving up for long:
 // what does not come back in time is saved without a translation and caught up on later (catchUp).
 // Only the person's own texts go out, links as numbers, personal links and codes not at all (js/trtext.js).
-import { sb } from './supa.js';
+// readerFill: texts of others without a translation, translated for this device only (js/trread.js).
+import { sb, suffix } from './supa.js';
 import { chunks, missing, prepareRow, rowTr } from './trtext.js';
+import { due, keep, prune, withKept } from './trread.js';
 
 const WAIT_MS = 8000; // saving waits at most this long
 const CATCH_UP_WAIT_MS = 40_000;
@@ -59,3 +61,37 @@ export async function catchUp(rows, fields, save, max = 40) {
 }
 
 const pick = (row, fields) => Object.fromEntries(fields.map((field) => [field, row[field] ?? '']));
+
+// ---------- on the reader's device (js/trread.js) ----------
+const KEPT_KEY = `wunschliste-tr${suffix}`;
+let kept = null;
+const tried = new Set(); // texts sent in this visit, with or without an answer: not again
+let reading = false;
+function keptHere() {
+  if (!kept) {
+    try { kept = JSON.parse(localStorage.getItem(KEPT_KEY)) || {}; } catch { kept = {}; }
+  }
+  return kept;
+}
+
+// The row with what this device translated before, for texts its writer left without a translation.
+export const withKeptHere = (kind, row, fields) => withKept(kind, row, fields, keptHere());
+
+// byKind: { wishes: [...], messages: [...], gifts: [...] } of others, all of them rows this device shows.
+// Resolves with how many texts got a translation (then the screen should be drawn again).
+export async function readerFill(byKind, fields) {
+  if (reading) return 0;
+  const items = due(byKind, fields, keptHere(), tried);
+  if (!items.length) return 0;
+  reading = true;
+  try {
+    const answers = await translateRows(items.map((item) => ({ key: item.key,
+      fields: Object.fromEntries(item.fields.map((field) => [field, item.row[field]])) })));
+    const added = keep(keptHere(), items, answers, tried);
+    kept = prune(kept, byKind);
+    try { localStorage.setItem(KEPT_KEY, JSON.stringify(kept)); } catch { /* storage full: kept for this visit only */ }
+    return added;
+  } finally {
+    reading = false;
+  }
+}

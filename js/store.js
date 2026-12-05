@@ -5,7 +5,7 @@ import { sortWishes } from './listview.js';
 import { orJoin } from './orgroup.js';
 import { removeImages } from './images.js';
 import { langOf, localize } from './trtext.js';
-import { catchUp, translateFields, translateRows } from './translate.js';
+import { catchUp, readerFill, translateFields, translateRows, withKeptHere } from './translate.js';
 
 export const state = {
   me: null,
@@ -46,7 +46,7 @@ export const canTranslate = () => trReady === true;
 function showAll() {
   const lang = langOf(state.me);
   const view = (kind, row, author) => (author === state.me?.id ? row
-    : localize(row, TR_FIELDS[kind], lang, originals.has(`${kind}:${row.id}`)));
+    : localize(withKeptHere(kind, row, TR_FIELDS[kind]), TR_FIELDS[kind], lang, originals.has(`${kind}:${row.id}`)));
   state.wishes = raw.wishes.map((w) => view('wishes', w, w.owner_id));
   state.messages = raw.messages.map((m) => view('messages', m, m.author_id));
   state.gifts = raw.gifts.map((g) => view('gifts', g, g.created_by));
@@ -91,6 +91,15 @@ export async function loadAll() {
   state.loaded = true;
   emit();
   catchUpSoon();
+  readSoon();
+}
+
+// Who reads English gets the texts of others that came without a translation translated on this device (js/trread.js).
+function readSoon() {
+  if (!canTranslate() || langOf(state.me) !== 'en') return;
+  const others = (rows, by) => rows.filter((row) => row[by] !== state.me.id);
+  readerFill({ wishes: others(raw.wishes, 'owner_id'), messages: others(raw.messages, 'author_id'), gifts: others(raw.gifts, 'created_by') },
+    TR_FIELDS).then((added) => { if (added) { showAll(); emit(); } }, (e) => console.warn('reading translation failed', e?.message));
 }
 
 let reloadTimer;
