@@ -1,5 +1,6 @@
 // Overview: two tiles (my list, chats), then everyone I share a circle with, each with a progress bar.
-import { h, icon, avatar, plural, toneOf } from '../ui.js';
+import { h, icon, avatar, toneOf } from '../ui.js';
+import { t, tn } from '../i18n.js';
 import { wrapping } from '../gift.js';
 import { christmasButton } from '../chrome.js';
 import { desk } from '../desk.js';
@@ -21,7 +22,7 @@ export function renderHome() {
       return { title: circle.name, people: people.filter((p) => ids.includes(p.id)) };
     });
   } else {
-    groups = [{ title: 'Wunschlisten der anderen', people }];
+    groups = [{ title: t('Wunschlisten der anderen'), people }];
   }
 
   if (desk.matches) return renderHomeDesk(groups, { greeting: greeting(), days: daysLeft(), bauble: christmasButton() });
@@ -29,7 +30,7 @@ export function renderHome() {
   return h('div', { class: 'page' },
     h('section', { class: 'hello' },
       h('p', { class: 'hello-small' }, greeting()),
-      h('h1', null, `Hallo ${state.me.display_name}!`),
+      h('h1', null, t('Hallo {name}!', { name: state.me.display_name })),
       h('span', { class: 'ornament', 'aria-hidden': 'true' }, h('span', { class: 'ornament-mid' })),
       christmasButton()),
     yearCard(),
@@ -37,8 +38,8 @@ export function renderHome() {
       h('a', { class: 'card tile', href: '#/me' },
         h('span', { class: 'tile-icon' }, icon('star')),
         h('span', null,
-          h('span', { class: 'card-title' }, 'Meine Wünsche'),
-          h('span', { class: 'tile-meta' }, mine ? plural(mine, 'Wunsch', 'Wünsche') : 'Noch leer'))),
+          h('span', { class: 'card-title' }, t('Meine Wünsche')),
+          h('span', { class: 'tile-meta' }, mine ? tn(mine, '{n} Wunsch', '{n} Wünsche') : t('Noch leer')))),
       chatsTile(),
       moneyTile()),
     groups.map((group) => h('section', { class: 'group' },
@@ -46,8 +47,8 @@ export function renderHome() {
       group.people.length
         ? h('ul', { class: 'cards tray' }, group.people.map(personCard))
         : h('p', { class: 'muted' }, state.me.is_admin
-          ? 'Noch niemand da. Lade die anderen unter „Verwaltung“ ein.'
-          : 'Hier ist noch niemand.'))));
+          ? t('Noch niemand da. Lade die anderen unter „Verwaltung“ ein.')
+          : t('Hier ist noch niemand.')))));
 }
 
 function chatsTile() {
@@ -55,9 +56,9 @@ function chatsTile() {
   return h('a', { class: 'card tile', href: '#/chats' },
     h('span', { class: 'tile-icon' }, icon('chat')),
     h('span', null,
-      h('span', { class: 'card-title' }, 'Alle Chats'),
-      h('span', { class: 'tile-meta' }, unread ? plural(unread, 'neue Nachricht', 'neue Nachrichten') : 'Alles gelesen')),
-    unread ? h('span', { class: 'badge', 'aria-label': plural(unread, 'neue Nachricht', 'neue Nachrichten') }, String(unread)) : null);
+      h('span', { class: 'card-title' }, t('Alle Chats')),
+      h('span', { class: 'tile-meta' }, unread ? tn(unread, '{n} neue Nachricht', '{n} neue Nachrichten') : t('Alles gelesen'))),
+    unread ? h('span', { class: 'badge', 'aria-label': tn(unread, '{n} neue Nachricht', '{n} neue Nachrichten') }, String(unread)) : null);
 }
 
 // Only for whoever shares costs of a present (017): what is still open, and the way to "Was zahle ich an wen".
@@ -66,7 +67,7 @@ function moneyTile() {
   return h('a', { class: 'card tile tile-wide', href: '#/geld' },
     h('span', { class: 'tile-icon' }, icon('euro')),
     h('span', null,
-      h('span', { class: 'card-title' }, 'Was zahle ich an wen'),
+      h('span', { class: 'card-title' }, t('Was zahle ich an wen')),
       h('span', { class: 'tile-meta' }, moneyMeta())));
 }
 
@@ -76,8 +77,8 @@ function personCard(p) {
   const mineCount = open.filter((w) => reservationOf(w.id)?.reserved_by === state.me.id).length;
   const unread = unreadCount(p.id);
   const lines = [];
-  if (!open.length) lines.push('noch keine Wünsche');
-  else lines.push(`${plural(total, 'Wunsch', 'Wünsche')}, ${taken} vergeben`);
+  if (!open.length) lines.push(t('noch keine Wünsche'));
+  else lines.push(tn(total, '{n} Wunsch, {taken} vergeben', '{n} Wünsche, {taken} vergeben', { taken }));
   const pct = total ? Math.round((taken / total) * 100) : 0;
   return h('li', null,
     h('a', { class: `card person-card package ${toneOf(p.display_name)}`, href: `#/p/${p.id}` },
@@ -86,8 +87,8 @@ function personCard(p) {
         h('span', { class: 'card-title' }, p.display_name),
         h('span', { class: 'person-meta' }, lines.join(' · ')),
         open.length ? h('span', { class: 'progress', 'aria-hidden': 'true' }, h('span', { style: `--p:${pct}%` })) : null,
-        mineCount ? h('span', { class: 'pill mine small' }, icon('gift'), `du besorgst ${mineCount}`) : null),
-      unread ? h('span', { class: 'badge', title: 'neue Nachrichten' }, icon('chat'), String(unread)) : null,
+        mineCount ? h('span', { class: 'pill mine small' }, icon('gift'), t('du besorgst {n}', { n: mineCount })) : null),
+      unread ? h('span', { class: 'badge', title: t('neue Nachrichten') }, icon('chat'), String(unread)) : null,
       h('span', { class: 'chev' }, '›'),
       wrapping()));
 }
@@ -96,10 +97,10 @@ function greeting() {
   const now = new Date();
   const christmas = new Date(now.getFullYear(), 11, 24);
   const days = Math.ceil((christmas - now) / 86400000);
-  if (days > 1 && days <= 40) return `Noch ${days} Tage bis Heiligabend`;
-  if (now.getMonth() === 11 && days === 1) return 'Morgen ist Heiligabend';
-  if (now.getMonth() === 11 && days === 0) return 'Frohe Weihnachten!';
-  return 'Schön, dass du da bist';
+  if (days > 1 && days <= 40) return t('Noch {days} Tage bis Heiligabend', { days });
+  if (now.getMonth() === 11 && days === 1) return t('Morgen ist Heiligabend');
+  if (now.getMonth() === 11 && days === 0) return t('Frohe Weihnachten!');
+  return t('Schön, dass du da bist');
 }
 
 // Only while the greeting counts down, too.

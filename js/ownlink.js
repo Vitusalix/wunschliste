@@ -1,9 +1,12 @@
 // Personal links and codes are for signing in. Wherever others could read it (wishes, chat) or it would leave the
-// device (shop lookup), they are turned away. Imports nothing, so that every part of the app can use it.
+// device (shop lookup), they are turned away. Imports only the language helper, so that every part of the app can use it.
 // No look-behind: older iPhones cannot read it. Test: node js/ownlink.test.mjs
 
-export const OWN_LINK = 'Das ist ein persönlicher Link oder Code zum Anmelden. Damit ihn niemand sonst sieht, wird er hier nicht gespeichert.';
-export const OWN_LINK_FIX = `${OWN_LINK} Bitte nimm ihn heraus.`;
+import { mark } from './i18n.js';
+
+// Both stay German here (the key); whoever shows them writes t(OWN_LINK) / t(OWN_LINK_FIX).
+export const OWN_LINK = mark('Das ist ein persönlicher Link oder Code zum Anmelden. Damit ihn niemand sonst sieht, wird er hier nicht gespeichert.');
+export const OWN_LINK_FIX = mark('Das ist ein persönlicher Link oder Code zum Anmelden. Damit ihn niemand sonst sieht, wird er hier nicht gespeichert. Bitte nimm ihn heraus.');
 
 // The codes come from private.new_code(): 32 letters and digits without look-alikes, "K7QM-2XTR-9HBW".
 const SIGN = '[A-HJ-NP-Za-hj-np-z2-9]';

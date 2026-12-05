@@ -2,6 +2,7 @@
 import { dragToClose } from './sheetdrag.js';
 import { OWN_LINK_FIX } from './ownlink.js';
 import { joinError } from './joinrules.js';
+import { t, locale } from './i18n.js';
 
 export function h(tag, props, ...children) {
   const el = document.createElement(tag);
@@ -87,12 +88,12 @@ export function avatar(name, size = '', photo = null) {
 export function relTime(iso) {
   const date = new Date(iso);
   const diff = (Date.now() - date.getTime()) / 1000;
-  if (diff < 60) return 'gerade eben';
-  if (diff < 3600) return `vor ${Math.floor(diff / 60)} Min.`;
+  if (diff < 60) return t('gerade eben');
+  if (diff < 3600) return t('vor {n} Min.', { n: Math.floor(diff / 60) });
   const sameDay = date.toDateString() === new Date().toDateString();
-  const time = date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-  if (sameDay) return `heute ${time}`;
-  return `${date.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })} ${time}`;
+  const time = date.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+  if (sameDay) return t('heute {time}', { time });
+  return `${date.toLocaleDateString(locale(), { day: 'numeric', month: 'short' })} ${time}`;
 }
 
 export function plural(n, one, many) {
@@ -158,7 +159,7 @@ export function sheet(title, build, { closeButton = true, draft = null } = {}) {
       h('div', { class: 'sheet-grip' }),
       h('div', { class: 'sheet-head' },
         h('h2', null, title),
-        closeButton ? h('button', { class: 'btn ghost small', type: 'button', onClick: () => tryClose() }, 'Schließen') : null),
+        closeButton ? h('button', { class: 'btn ghost small', type: 'button', onClick: () => tryClose() }, t('Schließen')) : null),
       build(close));
     backdrop.append(panel);
     backdrop.addEventListener('click', (event) => { if (event.target === backdrop) tryClose(); });
@@ -174,19 +175,19 @@ export function sheet(title, build, { closeButton = true, draft = null } = {}) {
 // No "Schließen" at the top: there it would close the question, not the sheet the person wanted to close.
 // Resolves with 'discard', 'keep' (only with an offer: { text, dropLabel }) or something falsy to go on editing.
 function askUnsaved(onOpen, offer) {
-  return sheet(offer ? 'Noch nicht gespeichert' : 'Eingaben verwerfen?', (close) => {
+  return sheet(offer ? t('Noch nicht gespeichert') : t('Eingaben verwerfen?'), (close) => {
     onOpen(close);
     const button = (kind, label, answer) => h('button', { class: `btn ${kind}${offer ? ' wide' : ''}`, type: 'button',
       onClick: () => close(answer) }, label);
-    const go = button('ghost', 'Weiter bearbeiten', false);
+    const go = button('ghost', t('Weiter bearbeiten'), false);
     // Takes the focus away from the field underneath, where Enter would save and the keyboard would stay open.
     setTimeout(() => go.focus({ preventScroll: true }), 0);
     return h('div', { class: 'stack' },
-      h('p', null, offer ? offer.text : 'Was du hier eingetragen hast, ist noch nicht gespeichert.'),
+      h('p', null, offer ? offer.text : t('Was du hier eingetragen hast, ist noch nicht gespeichert.')),
       offer
-        ? h('div', { class: 'choices' }, button('primary', 'Als Entwurf behalten', 'keep'), go,
+        ? h('div', { class: 'choices' }, button('primary', t('Als Entwurf behalten'), 'keep'), go,
           button('danger-ghost', offer.dropLabel, 'discard'))
-        : h('div', { class: 'row end' }, go, button('danger', 'Verwerfen', 'discard')));
+        : h('div', { class: 'row end' }, go, button('danger', t('Verwerfen'), 'discard')));
   }, { closeButton: false });
 }
 
@@ -195,7 +196,7 @@ function askUnsaved(onOpen, offer) {
 export function confirmSheet(title, text, okLabel, danger = false, careful = false) {
   let cancel;
   const answer = sheet(title, (close) => {
-    cancel = h('button', { class: 'btn ghost', type: 'button', onClick: () => close(false) }, 'Abbrechen');
+    cancel = h('button', { class: 'btn ghost', type: 'button', onClick: () => close(false) }, t('Abbrechen'));
     return h('div', { class: 'stack' },
       h('p', null, text),
       h('div', { class: 'row end' }, cancel,
@@ -244,12 +245,12 @@ export async function busy(button, action) {
 export function friendlyError(error) {
   if (error?.friendly) return error.message; // already said in plain words (see mail.js)
   const msg = String(error?.message || error || '');
-  if (/fetch|network|Failed to fetch/i.test(msg)) return 'Keine Verbindung. Bitte gleich nochmal versuchen.';
-  if (msg === 'personal link') return OWN_LINK_FIX;
+  if (/fetch|network|Failed to fetch/i.test(msg)) return t('Keine Verbindung. Bitte gleich nochmal versuchen.');
+  if (msg === 'personal link') return t(OWN_LINK_FIX);
   if (joinError(msg)) return joinError(msg);
-  if (/invalid code/i.test(msg)) return 'Dieser Link oder Code ist nicht (mehr) gültig.';
-  if (/duplicate key|unique/i.test(msg)) return 'Das hat gerade schon jemand anderes übernommen.';
-  if (/row-level security|permission/i.test(msg)) return 'Das ist leider nicht erlaubt.';
-  if (/anonymous/i.test(msg)) return 'Anmeldung ist gerade nicht möglich (Einstellung im Server fehlt).';
-  return 'Das hat nicht geklappt. Bitte nochmal versuchen.';
+  if (/invalid code/i.test(msg)) return t('Dieser Link oder Code ist nicht (mehr) gültig.');
+  if (/duplicate key|unique/i.test(msg)) return t('Das hat gerade schon jemand anderes übernommen.');
+  if (/row-level security|permission/i.test(msg)) return t('Das ist leider nicht erlaubt.');
+  if (/anonymous/i.test(msg)) return t('Anmeldung ist gerade nicht möglich (Einstellung im Server fehlt).');
+  return t('Das hat nicht geklappt. Bitte nochmal versuchen.');
 }

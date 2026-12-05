@@ -1,0 +1,58 @@
+// English for the fixed texts: dates. The key is the German text as written in the code (js/i18n.js).
+export default {
+  // events.js
+  'heute': 'today',
+  'morgen': 'tomorrow',
+  'in {n} Tagen': 'in {n} days',
+
+  // views/termine.js ('Übersicht' is in en-chat.js)
+  'Termine konnten nicht geladen werden.': 'Occasions couldn’t be loaded.',
+  'Noch keine Termine': 'No occasions yet',
+  'Leg Geburtstage und Feste an. Alle in der Gruppe sehen sie hier.': 'Add birthdays and celebrations. Everyone in the group sees them here.',
+  'Geburtstage und Feste, die die Verwaltung anlegt, stehen hier.': 'Birthdays and celebrations that the admins add appear here.',
+  'Termin anlegen': 'Add occasion',
+  'für {name}': 'for {name}',
+  'wird {n}': 'turning {n}',
+  'Termin ändern': 'Edit occasion',
+  'Neuer Termin': 'New occasion',
+  'z. B. Geburtstag, Weihnachten': 'e.g. birthday, Christmas',
+  '24.12. oder 24.12.1990': '24/12 or 24/12/1990',
+  'niemand Bestimmtes': 'nobody in particular',
+  'Wie heißt der Termin?': 'What is the occasion called?',
+  'Das Datum bitte so: 24.12. oder 24.12.1990': 'Please write the date like this: 24/12 or 24/12/1990',
+  'Termin löschen?': 'Delete occasion?',
+  '„{title}“ verschwindet für alle. Erinnerungen gibt es dann keine mehr.': '‘{title}’ disappears for everyone. There will be no more reminders.',
+  'Wann?': 'When?',
+  'Jedes Jahr an diesem Tag. Mit Jahr (z. B. Geburtsjahr) zeigt die App das Alter.': 'Every year on this day. With a year (e.g. year of birth) the app shows the age.',
+  'Um wen geht es?': 'Who is it about?',
+  'Diese Person bekommt keine Mail und keine Erinnerung dazu.': 'This person gets no email and no reminder about it.',
+  'Alle in der Gruppe mit bestätigter Mail-Adresse bekommen eine kurze Mail: „Neues Ereignis, schau in die App.“ Was es ist, steht nicht darin.':
+    'Everyone in the circle with a confirmed email address gets a short email: ‘New occasion, take a look in the app.’ It doesn’t say what it is.',
+  'Alle in der Gruppe mit bestätigter Mail-Adresse bekommen eine kurze Mail: „Neues Ereignis, schau in die App.“ Was es ist, steht nicht darin. {name} bekommt keine.':
+    'Everyone in the circle with a confirmed email address gets a short email: ‘New occasion, take a look in the app.’ It doesn’t say what it is. {name} doesn’t get one.',
+  'Gruppe per Mail Bescheid sagen?': 'Let the circle know by email?',
+  'Mail senden': 'Send email',
+  '{n} Mail verschickt': '{n} email sent',
+  '{n} Mails verschickt': '{n} emails sent',
+  'Noch hat niemand eine Mail-Adresse bestätigt.': 'Nobody has confirmed an email address yet.',
+
+  // views/yearcheck.js
+  'Neues Jahr: Sind deine Wünsche noch aktuell?': 'New year: are your wishes still up to date?',
+  'Sortier mit ein paar Tippern aus, was du nicht mehr brauchst. Alles andere bleibt.': 'Sort out what you no longer need with a few taps. Everything else stays.',
+  'Durchsehen': 'Have a look',
+  'Alles bleibt': 'Keep everything',
+  '{n} Wunsch entfernen': 'Remove {n} wish',
+  '{n} Wünsche entfernen': 'Remove {n} wishes',
+  'Noch aktuell?': 'Still up to date?',
+  '{title} kann weg': '{title} can go',
+  'Tipp an, was weg kann. Der Rest bleibt, wie er ist.': 'Tap what can go. The rest stays as it is.',
+  'Alles bleibt. Frohes neues Jahr!': 'Everything stays. Happy new year!',
+  '{n} Wunsch entfernen?': 'Remove {n} wish?',
+  '{n} Wünsche entfernen?': 'Remove {n} wishes?',
+  'Sie sind dann von deiner Liste weg. Das lässt sich nicht rückgängig machen.': 'They’ll be gone from your list. This can’t be undone.',
+  'Ja, entfernen': 'Yes, remove',
+  '{n} Wunsch entfernt, {failed} ging nicht. Schau bitte nochmal in deine Liste.': '{n} wish removed, {failed} didn’t work. Please check your list again.',
+  '{n} Wünsche entfernt, {failed} ging nicht. Schau bitte nochmal in deine Liste.': '{n} wishes removed, {failed} didn’t work. Please check your list again.',
+  '{n} Wunsch entfernt. Frohes neues Jahr!': '{n} wish removed. Happy new year!',
+  '{n} Wünsche entfernt. Frohes neues Jahr!': '{n} wishes removed. Happy new year!',
+};

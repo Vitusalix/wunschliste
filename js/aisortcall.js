@@ -2,24 +2,25 @@
 // prepare() made goes out (lines with link numbers, no addresses). The messages belong to the errors.
 import { sb } from './supa.js';
 import { personal, OWN_LINK_FIX } from './ownlink.js';
+import { t, mark } from './i18n.js';
 
 const WAIT_MS = 100_000; // the function gives up after 2 x 45 s plus the pause between
 
 const SAYS = {
-  personal: OWN_LINK_FIX,
-  too_long: 'Der Text ist zu lang für die KI. Teile ihn in zwei Hälften und sortiere sie nacheinander.',
-  limit: 'Das waren viele Versuche kurz nacheinander. Bitte warte ein paar Minuten.',
-  busy: 'Die KI ist gerade überlastet. Bitte versuch es in ein paar Minuten nochmal.',
-  timeout: 'Die KI hat zu lange gebraucht. Bitte versuch es nochmal.',
-  unreachable: 'Die KI ist gerade nicht erreichbar.',
-  refused: 'Die KI wollte diese Liste nicht bearbeiten.',
-  bad_answer: 'Die KI hat eine unbrauchbare Antwort geschickt. Bitte versuch es nochmal.',
-  empty: 'Die KI hat keine Wünsche gefunden.',
+  personal: mark(OWN_LINK_FIX),
+  too_long: mark('Der Text ist zu lang für die KI. Teile ihn in zwei Hälften und sortiere sie nacheinander.'),
+  limit: mark('Das waren viele Versuche kurz nacheinander. Bitte warte ein paar Minuten.'),
+  busy: mark('Die KI ist gerade überlastet. Bitte versuch es in ein paar Minuten nochmal.'),
+  timeout: mark('Die KI hat zu lange gebraucht. Bitte versuch es nochmal.'),
+  unreachable: mark('Die KI ist gerade nicht erreichbar.'),
+  refused: mark('Die KI wollte diese Liste nicht bearbeiten.'),
+  bad_answer: mark('Die KI hat eine unbrauchbare Antwort geschickt. Bitte versuch es nochmal.'),
+  empty: mark('Die KI hat keine Wünsche gefunden.'),
 };
-const REST = 'Die KI ist gerade nicht verfügbar (Schlüssel fehlt oder Guthaben aufgebraucht).';
+const REST = mark('Die KI ist gerade nicht verfügbar (Schlüssel fehlt oder Guthaben aufgebraucht).');
 
 export function aiMessage(code) {
-  return `${SAYS[code] || REST} Unten steht die normale Erkennung.`;
+  return `${t(SAYS[code] || REST)} ${t('Unten steht die normale Erkennung.')}`;
 }
 
 async function send(lines) {

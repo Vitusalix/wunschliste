@@ -2,6 +2,7 @@
 // A pot: { id, payer_id, total_cents, payer_in, shares: [{ person_id, cents, settled_at, settled_by }] }.
 // Fixed amounts first, the rest in equal parts for everyone else in (and the payer, if payer_in). Whole cents only:
 // the others pay the rounded-down part, the payer carries what is left over.
+import { locale } from './i18n.js';
 
 export function splitPot(pot) {
   const shares = pot.shares || [];
@@ -19,12 +20,10 @@ export function splitPot(pot) {
   return { payer_id: pot.payer_id, payer_cents: Math.max(0, pot.total_cents - others), part, lines };
 }
 
-const EURO = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
-const EURO_WHOLE = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-
-// 6000 -> "60 €", 1250 -> "12,50 €"
+// 6000 -> "60 €", 1250 -> "12,50 €" (in English "€60", "€12.50", see js/i18n.js)
 export function euro(cents) {
-  return (cents % 100 ? EURO : EURO_WHOLE).format(cents / 100);
+  const whole = cents % 100 ? {} : { maximumFractionDigits: 0 };
+  return new Intl.NumberFormat(locale(), { style: 'currency', currency: 'EUR', ...whole }).format(cents / 100);
 }
 
 // What someone typed as an amount, in cents: "60", "60,5", "12.50 €", "1.234,56". Empty is null, nonsense is NaN.

@@ -13,6 +13,7 @@ import { wishSection, isSlim, slimRow, wishNo, detailTitle } from '../listbar.js
 import { orTitle } from '../orview.js';
 import { orSiblings } from '../orgroup.js';
 import { photoButton } from './photoform.js';
+import { t } from '../i18n.js';
 
 export { openWishForm };
 
@@ -25,13 +26,13 @@ export function renderMyList() {
   const empty = emptyNote();
   const node = h('div', { class: 'page desk-list' },
     h('header', { class: 'page-head' },
-      h('a', { class: 'back', href: '#/' }, icon('back'), 'Übersicht'),
-      h('div', { class: 'title-row' }, photoButton(), h('h1', null, 'Meine Wünsche'))),
+      h('a', { class: 'back', href: '#/' }, icon('back'), t('Übersicht')),
+      h('div', { class: 'title-row' }, photoButton(), h('h1', null, t('Meine Wünsche')))),
     h('p', { class: 'secret-note' }, icon('lock'),
-      'Was die anderen davon besorgen, bleibt für dich geheim. So bleibt es eine Überraschung.'),
+      t('Was die anderen davon besorgen, bleibt für dich geheim. So bleibt es eine Überraschung.')),
     quickAdd(),
     h('button', { class: 'btn ghost wide on-dark', type: 'button', onClick: () => openImport() },
-      'Ganze Liste übernehmen (aus Docs, Word, Notizen)'),
+      t('Ganze Liste übernehmen (aus Docs, Word, Notizen)')),
     drafts, list, empty);
   const fill = () => {
     const wishes = openWishesOf(state.me.id);
@@ -54,8 +55,8 @@ const ownCards = (wishes) => wishes.map((wish, i) => (isSlim()
   : ownWishCard(wish, i + 1)));
 
 const emptyNote = () => h('div', { class: 'empty' },
-  h('p', { class: 'empty-title' }, 'Noch keine Wünsche'),
-  h('p', null, 'Füg oben einfach einen Link aus einem Shop ein. Name, Preis und Bild kommen dann von selbst.'));
+  h('p', { class: 'empty-title' }, t('Noch keine Wünsche')),
+  h('p', null, t('Füg oben einfach einen Link aus einem Shop ein. Name, Preis und Bild kommen dann von selbst.')));
 
 // What is in the quick add field also survives a look at another screen.
 let typed = { owner: null, text: '' };
@@ -65,16 +66,16 @@ function quickAdd() {
   const owner = state.me.id;
   const input = h('input', { class: 'quick-input', autocomplete: 'off', enterkeyhint: 'go',
     value: typed.owner === owner ? typed.text : '',
-    placeholder: 'Link oder Wunsch tippen', 'aria-label': 'Neuer Wunsch' }); // short: whole even on a 320 px phone
+    placeholder: t('Link oder Wunsch tippen'), 'aria-label': t('Neuer Wunsch') }); // short: whole even on a 320 px phone
   input.addEventListener('input', () => { typed = { owner, text: input.value }; });
-  const go = h('button', { class: 'btn primary icon-only', type: 'submit', 'aria-label': 'Hinzufügen' }, icon('plus'));
+  const go = h('button', { class: 'btn primary icon-only', type: 'submit', 'aria-label': t('Hinzufügen') }, icon('plus'));
   const form = h('form', { class: 'quick-add' }, input, go);
   const open = () => {
     const text = input.value.trim();
     const url = findUrl(text);
     input.value = '';
     typed = { owner, text: '' };
-    if (personal(text)) toast(OWN_LINK, 'error');
+    if (personal(text)) toast(t(OWN_LINK), 'error');
     else if (url) openWishForm(null, { url, title: text.replace(url, '').trim() });
     else openWishForm(null, { title: text });
   };
@@ -94,7 +95,7 @@ function ownWishCard(wish, n) {
     wishCover(wish, openGallery),
     h('div', { class: 'wish-body' },
       h('div', { class: 'wish-title' }, wishNo(n),
-        wish.favorite ? h('span', { class: 'fav', title: 'Herzenswunsch' }, '★') : null, wish.title),
+        wish.favorite ? h('span', { class: 'fav', title: t('Herzenswunsch') }, '★') : null, wish.title),
       wish.price ? h('div', { class: 'wish-price' }, shownPrice(wish.price)) : null,
       ownDetails(wish)));
 }
@@ -114,14 +115,14 @@ function ownDetails(wish) {
     h('div', { class: 'row wrap' },
       url ? h('a', { class: 'btn ghost small', href: url, target: '_blank', rel: 'noopener noreferrer' },
         icon('link'), hostOf(url)) : null,
-      h('button', { class: 'btn ghost small', type: 'button', onClick: () => openWishForm(wish) }, 'Bearbeiten'),
+      h('button', { class: 'btn ghost small', type: 'button', onClick: () => openWishForm(wish) }, t('Bearbeiten')),
       inShownGroup(wish) ? null : orButton(wish, wish.title)),
   ];
 }
 
 // "+ Oder …": another wish of which one is enough. In a group the button stands once above it, otherwise at each wish.
 const orButton = (wish, title) => h('button', { class: 'btn ghost small or-add', type: 'button',
-  'aria-label': `Andere Möglichkeit zu „${title}“`, onClick: () => openWishForm(null, { orWith: wish }) }, icon('plus'), 'Oder …');
+  'aria-label': t('Andere Möglichkeit zu „{title}“', { title }), onClick: () => openWishForm(null, { orWith: wish }) }, icon('plus'), t('Oder …'));
 
 const inShownGroup = (wish) => orSiblings(openWishesOf(state.me.id), wish).length > 0;
 

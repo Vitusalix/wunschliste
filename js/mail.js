@@ -1,18 +1,19 @@
 // Own mail address, events and the invitation mail: the calls to the database and to the edge function `mail`.
+import { t, mark } from './i18n.js';
 import { sb } from './supa.js';
 import { state } from './store.js';
 import { langOf } from './trtext.js';
 
-const TEXTS = {
-  'bad address': 'Das sieht nicht nach einer Mail-Adresse aus.',
-  'too many': 'Für heute sind es schon genug Mails. Morgen geht es wieder.',
-  'mail not set up': 'Der Mailversand ist noch nicht eingerichtet.',
-  'not sent': 'Die Mail ging nicht raus. Stimmt die Adresse?',
-  'invalid link': 'Der Einladungslink gilt nicht mehr. Erstelle einen neuen.',
-  'admin only': 'Das darf nur die Verwaltung.',
-  'unknown person': 'Diese Person ist nicht in der Gruppe.',
-  'unknown circle': 'Diese Gruppe verwaltest du nicht.',
-  'unknown event': 'Dieses Ereignis gibt es nicht mehr.',
+const TEXTS = { // German, marked here and translated where the error is built
+  'bad address': mark('Das sieht nicht nach einer Mail-Adresse aus.'),
+  'too many': mark('Für heute sind es schon genug Mails. Morgen geht es wieder.'),
+  'mail not set up': mark('Der Mailversand ist noch nicht eingerichtet.'),
+  'not sent': mark('Die Mail ging nicht raus. Stimmt die Adresse?'),
+  'invalid link': mark('Der Einladungslink gilt nicht mehr. Erstelle einen neuen.'),
+  'admin only': mark('Das darf nur die Verwaltung.'),
+  'unknown person': mark('Diese Person ist nicht in der Gruppe.'),
+  'unknown circle': mark('Diese Gruppe verwaltest du nicht.'),
+  'unknown event': mark('Dieses Ereignis gibt es nicht mehr.'),
 };
 
 export class MailError extends Error {
@@ -20,7 +21,7 @@ export class MailError extends Error {
 }
 
 function fail(reason) {
-  throw new MailError(TEXTS[reason] || 'Das hat nicht geklappt. Bitte nochmal versuchen.');
+  throw new MailError(t(TEXTS[reason] || mark('Das hat nicht geklappt. Bitte nochmal versuchen.')));
 }
 
 async function rpc(name, args) {

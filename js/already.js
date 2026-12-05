@@ -2,6 +2,7 @@
 // They only lose their tick and say why, nothing is ever left out. Only the own wishes the owner sees anyway are
 // compared, never reservations. No look-behind: older iPhones cannot read it. Test: node js/already.test.mjs
 import { ownWishes } from './once.js';
+import { t } from './i18n.js';
 
 // What ads and shops hang onto an address. Everything else stays: in some shops the number of the product is in there.
 const ADS = /^(?:utm_.*|gclid|gclsrc|gbraid|wbraid|gad_.*|dclid|fbclid|msclkid|srsltid|ttclid|igshid|mc_cid|mc_eid)$/i;
@@ -11,7 +12,7 @@ const ASIN = /\/(?:dp|gp\/product|gp\/aw\/d)\/([A-Z0-9]{10})(?:[/?]|$)/i;
 // Two addresses of the same page have the same key. null: no address.
 function pageKey(text) {
   let url;
-  try { url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`); } catch { return null; }
+  try { url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`); } catch { return null; } // de-only
   if (!text || !url.hostname.includes('.')) return null;
   const host = url.hostname.toLowerCase().replace(/^www\./, '').replace(/\.$/, '');
   const amazon = AMAZON.exec(host);
@@ -82,15 +83,15 @@ function makeIndex() {
 
 const TEXT = {
   list: {
-    same: (name) => `Steht schon auf deiner Liste: ${name}`,
-    other: (name) => `Auf deiner Liste steht ${name} mit einem anderen Link.`,
-    part: (name) => `Einer der Links steht schon auf deiner Liste: ${name}`,
+    same: (name) => t('Steht schon auf deiner Liste: {name}', { name }),
+    other: (name) => t('Auf deiner Liste steht {name} mit einem anderen Link.', { name }),
+    part: (name) => t('Einer der Links steht schon auf deiner Liste: {name}', { name }),
   },
   text: {
-    same: (name) => `Doppelt, steht weiter oben schon: ${name}`,
-    other: (name) => `Heißt wie ${name} weiter oben, hat aber einen anderen Link.`,
-    part: (name) => `Einer der Links steht weiter oben schon bei ${name}.`,
-    note: (name) => `Heißt wie ${name} weiter oben, hat aber eine andere Notiz.`,
+    same: (name) => t('Doppelt, steht weiter oben schon: {name}', { name }),
+    other: (name) => t('Heißt wie {name} weiter oben, hat aber einen anderen Link.', { name }),
+    part: (name) => t('Einer der Links steht weiter oben schon bei {name}.', { name }),
+    note: (name) => t('Heißt wie {name} weiter oben, hat aber eine andere Notiz.', { name }),
   },
 };
 
@@ -105,7 +106,7 @@ export function markKnown(items, mine, { first = false, leftovers = [] } = {}) {
     const a = list.find(item, false);
     const b = text.find(item, true);
     const [hit, where] = a?.kind === 'same' || !b || (a && b.kind !== 'same') ? [a, 'list'] : [b, 'text'];
-    const name = hit && (hit.item.title ? `„${hit.item.title}“` : 'der gleiche Link');
+    const name = hit && (hit.item.title ? t('„{w}“', { w: hit.item.title }) : t('der gleiche Link'));
     return hit ? { same: hit.kind === 'same', where, text: TEXT[where][hit.kind](name) } : null;
   };
   for (const item of items) {
@@ -124,8 +125,10 @@ export function markKnown(items, mine, { first = false, leftovers = [] } = {}) {
 // "2 schon auf deiner Liste und 1 doppelt (ohne Haken)", or '' if there is nothing to say.
 export function knownSummary(items) {
   const count = (where) => items.filter((i) => i.off && i.known?.where === where).length;
-  const parts = [count('list') && `${count('list')} schon auf deiner Liste`, count('text') && `${count('text')} doppelt`].filter(Boolean);
-  return parts.length ? `${parts.join(' und ')} (ohne Haken)` : '';
+  const [list, text] = [count('list'), count('text')];
+  if (list && text) return t('{list} schon auf deiner Liste und {text} doppelt (ohne Haken)', { list, text });
+  if (list) return t('{n} schon auf deiner Liste (ohne Haken)', { n: list });
+  return text ? t('{n} doppelt (ohne Haken)', { n: text }) : '';
 }
 
 export { ownWishes };

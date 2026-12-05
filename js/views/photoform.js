@@ -5,12 +5,13 @@ import { h, icon, busy, toast, sheet, confirmSheet, avatar } from '../ui.js';
 import { state } from '../store.js';
 import { setMyPhoto, removeMyPhoto } from '../photos.js';
 import { start, move, zoomTo, drawBox, OUT, MAX_ZOOM } from '../crop.js';
+import { t } from '../i18n.js';
 
 const face = () => avatar(state.me.display_name, 'big', state.me.photo_path);
 
 // "Meine Wünsche" only replaces its cards when something changes, so the button renews its own face.
 export function photoButton() {
-  return h('button', { class: 'photo-action', type: 'button', 'aria-label': 'Profilfoto ändern', title: 'Profilfoto',
+  return h('button', { class: 'photo-action', type: 'button', 'aria-label': t('Profilfoto ändern'), title: t('Profilfoto'),
     onClick: () => openPhoto() }, face(), h('span', { class: 'photo-badge', 'aria-hidden': 'true' }, icon('image')));
 }
 const renewButtons = () => document.querySelectorAll('.photo-action > .avatar').forEach((old) => old.replaceWith(face()));
@@ -22,15 +23,15 @@ export async function openPhoto() {
 
 async function askPhoto() {
   if (!state.me.photo_path) { await choose(); return; }
-  const answer = await sheet('Profilfoto', (close) => h('div', { class: 'stack' },
+  const answer = await sheet(t('Profilfoto'), (close) => h('div', { class: 'stack' },
     h('div', { class: 'photo-now' }, avatar(state.me.display_name, 'huge', state.me.photo_path)),
-    h('p', { class: 'muted' }, 'Die anderen in deinen Gruppen sehen es neben deinem Namen.'),
+    h('p', { class: 'muted' }, t('Die anderen in deinen Gruppen sehen es neben deinem Namen.')),
     h('div', { class: 'row end' },
-      h('button', { class: 'btn danger-ghost', type: 'button', onClick: () => close('remove') }, 'Entfernen'),
-      h('button', { class: 'btn primary', type: 'button', onClick: () => close('new') }, 'Neues Foto'))));
+      h('button', { class: 'btn danger-ghost', type: 'button', onClick: () => close('remove') }, t('Entfernen')),
+      h('button', { class: 'btn primary', type: 'button', onClick: () => close('new') }, t('Neues Foto')))));
   if (answer === 'new') await choose();
-  if (answer === 'remove' && await confirmSheet('Foto entfernen?', 'Statt des Fotos steht dann wieder dein Anfangsbuchstabe.', 'Entfernen', true)) {
-    try { await removeMyPhoto(); toast('Foto entfernt'); } catch (e) { console.warn(e); toast('Das ging gerade nicht. Versuch es bitte gleich nochmal.', 'error'); }
+  if (answer === 'remove' && await confirmSheet(t('Foto entfernen?'), t('Statt des Fotos steht dann wieder dein Anfangsbuchstabe.'), t('Entfernen'), true)) {
+    try { await removeMyPhoto(); toast(t('Foto entfernt')); } catch (e) { console.warn(e); toast(t('Das ging gerade nicht. Versuch es bitte gleich nochmal.'), 'error'); }
   }
 }
 
@@ -59,7 +60,7 @@ async function choose() {
   if (!file) return;
   let bitmap;
   try { bitmap = await loadBitmap(file); } catch {
-    toast('Dieses Bild kann ich nicht öffnen. Versuch bitte ein anderes, zum Beispiel ein JPG.', 'error');
+    toast(t('Dieses Bild kann ich nicht öffnen. Versuch bitte ein anderes, zum Beispiel ein JPG.'), 'error');
     return;
   }
   await cropSheet(bitmap);
@@ -69,12 +70,12 @@ async function choose() {
 const SIZE = 280; // side of the frame on screen, in CSS pixels
 
 function cropSheet(bitmap) {
-  return sheet('Foto zuschneiden', (close) => {
+  return sheet(t('Foto zuschneiden'), (close) => {
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     const canvas = h('canvas', { class: 'crop-frame', width: Math.round(SIZE * dpr), height: Math.round(SIZE * dpr), tabindex: '0',
-      role: 'img', 'aria-label': 'Ausschnitt. Mit dem Finger oder den Pfeiltasten verschieben, mit Plus und Minus vergrößern.' });
+      role: 'img', 'aria-label': t('Ausschnitt. Mit dem Finger oder den Pfeiltasten verschieben, mit Plus und Minus vergrößern.') });
     const ctx = canvas.getContext('2d');
-    const zoom = h('input', { type: 'range', min: '1', max: String(MAX_ZOOM), step: '0.01', value: '1', 'aria-label': 'Vergrößern' });
+    const zoom = h('input', { type: 'range', min: '1', max: String(MAX_ZOOM), step: '0.01', value: '1', 'aria-label': t('Vergrößern') });
     let view = start(SIZE, bitmap.width, bitmap.height);
     const draw = () => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -128,7 +129,7 @@ function cropSheet(bitmap) {
     });
     draw();
 
-    const save = h('button', { class: 'btn primary', type: 'button' }, 'Speichern');
+    const save = h('button', { class: 'btn primary', type: 'button' }, t('Speichern'));
     save.addEventListener('click', () => busy(save, async () => {
       const out = h('canvas', { width: OUT, height: OUT });
       const c = out.getContext('2d');
@@ -139,10 +140,10 @@ function cropSheet(bitmap) {
       const blob = await new Promise((resolve, reject) => out.toBlob((x) => (x ? resolve(x) : reject(new Error('photo encode failed'))), 'image/jpeg', 0.86));
       await setMyPhoto(blob);
       close(true);
-      toast('Gespeichert. Die anderen sehen jetzt dein Foto.');
+      toast(t('Gespeichert. Die anderen sehen jetzt dein Foto.'));
     }));
     return h('div', { class: 'stack' },
-      h('p', { class: 'muted small' }, 'Verschieb das Foto mit dem Finger. Mit zwei Fingern oder dem Regler vergrößerst du es.'),
+      h('p', { class: 'muted small' }, t('Verschieb das Foto mit dem Finger. Mit zwei Fingern oder dem Regler vergrößerst du es.')),
       h('div', { class: 'crop-wrap' }, canvas),
       h('label', { class: 'crop-zoom' }, icon('image'), zoom),
       h('div', { class: 'row end' }, save));

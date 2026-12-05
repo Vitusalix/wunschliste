@@ -3,6 +3,15 @@ import { h, field, busy, toast } from '../ui.js';
 import { extractCode, claimCode, bootstrap } from '../supa.js';
 import { logo } from '../logo.js';
 import { typedGroupCode } from '../joinrules.js';
+import { t, lang, pickLang } from '../i18n.js';
+
+// Two quiet buttons for the screens before sign-in. The names of the languages are not translated.
+// app.js draws the screen again on 'wishlist-lang', so what was typed so far is gone afterwards.
+export function langSwitch() {
+  const one = (value, name) => h('button', { class: 'btn ghost small', type: 'button', lang: value,
+    'aria-pressed': lang() === value ? 'true' : 'false', onClick: () => pickLang(value) }, name);
+  return h('div', { class: 'row wrap lang-switch', role: 'group', 'aria-label': t('Sprache') }, one('de', 'Deutsch'), one('en', 'English'));
+}
 
 export function renderGate(onReady, { setup = false, onGroupCode = null } = {}) {
   return setup ? setupForm(onReady) : codeForm(onReady, onGroupCode);
@@ -10,10 +19,10 @@ export function renderGate(onReady, { setup = false, onGroupCode = null } = {}) 
 
 function codeForm(onReady, onGroupCode) {
   const input = h('input', { autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false',
-    placeholder: 'z. B. K7QM-2XTR-9HBW' });
-  const go = h('button', { class: 'btn primary wide', type: 'submit' }, 'Los geht’s');
+    placeholder: t('z. B. K7QM-2XTR-9HBW') });
+  const go = h('button', { class: 'btn primary wide', type: 'submit' }, t('Los geht’s'));
   const form = h('form', { class: 'stack' },
-    field('Dein Link oder Code', input, 'Steht in der Nachricht mit deinem persönlichen Link.'), go);
+    field(t('Dein Link oder Code'), input, t('Steht in der Nachricht mit deinem persönlichen Link.')), go);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     const group = onGroupCode && typedGroupCode(input.value); // the invitation link of a circle
@@ -23,7 +32,7 @@ function codeForm(onReady, onGroupCode) {
     }
     const code = extractCode(input.value);
     if (code.length < 12) {
-      toast('Bitte den ganzen Link oder Code einfügen.', 'error');
+      toast(t('Bitte den ganzen Link oder Code einfügen.'), 'error');
       return;
     }
     busy(go, async () => {
@@ -33,25 +42,25 @@ function codeForm(onReady, onGroupCode) {
   });
   return h('div', { class: 'page gate' },
     h('div', { class: 'gate-star', 'aria-hidden': 'true' }, logo()),
-    h('h1', null, 'Unsere Wunschliste'),
-    h('p', null, 'Diese Wunschliste ist privat. Tippe in der Nachricht auf deinen persönlichen Link, '
-      + 'oder füge ihn hier ein.'),
+    h('h1', null, t('Unsere Wunschliste')),
+    h('p', null, t('Diese Wunschliste ist privat. Tippe in der Nachricht auf deinen persönlichen Link, oder füge ihn hier ein.')),
     h('div', { class: 'card' }, form),
-    h('p', { class: 'muted small' }, 'Keinen Link bekommen? Frag die Person, die dich eingeladen hat.'));
+    h('p', { class: 'muted small' }, t('Keinen Link bekommen? Frag die Person, die dich eingeladen hat.')),
+    langSwitch());
 }
 
 // Shown only before anyone exists. The first person becomes admin.
 function setupForm(onReady) {
-  const name = h('input', { maxlength: 40, autocomplete: 'given-name', placeholder: 'Dein Vorname' });
-  const circle = h('input', { maxlength: 60, value: 'Familie' });
-  const go = h('button', { class: 'btn primary wide', type: 'submit' }, 'Einrichten');
+  const name = h('input', { maxlength: 40, autocomplete: 'given-name', placeholder: t('Dein Vorname') });
+  const circle = h('input', { maxlength: 60, value: t('Familie') });
+  const go = h('button', { class: 'btn primary wide', type: 'submit' }, t('Einrichten'));
   const form = h('form', { class: 'stack' },
-    field('Dein Name', name, 'So sehen dich die anderen.'),
-    field('Name der Gruppe', circle), go);
+    field(t('Dein Name'), name, t('So sehen dich die anderen.')),
+    field(t('Name der Gruppe'), circle), go);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     if (!name.value.trim() || !circle.value.trim()) {
-      toast('Bitte beide Felder ausfüllen.', 'error');
+      toast(t('Bitte beide Felder ausfüllen.'), 'error');
       return;
     }
     busy(go, async () => {
@@ -62,13 +71,14 @@ function setupForm(onReady) {
   });
   return h('div', { class: 'page gate' },
     h('div', { class: 'gate-star', 'aria-hidden': 'true' }, logo()),
-    h('h1', null, 'Erste Einrichtung'),
-    h('p', null, 'Das geht nur einmal: Wer das hier ausfüllt, verwaltet die Wunschliste und lädt die anderen ein.'),
-    h('div', { class: 'card' }, form));
+    h('h1', null, t('Erste Einrichtung')),
+    h('p', null, t('Das geht nur einmal: Wer das hier ausfüllt, verwaltet die Wunschliste und lädt die anderen ein.')),
+    h('div', { class: 'card' }, form),
+    langSwitch());
 }
 
 export function renderClaiming() {
   return h('div', { class: 'page gate' },
     h('div', { class: 'gate-star spin', 'aria-hidden': 'true' }, logo()),
-    h('p', null, 'Einen Moment, ich melde dich an …'));
+    h('p', null, t('Einen Moment, ich melde dich an …')));
 }

@@ -1,6 +1,7 @@
 // Add/edit sheet for a wish: a shop link fills in name, price and picture; several pictures possible.
 // A new wish is kept as a draft on this device while it is typed (js/drafts.js), until it is saved or thrown away.
-import { h, icon, sheet, field, busy, toast, confirmSheet, safeUrl, plural } from '../ui.js';
+import { h, icon, sheet, field, busy, toast, confirmSheet, safeUrl } from '../ui.js';
+import { t, tn } from '../i18n.js';
 import { state, actions, loadAll } from '../store.js';
 import { uploadImage, removeImages, wishImage, pathsOf, MAX_IMAGES } from '../images.js';
 import { fetchPreview, fetchImageFile, findUrl } from '../preview.js';
@@ -51,30 +52,30 @@ export function openWishForm(wish = null, prefill = {}) {
       ? (!isEmpty(current()) && !keep()) || ownPhotos() > 0
       : !isEmpty(current()) || current().favorite || items.length > 0),
     offer: () => (keep() ? {
-      text: 'Als Entwurf bleibt es auf diesem Gerät und liegt oben in „Meine Wünsche“.'
-        + (ownPhotos() ? ' Eigene Fotos kommen nicht mit, die wählst du dann neu.' : ''),
-      dropLabel: draft ? 'Entwurf löschen' : 'Verwerfen',
+      text: t('Als Entwurf bleibt es auf diesem Gerät und liegt oben in „Meine Wünsche“.')
+        + (ownPhotos() ? ` ${t('Eigene Fotos kommen nicht mit, die wählst du dann neu.')}` : ''),
+      dropLabel: draft ? t('Entwurf löschen') : t('Verwerfen'),
     } : null),
     // Not offered (the device did not keep it): then an older version of an opened draft must stay.
     drop: (offered) => { if (offered || !draft) drop(); else ended = true; },
   };
 
-  return sheet(editing ? 'Wunsch bearbeiten' : orWith ? 'Andere Möglichkeit' : 'Neuer Wunsch', (close) => {
+  return sheet(editing ? t('Wunsch bearbeiten') : orWith ? t('Andere Möglichkeit') : t('Neuer Wunsch'), (close) => {
     const url = h('input', { type: 'url', inputmode: 'url', maxlength: 2000, value: wish?.url || start.url || '',
-      placeholder: 'Link aus dem Shop einfügen', autocomplete: 'off' });
+      placeholder: t('Link aus dem Shop einfügen'), autocomplete: 'off' });
     const title = h('input', { maxlength: 120, value: wish?.title || start.title || '',
-      placeholder: 'z. B. Kuschelsocken', autocomplete: 'off' });
+      placeholder: t('z. B. Kuschelsocken'), autocomplete: 'off' });
     const startPrice = wish?.price || draft?.price || '';
-    const price = h('input', { maxlength: 30, value: startPrice, placeholder: 'z. B. 25', autocomplete: 'off' });
+    const price = h('input', { maxlength: 30, value: startPrice, placeholder: t('z. B. 25'), autocomplete: 'off' });
     // Currency switch with a live preview; typing $ or € flips the switch by itself.
     let currency = detectCurrency(startPrice) || draft?.currency || 'EUR';
     const preview = h('p', { class: 'price-preview', 'aria-live': 'polite' });
     const CODES = ['EUR', 'USD'];
     const curButtons = CODES.map((code) => h('button', { type: 'button', role: 'radio',
-      'aria-checked': String(code === currency), onClick: () => pickCurrency(code) }, code === 'EUR' ? '€ Euro' : '$ Dollar'));
+      'aria-checked': String(code === currency), onClick: () => pickCurrency(code) }, code === 'EUR' ? t('€ Euro') : t('$ Dollar'))); // de-only: currency code, not a text
     const showPreview = () => {
       const shown = formatPrice(price.value, currency);
-      preview.textContent = shown ? `Wird angezeigt als: ca. ${shown}` : '';
+      preview.textContent = shown ? t('Wird angezeigt als: ca. {price}', { price: shown }) : '';
     };
     const setCurrency = (code) => {
       currency = code;
@@ -94,7 +95,7 @@ export function openWishForm(wish = null, prefill = {}) {
       else showPreview();
     });
     showPreview();
-    const note = h('textarea', { maxlength: 1000, rows: 3, placeholder: 'Größe, Farbe, was dir wichtig ist …' },
+    const note = h('textarea', { maxlength: 1000, rows: 3, placeholder: t('Größe, Farbe, was dir wichtig ist …') },
       wish?.note || start.note || '');
     const favorite = h('input', { type: 'checkbox', checked: Boolean(wish?.favorite || draft?.favorite) });
     const keepGroup = groupOf(wish) ? h('input', { type: 'checkbox', checked: true }) : null; // unticked: an ordinary wish again
@@ -103,9 +104,11 @@ export function openWishForm(wish = null, prefill = {}) {
     let shopSaid = null; // null: no answer yet, false: nothing, true: something is filled in
     const showAnswer = () => {
       if (shopSaid === null) return;
-      const missing = [title.value.trim() ? '' : 'Name', items.length ? '' : 'Bild'].filter(Boolean).join(' und ');
-      const filled = items.length ? 'Ausgefüllt. Schau kurz drüber.' : 'Ausgefüllt, aber ohne Bild. Bild bitte unten selbst hinzufügen.';
-      const nothing = `Der Shop hat nichts verraten.${missing ? ` ${missing} bitte selbst hinzufügen.` : ''}`;
+      const noName = !title.value.trim();
+      const ask = noName ? (items.length ? t('Name bitte selbst hinzufügen.') : t('Name und Bild bitte selbst hinzufügen.'))
+        : items.length ? '' : t('Bild bitte selbst hinzufügen.');
+      const filled = items.length ? t('Ausgefüllt. Schau kurz drüber.') : t('Ausgefüllt, aber ohne Bild. Bild bitte unten selbst hinzufügen.');
+      const nothing = t('Der Shop hat nichts verraten.') + (ask ? ` ${ask}` : '');
       const text = shopSaid ? filled : nothing;
       if (status.textContent !== text) status.textContent = text;
       status.className = `autofill-status${shopSaid ? ' done' : ''}`;
@@ -114,7 +117,7 @@ export function openWishForm(wish = null, prefill = {}) {
     const ownLink = h('p', { class: 'own-link', role: 'alert' });
     const holdsOwnLink = () => {
       const found = personal(url.value, title.value, price.value, note.value);
-      const text = found ? OWN_LINK_FIX : '';
+      const text = found ? t(OWN_LINK_FIX) : '';
       if (ownLink.textContent !== text) ownLink.textContent = text;
       return found;
     };
@@ -132,7 +135,7 @@ export function openWishForm(wish = null, prefill = {}) {
     const addFiles = (files, shop = null) => {
       for (const file of files) {
         if (items.length >= MAX_IMAGES) {
-          toast(`Höchstens ${MAX_IMAGES} Bilder pro Wunsch.`, 'error');
+          toast(t('Höchstens {max} Bilder pro Wunsch.', { max: MAX_IMAGES }), 'error');
           break;
         }
         if (file && file.size > 0) items.push({ file, shop });
@@ -152,7 +155,7 @@ export function openWishForm(wish = null, prefill = {}) {
         }
         item.key = item.key || item.path || `new-${added += 1}`; // so a swapped picture counts as a change
         return h('div', { class: 'thumb', 'data-key': item.key }, img,
-          h('button', { class: 'thumb-remove', type: 'button', 'aria-label': 'Bild entfernen', onClick: () => {
+          h('button', { class: 'thumb-remove', type: 'button', 'aria-label': t('Bild entfernen'), onClick: () => {
             const [gone] = items.splice(index, 1);
             if (gone.path) removed.push(gone.path);
             renderThumbs();
@@ -161,7 +164,7 @@ export function openWishForm(wish = null, prefill = {}) {
       }));
       const missing = missingPhotos();
       photoHint.textContent = missing
-        ? `${plural(missing, 'eigenes Foto ist', 'eigene Fotos sind')} nicht im Entwurf. Bitte neu wählen.` : '';
+        ? tn(missing, '{n} eigenes Foto ist nicht im Entwurf. Bitte neu wählen.', '{n} eigene Fotos sind nicht im Entwurf. Bitte neu wählen.') : '';
       showAnswer();
     };
     renderThumbs();
@@ -175,13 +178,13 @@ export function openWishForm(wish = null, prefill = {}) {
         const clipItems = await navigator.clipboard.read();
         const files = [];
         for (const item of clipItems) {
-          const type = item.types.find((t) => t.startsWith('image/'));
+          const type = item.types.find((kind) => kind.startsWith('image/'));
           if (type) files.push(new File([await item.getType(type)], 'eingefuegt', { type }));
         }
         if (files.length) addFiles(files);
-        else toast('In der Zwischenablage ist kein Bild.', 'error');
+        else toast(t('In der Zwischenablage ist kein Bild.'), 'error');
       } catch {
-        toast('Einfügen ging nicht. Bild lieber über „Fotos wählen“ hinzufügen.', 'error');
+        toast(t('Einfügen ging nicht. Bild lieber über „Fotos wählen“ hinzufügen.'), 'error');
       }
     };
 
@@ -203,7 +206,7 @@ export function openWishForm(wish = null, prefill = {}) {
       lastLookup = link;
       shopSaid = null;
       if (url.value.trim() !== link) url.value = link;
-      status.textContent = 'Hole Name, Preis und Bild aus dem Shop …';
+      status.textContent = t('Hole Name, Preis und Bild aus dem Shop …');
       status.className = 'autofill-status busy';
       const info = await fetchPreview(link).catch(() => null);
       if (ended || link !== lastLookup) return;
@@ -248,39 +251,39 @@ export function openWishForm(wish = null, prefill = {}) {
       setTimeout(lookup, 0);
     }
 
-    const save = h('button', { class: 'btn primary', type: 'submit' }, editing ? 'Speichern' : 'Hinzufügen');
+    const save = h('button', { class: 'btn primary', type: 'submit' }, editing ? t('Speichern') : t('Hinzufügen'));
     const form = h('form', { class: 'stack', novalidate: true },
-      orWith ? h('p', { class: 'or-hint' }, `Oder statt „${orWith.title}“. Die anderen sehen: Eins davon reicht.`) : null,
+      orWith ? h('p', { class: 'or-hint' }, t('Oder statt „{title}“. Die anderen sehen: Eins davon reicht.', { title: orWith.title })) : null,
       ownLink,
-      field('Link (optional)', url, 'Mit Link füllt die App Name, Preis und Bild selbst aus.'),
+      field(t('Link (optional)'), url, t('Mit Link füllt die App Name, Preis und Bild selbst aus.')),
       status,
-      field('Was wünschst du dir?', title),
-      field('Ungefährer Preis (optional)', price),
-      h('div', { class: 'choice', role: 'radiogroup', 'aria-label': 'Währung' }, curButtons),
+      field(t('Was wünschst du dir?'), title),
+      field(t('Ungefährer Preis (optional)'), price),
+      h('div', { class: 'choice', role: 'radiogroup', 'aria-label': t('Währung') }, curButtons),
       preview,
-      field('Notiz (optional)', note),
-      h('label', { class: 'check' }, favorite, h('span', null, '★ Herzenswunsch')),
-      keepGroup ? h('label', { class: 'check' }, keepGroup, h('span', null, 'Gehört zu „Eins davon reicht“')) : null,
+      field(t('Notiz (optional)'), note),
+      h('label', { class: 'check' }, favorite, h('span', null, t('★ Herzenswunsch'))),
+      keepGroup ? h('label', { class: 'check' }, keepGroup, h('span', null, t('Gehört zu „Eins davon reicht“'))) : null,
       h('div', { class: 'field' },
-        h('span', { class: 'field-label' }, `Bilder (optional, bis zu ${MAX_IMAGES})`),
+        h('span', { class: 'field-label' }, t('Bilder (optional, bis zu {max})', { max: MAX_IMAGES })),
         thumbs,
         photoHint,
         h('div', { class: 'row wrap' },
           h('button', { class: 'btn ghost small', type: 'button', onClick: () => fileInput.click() },
-            icon('image'), 'Fotos wählen'),
+            icon('image'), t('Fotos wählen')),
           navigator.clipboard?.read ? h('button', { class: 'btn ghost small', type: 'button', onClick: pasteImage },
-            'Kopiertes Bild einfügen') : null),
+            t('Kopiertes Bild einfügen')) : null),
         fileInput),
       h('div', { class: 'row end' },
         editing ? h('button', { class: 'btn danger-ghost', type: 'button', onClick: async () => {
-          const ok = await confirmSheet('Wunsch löschen?', `„${wish.title}“ wird von deiner Liste entfernt.`, 'Löschen', true);
+          const ok = await confirmSheet(t('Wunsch löschen?'), t('„{title}“ wird von deiner Liste entfernt.', { title: wish.title }), t('Löschen'), true);
           if (!ok) return;
           await busy(null, async () => {
             await actions.deleteWish(wish.id);
             close(true);
-            toast('Wunsch gelöscht');
+            toast(t('Wunsch gelöscht'));
           });
-        } }, 'Löschen') : null,
+        } }, t('Löschen')) : null,
         save));
 
     // Pasting a picture anywhere in the sheet (e.g. a screenshot on a computer) adds it.
@@ -312,7 +315,7 @@ export function openWishForm(wish = null, prefill = {}) {
       event.preventDefault();
       if (holdsOwnLink()) {
         ownLink.scrollIntoView({ block: 'center' });
-        toast(OWN_LINK_FIX, 'error');
+        toast(t(OWN_LINK_FIX), 'error');
         return;
       }
       const link = url.value.trim() ? (findUrl(url.value.trim()) || url.value.trim()) : null;
@@ -325,13 +328,13 @@ export function openWishForm(wish = null, prefill = {}) {
       };
       if (keepGroup && !keepGroup.checked) fields.or_group = null;
       if (!fields.title) {
-        toast('Bitte gib dem Wunsch einen Namen.', 'error');
+        toast(t('Bitte gib dem Wunsch einen Namen.'), 'error');
         title.focus();
         return;
       }
       if (fields.url && !/^https?:\/\//i.test(fields.url)) fields.url = `https://${fields.url}`;
       if (fields.url && !safeUrl(fields.url)) {
-        toast('Der Link sieht nicht richtig aus.', 'error');
+        toast(t('Der Link sieht nicht richtig aus.'), 'error');
         url.focus();
         return;
       }
@@ -354,7 +357,7 @@ export function openWishForm(wish = null, prefill = {}) {
         if (!editing) drop();
         if (removed.length) removeImages(removed).catch(() => {});
         close(true);
-        toast(editing ? 'Gespeichert' : orWith ? 'Möglichkeit hinzugefügt' : 'Wunsch hinzugefügt');
+        toast(editing ? t('Gespeichert') : orWith ? t('Möglichkeit hinzugefügt') : t('Wunsch hinzugefügt'));
       });
     });
     holdsOwnLink();
@@ -363,7 +366,7 @@ export function openWishForm(wish = null, prefill = {}) {
   }, { draft: keeping }).then((result) => {
     const last = current();
     if (!editing && !ended && !isEmpty(last) && contentOf(last) !== (draft && contentOf(draft))) {
-      toast('Als Entwurf behalten. Liegt oben in „Meine Wünsche“.');
+      toast(t('Als Entwurf behalten. Liegt oben in „Meine Wünsche“.'));
     }
     ended = true;
     draftsChanged();

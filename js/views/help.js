@@ -1,5 +1,6 @@
 // Help: how it works, how to put it on the home screen, a new install, own code for other devices.
 import { h, icon, toast } from '../ui.js';
+import { t, mark } from '../i18n.js';
 import { savedCode, formatCode, inviteLink } from '../supa.js';
 import { state } from '../store.js';
 import { installEntry } from './install.js';
@@ -8,32 +9,27 @@ import { installEntry } from './install.js';
 // comes by itself. The own link has to be safe first. Without a code on this device the steps are not shown at all:
 // whoever uninstalls then may not get back in without the person who runs the list.
 function reinstall(code) {
-  const steps = (items) => h('ol', { class: 'help-steps' }, items.map((text) => h('li', null, text)));
+  const steps = (items) => h('ol', { class: 'help-steps' }, items.map((text) => h('li', null, t(text))));
   return h('details', { class: 'card help-more' },
-    h('summary', null, h('h2', null, 'App neu installieren')),
+    h('summary', null, h('h2', null, t('App neu installieren'))),
     h('div', { class: 'stack' },
-      h('p', null, 'Nur nötig, wenn das Zeichen auf dem Startbildschirm oder die Farben beim Start nicht stimmen. Sonst nie: '
-        + 'Alles andere bringt die App von selbst auf den neuen Stand.'),
+      h('p', null, t('Nur nötig, wenn das Zeichen auf dem Startbildschirm oder die Farben beim Start nicht stimmen. Sonst nie: Alles andere bringt die App von selbst auf den neuen Stand.')),
       code ? [
-        h('p', null, h('strong', null, 'Zuerst deinen Link sichern. '), 'Tippe unten auf „Meinen Link kopieren“ und schick ihn '
-          + 'dir selbst, zum Beispiel in einer Nachricht oder Notiz. Angefangene Entwürfe vorher fertig machen.'),
-        h('h3', null, 'Android'),
-        steps(['Das Zeichen der Wunschliste gedrückt halten und „Deinstallieren“ wählen. Fragt das Handy, ob auch Daten '
-          + 'gelöscht werden sollen: Nein.', 'Die Wunschliste in Chrome öffnen, zum Beispiel über deinen gesicherten Link.',
-        'Auf die drei Punkte tippen, dann auf die Zeile mit „Installieren“ oder „Startbildschirm“.',
-        'Bist du danach abgemeldet, öffne deinen gesicherten Link.']),
-        h('h3', null, 'iPhone'),
-        steps(['Das Zeichen der Wunschliste gedrückt halten und löschen.',
-          'Die Wunschliste in Safari öffnen, zum Beispiel über deinen gesicherten Link.',
-          'Auf das Teilen-Zeichen tippen, dann auf „Zum Home-Bildschirm“ und „Hinzufügen“.',
-          'Über das neue Zeichen öffnen. Die App fragt einmal nach deinem Link: den gesicherten Link einsetzen.']),
-        h('p', { class: 'muted small' }, 'Bilder zu jedem Schritt zeigt „App installieren“ weiter oben, sobald die '
-          + 'Wunschliste im Browser offen ist.'),
+        h('p', null, h('strong', null, t('Zuerst deinen Link sichern. ')), t('Tippe unten auf „Meinen Link kopieren“ und schick ihn dir selbst, zum Beispiel in einer Nachricht oder Notiz. Angefangene Entwürfe vorher fertig machen.')),
+        h('h3', null, t('Android')),
+        steps([mark('Das Zeichen der Wunschliste gedrückt halten und „Deinstallieren“ wählen. Fragt das Handy, ob auch Daten gelöscht werden sollen: Nein.'),
+          mark('Die Wunschliste in Chrome öffnen, zum Beispiel über deinen gesicherten Link.'),
+          mark('Auf die drei Punkte tippen, dann auf die Zeile mit „Installieren“ oder „Startbildschirm“.'),
+          mark('Bist du danach abgemeldet, öffne deinen gesicherten Link.')]),
+        h('h3', null, t('iPhone')),
+        steps([mark('Das Zeichen der Wunschliste gedrückt halten und löschen.'),
+          mark('Die Wunschliste in Safari öffnen, zum Beispiel über deinen gesicherten Link.'),
+          mark('Auf das Teilen-Zeichen tippen, dann auf „Zum Home-Bildschirm“ und „Hinzufügen“.'),
+          mark('Über das neue Zeichen öffnen. Die App fragt einmal nach deinem Link: den gesicherten Link einsetzen.')]),
+        h('p', { class: 'muted small' }, t('Bilder zu jedem Schritt zeigt „App installieren“ weiter oben, sobald die Wunschliste im Browser offen ist.')),
       ] : [
-        h('p', { class: 'warn-text' }, 'Auf diesem Gerät ist kein Code gespeichert. Bitte NICHT deinstallieren, sonst '
-          + 'kommst du vielleicht nicht mehr rein. Bitte zuerst die Person, die die Wunschliste verwaltet, um deinen Link.'),
-        state.me?.is_admin ? h('p', { class: 'muted small' }, 'Du verwaltest selbst? Dann über Verwaltung → bei „(du)“ → '
-          + '„Link teilen“. Dein alter Link gilt danach nicht mehr.') : null,
+        h('p', { class: 'warn-text' }, t('Auf diesem Gerät ist kein Code gespeichert. Bitte NICHT deinstallieren, sonst kommst du vielleicht nicht mehr rein. Bitte zuerst die Person, die die Wunschliste verwaltet, um deinen Link.')),
+        state.me?.is_admin ? h('p', { class: 'muted small' }, t('Du verwaltest selbst? Dann über Verwaltung → bei „(du)“ → „Link teilen“. Dein alter Link gilt danach nicht mehr.')) : null,
       ]));
 }
 
@@ -41,54 +37,41 @@ export function renderHelp() {
   const code = savedCode();
   return h('div', { class: 'page' },
     h('header', { class: 'page-head' },
-      h('a', { class: 'back', href: '#/' }, icon('back'), 'Übersicht'),
-      h('h1', null, 'So funktioniert’s')),
+      h('a', { class: 'back', href: '#/' }, icon('back'), t('Übersicht')),
+      h('h1', null, t('So funktioniert’s'))),
     h('section', { class: 'card stack' },
-      h('h2', null, 'Das Geheimnis'),
-      h('p', null, 'Du siehst bei allen anderen, was schon besorgt wird, und kannst im Chat mit den anderen '
-        + 'planen. Bei deiner eigenen Liste siehst du davon nichts. Das prüft der Server, nicht nur die App.'),
-      h('p', null, 'Wenn ein Geschenk übergeben ist, tippt die schenkende Person „Ist verschenkt“. '
-        + 'Dann verschwindet der Wunsch von der Liste.')),
+      h('h2', null, t('Das Geheimnis')),
+      h('p', null, t('Du siehst bei allen anderen, was schon besorgt wird, und kannst im Chat mit den anderen planen. Bei deiner eigenen Liste siehst du davon nichts. Das prüft der Server, nicht nur die App.')),
+      h('p', null, t('Wenn ein Geschenk übergeben ist, tippt die schenkende Person „Ist verschenkt“. Dann verschwindet der Wunsch von der Liste.'))),
     h('section', { class: 'card stack' },
-      h('h2', null, 'Entwürfe'),
-      h('p', null, 'Einen angefangenen Wunsch sichert die App von selbst auf diesem Gerät. Er liegt als „Entwurf“ oben in '
-        + '„Meine Wünsche“, die anderen sehen ihn nicht. Eigene Fotos wählst du beim Weitermachen neu.'),
-      h('p', null, 'Auf dem iPhone kann Safari Entwürfe löschen, wenn du die Wunschliste eine Woche lang nicht antippst. '
-        + 'Vom Home-Bildschirm aus geöffnet passiert das laut Apple nicht.')),
+      h('h2', null, t('Entwürfe')),
+      h('p', null, t('Einen angefangenen Wunsch sichert die App von selbst auf diesem Gerät. Er liegt als „Entwurf“ oben in „Meine Wünsche“, die anderen sehen ihn nicht. Eigene Fotos wählst du beim Weitermachen neu.')),
+      h('p', null, t('Auf dem iPhone kann Safari Entwürfe löschen, wenn du die Wunschliste eine Woche lang nicht antippst. Vom Home-Bildschirm aus geöffnet passiert das laut Apple nicht.'))),
     h('section', { class: 'card stack' },
-      h('h2', null, 'Chat'),
-      h('p', null, 'Zu jeder Liste gibt es einen Chat der Schenkenden. Eine Nachricht antippen, um darauf zu antworten. '
-        + 'Mit dem Geschenk-Knopf neben dem Eingabefeld hängst du einen Wunsch an, über den ihr reden wollt. '
-        + 'Links in Nachrichten lassen sich antippen.'),
-      h('p', null, 'Unter „Chats“ (unten in der Leiste) siehst du alle Chats auf einen Blick und kannst Benachrichtigungen '
-        + 'einschalten. Auf dem iPhone geht das nur, wenn die Wunschliste auf dem Home-Bildschirm liegt.')),
+      h('h2', null, t('Chat')),
+      h('p', null, t('Zu jeder Liste gibt es einen Chat der Schenkenden. Eine Nachricht antippen, um darauf zu antworten. Mit dem Geschenk-Knopf neben dem Eingabefeld hängst du einen Wunsch an, über den ihr reden wollt. Links in Nachrichten lassen sich antippen.')),
+      h('p', null, t('Unter „Chats“ (unten in der Leiste) siehst du alle Chats auf einen Blick und kannst Benachrichtigungen einschalten. Auf dem iPhone geht das nur, wenn die Wunschliste auf dem Home-Bildschirm liegt.'))),
     h('section', { class: 'card stack' },
-      h('h2', null, 'Aussehen'),
-      h('p', null, 'Oben rechts öffnet das Kreis-Symbol die Darstellung: Edel oder Edel Weihnachten, hell oder dunkel. '
-        + 'Ohne eigene Wahl richtet sich hell oder dunkel nach deinem Handy. Vom 1. bis 26. Dezember ist von selbst '
-        + 'Edel Weihnachten. Mit der Christbaumkugel auf der Übersicht schaltest du es an oder aus. Das gilt nur auf '
-        + 'deinem Gerät.'),
-      h('p', null, 'Jede Person hat eine eigene Farbe. Ihre Liste ist ein Päckchen mit Band in dieser Farbe. Was du '
-        + 'besorgst, bekommt Band, Schleife und den Anhänger „Von dir“.')),
+      h('h2', null, t('Aussehen')),
+      h('p', null, t('Oben rechts öffnet das Kreis-Symbol die Darstellung: Edel oder Edel Weihnachten, hell oder dunkel. Ohne eigene Wahl richtet sich hell oder dunkel nach deinem Handy. Vom 1. bis 26. Dezember ist von selbst Edel Weihnachten. Mit der Christbaumkugel auf der Übersicht schaltest du es an oder aus. Das gilt nur auf deinem Gerät.')),
+      h('p', null, t('Jede Person hat eine eigene Farbe. Ihre Liste ist ein Päckchen mit Band in dieser Farbe. Was du besorgst, bekommt Band, Schleife und den Anhänger „Von dir“.'))),
     h('section', { class: 'card stack' },
-      h('h2', null, 'Als App auf den Startbildschirm'),
+      h('h2', null, t('Als App auf den Startbildschirm')),
       installEntry(),
-      h('p', { class: 'muted small' }, 'Auf dem iPhone fragt die App beim ersten Öffnen vom Home-Bildschirm einmal nach deinem '
-        + 'Code (steht unten).')),
+      h('p', { class: 'muted small' }, t('Auf dem iPhone fragt die App beim ersten Öffnen vom Home-Bildschirm einmal nach deinem Code (steht unten).'))),
     reinstall(code),
     h('section', { class: 'card stack' },
-      h('h2', null, 'Dein persönlicher Code'),
+      h('h2', null, t('Dein persönlicher Code')),
       code
         ? [h('code', { class: 'link-box' }, formatCode(code)),
-          h('p', { class: 'muted small' }, 'Damit kannst du dich auf einem weiteren Gerät anmelden. Bitte nicht weitergeben.'),
+          h('p', { class: 'muted small' }, t('Damit kannst du dich auf einem weiteren Gerät anmelden. Bitte nicht weitergeben.')),
           h('button', { class: 'btn ghost', type: 'button', onClick: async () => {
             try {
               await navigator.clipboard.writeText(inviteLink(code));
-              toast('Dein Link ist kopiert');
+              toast(t('Dein Link ist kopiert'));
             } catch {
-              toast('Kopieren ging nicht.', 'error');
+              toast(t('Kopieren ging nicht.'), 'error');
             }
-          } }, 'Meinen Link kopieren')]
-        : h('p', { class: 'muted' }, 'Auf diesem Gerät ist kein Code gespeichert. Für ein neues Gerät hilft '
-          + 'dir die Person, die die Wunschliste verwaltet.')));
+          } }, t('Meinen Link kopieren'))]
+        : h('p', { class: 'muted' }, t('Auf diesem Gerät ist kein Code gespeichert. Für ein neues Gerät hilft dir die Person, die die Wunschliste verwaltet.'))));
 }

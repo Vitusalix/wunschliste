@@ -6,6 +6,7 @@ import { extractPrice } from './importprice.js';
 import { formatPrice } from './price.js';
 import { LIMITS, readList, splitName } from './importlist.js';
 import { linkKey, markKnown } from './already.js';
+import { t } from './i18n.js';
 
 // The edge function (supabase/functions/sort-list/request.ts) refuses more than this, too.
 export const AI_LIMITS = { chars: 6000, lines: 150 };
@@ -14,6 +15,7 @@ const INVISIBLE = /[​‎‏⁠﻿]/g;
 const PLACEHOLDER = /\[Link \d+(?:: [^\]]*)?\]/gi;
 const SIZES = new Set(['xxs', 'xs', 's', 'm', 'l', 'xl', 'xxl', 'xxxl']);
 
+// de-only-start: these words are compared with the words of a pasted list
 // Small words that may vanish without being a loss. Folded like every word that is compared (no umlauts).
 // Not in here: nicht, kein, ohne, nur and counts. Losing or inventing one of those turns a wish around.
 const SMALL = new Set(('ich du er sie es wir ihr mir mich dir dich uns euch ihm ihn sein seine seinen seiner mein meine meinen '
@@ -26,6 +28,7 @@ const SMALL = new Set(('ich du er sie es wir ihr mir mich dir dich uns euch ihm 
   + 'beide beides beiden alle alles was irgendwas etwas furs ins ans total uber freuen freue ausserdem budget about '
   + 'etc usw z b zb bzw ok okay hallo hi hey lg liebe liebes grusse gruss euro eur preis kostet kosten kostenpunkt link '
   + 'links www https http de com').split(/\s+/));
+// de-only-end
 
 export const fold = (text) => String(text || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss');
 export const tokens = (text) => fold(text).match(/[\p{L}\p{N}]+/gu) || [];
@@ -105,8 +108,8 @@ function priceOf(wanted, sources) {
 function tooBig(value, limit) { return value && value.length > limit ? value.length - limit : 0; }
 export function problemOf(item) {
   const note = tooBig(item.note, LIMITS.note);
-  if (note) return `Die Notiz ist ${note} Zeichen zu lang. Bitte kürze sie.`;
-  if (tooBig(item.url, LIMITS.url)) return 'Der Link ist zu lang zum Speichern. Bitte nimm einen kürzeren.';
+  if (note) return t('Die Notiz ist {n} Zeichen zu lang. Bitte kürze sie.', { n: note });
+  if (tooBig(item.url, LIMITS.url)) return t('Der Link ist zu lang zum Speichern. Bitte nimm einen kürzeren.');
   return null;
 }
 
@@ -144,12 +147,13 @@ export function checkAnswer(answer, prepared, mine = []) {
     const hints = [];
     const made = (value) => counts(strip(value)).filter((t) => !SMALL.has(t) && !within(t, all));
     const invented = [...new Set([...made(title), ...made(note)])];
-    if (invented.length) hints.push(`${invented.map((w) => `„${written(w, `${title} ${note}`)}“`).join(', ')} steht nicht in deinem Text. Bitte prüfen.`);
+    if (invented.length) hints.push(t('{words} steht nicht in deinem Text. Bitte prüfen.', {
+      words: invented.map((w) => t('„{w}“', { w: written(w, `${title} ${note}`) })).join(', ') }));
 
     const { price, invented: noPrice } = priceOf(wish?.price, sourceLines);
-    if (noPrice) hints.push(`Preis „${noPrice}“ steht nicht in deinem Text und wurde weggelassen.`);
+    if (noPrice) hints.push(t('Preis „{price}“ steht nicht in deinem Text und wurde weggelassen.', { price: noPrice }));
     const url = ids.length ? links[ids[0] - 1].url : null;
-    const extra = ids.slice(1).map((id) => `Auch: ${links[id - 1].url}`);
+    const extra = ids.slice(1).map((id) => `Auch: ${links[id - 1].url}`); // de-only: stored in the note, read by js/already.js
     const item = { title, url, price, note: [note, ...extra].filter(Boolean).join('\n'), lines: text, links: ids,
       done: Boolean(wish?.done), invented, forgot: !wish?.price };
     item.problem = problemOf(item);
@@ -164,9 +168,9 @@ export function checkAnswer(answer, prepared, mine = []) {
   nameFromLinks(items);
   for (const item of items) {
     [item.lost, item.lostLines] = lostWords(item, items, lines);
-    item.why = item.done ? 'schon abgehakt' : (item.fromLink ? 'Name aus dem Link ergänzt' : '');
+    item.why = item.done ? t('schon abgehakt') : (item.fromLink ? t('Name aus dem Link ergänzt') : '');
     item.checked = !item.done && !item.problem && !item.invented.length && Boolean(item.lines.length);
-    if (!item.lines.length) item.hints.push('Steht so nicht in deinem Text. Bitte prüfen.');
+    if (!item.lines.length) item.hints.push(t('Steht so nicht in deinem Text. Bitte prüfen.'));
   }
   const leftovers = leftoversOf(answer, items, prepared, claimed, usable);
   markKnown(items, mine, { first: true, leftovers });
@@ -238,10 +242,10 @@ export function mergeItems(items, index) {
   const keep = items[index - 1];
   const add = items[index];
   if (!keep || !add) return items;
-  const name = keep.title && add.title && fold(add.title) !== fold(keep.title) ? `Oder: ${add.title}` : '';
+  const name = keep.title && add.title && fold(add.title) !== fold(keep.title) ? `Oder: ${add.title}` : ''; // de-only: written into the note
   const price = keep.price && add.price && add.price !== keep.price ? add.price : '';
-  const other = name ? [name, price && `(${price})`].filter(Boolean).join(' ') : (price && `Oder: ${price}`);
-  const extra = add.url && keep.url && add.url !== keep.url ? `Auch: ${add.url}` : '';
+  const other = name ? [name, price && `(${price})`].filter(Boolean).join(' ') : (price && `Oder: ${price}`); // de-only: written into the note
+  const extra = add.url && keep.url && add.url !== keep.url ? `Auch: ${add.url}` : ''; // de-only: written into the note
   const lines = [keep.note, other, add.note, extra]
     .flatMap((text) => String(text || '').split('\n')).filter(Boolean);
   const merged = { ...keep, title: keep.title || add.title, url: keep.url || add.url, price: keep.price || add.price,

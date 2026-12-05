@@ -5,6 +5,7 @@ import { state, actions, sharedCircles } from '../store.js';
 import { uploadImage, removeImages, wishImage, MAX_IMAGES } from '../images.js';
 import { formatPrice } from '../price.js';
 import { personal, OWN_LINK_FIX } from '../ownlink.js';
+import { t } from '../i18n.js';
 
 // owner: the person the idea is for. gift: an idea of mine to change, or null for a new one.
 export function openIdeaForm(owner, gift = null) {
@@ -14,19 +15,19 @@ export function openIdeaForm(owner, gift = null) {
   const removed = [];
   let added = 0;
 
-  return sheet(gift ? 'Idee bearbeiten' : `Idee für ${owner.display_name}`, (close) => {
-    const title = h('input', { maxlength: 120, value: gift?.title || '', placeholder: 'z. B. Kochkurs für zwei', autocomplete: 'off' });
-    const url = h('input', { type: 'url', inputmode: 'url', maxlength: 2000, value: gift?.url || '', placeholder: 'https://…', autocomplete: 'off' });
-    const price = h('input', { maxlength: 30, value: gift?.price || '', placeholder: 'z. B. 25', autocomplete: 'off' });
+  return sheet(gift ? t('Idee bearbeiten') : t('Idee für {name}', { name: owner.display_name }), (close) => {
+    const title = h('input', { maxlength: 120, value: gift?.title || '', placeholder: t('z. B. Kochkurs für zwei'), autocomplete: 'off' });
+    const url = h('input', { type: 'url', inputmode: 'url', maxlength: 2000, value: gift?.url || '', placeholder: t('https://…'), autocomplete: 'off' });
+    const price = h('input', { maxlength: 30, value: gift?.price || '', placeholder: t('z. B. 25'), autocomplete: 'off' });
     price.addEventListener('blur', () => { price.value = formatPrice(price.value) || price.value.trim(); });
-    const note = h('textarea', { rows: 3, maxlength: 1000, placeholder: 'Wo es das gibt, welche Größe, …' });
+    const note = h('textarea', { rows: 3, maxlength: 1000, placeholder: t('Wo es das gibt, welche Größe, …') });
     note.value = gift?.note || '';
     const circle = circles.length > 1 && !gift
       ? h('select', null, circles.map((c) => h('option', { value: c.id }, c.name))) : null;
     const ownLink = h('p', { class: 'field-hint warn-text', 'aria-live': 'polite' });
     const holdsOwnLink = () => {
       const found = personal(url.value, title.value, price.value, note.value);
-      ownLink.textContent = found ? OWN_LINK_FIX : '';
+      ownLink.textContent = found ? t(OWN_LINK_FIX) : '';
       return found;
     };
     [title, url, price, note].forEach((el) => el.addEventListener('input', holdsOwnLink));
@@ -44,7 +45,7 @@ export function openIdeaForm(owner, gift = null) {
         }
         item.key = item.key || item.path || `new-${added += 1}`;
         return h('div', { class: 'thumb', 'data-key': item.key }, img,
-          h('button', { class: 'thumb-remove', type: 'button', 'aria-label': 'Bild entfernen', onClick: () => {
+          h('button', { class: 'thumb-remove', type: 'button', 'aria-label': t('Bild entfernen'), onClick: () => {
             const [gone] = items.splice(index, 1);
             if (gone.path) removed.push(gone.path);
             renderThumbs();
@@ -54,24 +55,24 @@ export function openIdeaForm(owner, gift = null) {
     renderThumbs();
     fileInput.addEventListener('change', () => {
       for (const file of fileInput.files || []) {
-        if (items.length >= MAX_IMAGES) { toast(`Höchstens ${MAX_IMAGES} Bilder pro Idee.`, 'error'); break; }
+        if (items.length >= MAX_IMAGES) { toast(t('Höchstens {max} Bilder pro Idee.', { max: MAX_IMAGES }), 'error'); break; }
         if (file.size > 0) items.push({ file });
       }
       fileInput.value = '';
       renderThumbs();
     });
-    const pick = h('button', { class: 'btn ghost small', type: 'button', onClick: () => fileInput.click() }, icon('image'), 'Bild hinzufügen');
+    const pick = h('button', { class: 'btn ghost small', type: 'button', onClick: () => fileInput.click() }, icon('image'), t('Bild hinzufügen'));
 
-    const save = h('button', { class: 'btn primary', type: 'submit' }, gift ? 'Speichern' : 'Idee speichern');
+    const save = h('button', { class: 'btn primary', type: 'submit' }, gift ? t('Speichern') : t('Idee speichern'));
     const form = h('form', { class: 'stack', novalidate: true },
-      field('Was?', title),
-      circle ? field('Für welche Gruppe?', circle, 'Nur die anderen dieser Gruppe sehen die Idee.') : null,
-      field('Link (optional)', url),
-      field('Preis (optional)', price),
-      field('Notiz (optional)', note),
-      h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Bilder (optional)'), thumbs, fileInput, pick),
+      field(t('Was?'), title),
+      circle ? field(t('Für welche Gruppe?'), circle, t('Nur die anderen dieser Gruppe sehen die Idee.')) : null,
+      field(t('Link (optional)'), url),
+      field(t('Preis (optional)'), price),
+      field(t('Notiz (optional)'), note),
+      h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('Bilder (optional)')), thumbs, fileInput, pick),
       ownLink,
-      h('p', { class: 'field-hint' }, icon('lock'), ` ${owner.display_name} sieht diese Idee nie, auch nicht die Bilder.`),
+      h('p', { class: 'field-hint' }, icon('lock'), t(' {name} sieht diese Idee nie, auch nicht die Bilder.', { name: owner.display_name })),
       h('div', { class: 'row end' }, save));
 
     form.addEventListener('submit', (event) => {
@@ -84,13 +85,13 @@ export function openIdeaForm(owner, gift = null) {
         note: note.value.trim() || null,
       };
       if (!fields.title) {
-        toast('Bitte gib der Idee einen Namen.', 'error');
+        toast(t('Bitte gib der Idee einen Namen.'), 'error');
         title.focus();
         return;
       }
       if (fields.url && !/^https?:\/\//i.test(fields.url)) fields.url = `https://${fields.url}`;
       if (fields.url && !safeUrl(fields.url)) {
-        toast('Der Link sieht nicht richtig aus.', 'error');
+        toast(t('Der Link sieht nicht richtig aus.'), 'error');
         url.focus();
         return;
       }
@@ -106,7 +107,7 @@ export function openIdeaForm(owner, gift = null) {
         else await actions.addGift(circleId, owner.id, fields);
         if (removed.length) removeImages(removed).catch(() => {});
         close(true);
-        toast(gift ? 'Gespeichert' : 'Idee gespeichert. Die anderen sehen sie jetzt.');
+        toast(gift ? t('Gespeichert') : t('Idee gespeichert. Die anderen sehen sie jetzt.'));
       });
     });
     return form;

@@ -1,6 +1,7 @@
 // The overview on a wide screen: one bento of tiles instead of a column. Only drawn there (js/desk.js), so that a phone
 // does not load pictures it never shows.
-import { h, icon, avatar, plural, toneOf } from '../ui.js';
+import { h, icon, avatar, toneOf } from '../ui.js';
+import { t, tn } from '../i18n.js';
 import { wrapping } from '../gift.js';
 import { state, others, person, nameOf, openWishesOf, reservationOf, messagesOf, unreadCount } from '../store.js';
 import { pathsOf, wishImage } from '../images.js';
@@ -24,7 +25,7 @@ function line(wish, right) {
     showWish(wish.owner_id, wish.id);
   } },
   picture(wish, 'bento-pic'),
-  h('span', { class: 'bento-name' }, wish.favorite ? h('span', { class: 'fav', title: 'Herzenswunsch' }, '★ ') : null, wish.title),
+  h('span', { class: 'bento-name' }, wish.favorite ? h('span', { class: 'fav', title: t('Herzenswunsch') }, '★ ') : null, wish.title),
   right ? h('span', { class: 'bento-right' }, right) : null);
 }
 
@@ -32,32 +33,32 @@ function helloTile({ greeting, days, bauble }) {
   return tile('bento-hello', null,
     h('p', { class: 'hello-small' }, greeting),
     days ? h('p', { class: 'bento-big', 'aria-hidden': 'true' }, String(days)) : null,
-    h('h1', null, `Hallo ${state.me.display_name}!`), h('span', { class: 'ornament', 'aria-hidden': 'true' }, h('span', { class: 'ornament-mid' })), bauble);
+    h('h1', null, t('Hallo {name}!', { name: state.me.display_name })), h('span', { class: 'ornament', 'aria-hidden': 'true' }, h('span', { class: 'ornament-mid' })), bauble);
 }
 
 function myTile() {
   const mine = sortWishes(openWishesOf(state.me.id));
   const seen = mine.filter((wish) => pathsOf(wish).length).slice(0, 5);
-  return tile('bento-me', 'Meine Wünsche',
-    h('p', { class: 'bento-count' }, mine.length ? plural(wishCount(mine), 'Wunsch', 'Wünsche') : 'Noch leer'),
+  return tile('bento-me', t('Meine Wünsche'),
+    h('p', { class: 'bento-count' }, mine.length ? tn(wishCount(mine), '{n} Wunsch', '{n} Wünsche') : t('Noch leer')),
     seen.length ? h('div', { class: 'bento-pics' }, seen.map((wish) => picture(wish, 'bento-thumb'))) : null,
-    h('a', { class: 'btn primary', href: '#/me' }, 'Liste öffnen'));
+    h('a', { class: 'btn primary', href: '#/me' }, t('Liste öffnen')));
 }
 
 // An idea as a line: opens the list of the person it is for, where the ideas are.
 function ideaLine(gift) {
   return h('button', { class: 'bento-line', type: 'button', onClick: () => { location.hash = `#/p/${gift.recipient_id}`; } },
     picture(gift, 'bento-pic'), h('span', { class: 'bento-name' }, gift.title),
-    h('span', { class: 'bento-right' }, `Idee · ${nameOf(gift.recipient_id)}`));
+    h('span', { class: 'bento-right' }, t('Idee · {name}', { name: nameOf(gift.recipient_id) })));
 }
 
 function getTile() {
   const got = others().flatMap((p) => openWishesOf(p.id)).filter((wish) => reservationOf(wish.id)?.reserved_by === state.me.id);
   const ideas = state.gifts.filter((g) => g.buyer_id === state.me.id && !g.gifted_at); // ideas I get (016)
-  return tile('bento-get', 'Das besorgst du', got.length || ideas.length
+  return tile('bento-get', t('Das besorgst du'), got.length || ideas.length
     ? h('div', { class: 'bento-lines' }, got.map((wish) => line(wish, nameOf(wish.owner_id))), ideas.map(ideaLine))
-    : h('p', { class: 'muted' }, 'Noch nichts. Such dir in einer Liste etwas aus.'),
-  hasMoney() ? h('a', { class: 'btn ghost small', href: '#/geld' }, icon('euro'), `Was zahle ich an wen · ${moneyMeta()}`) : null);
+    : h('p', { class: 'muted' }, t('Noch nichts. Such dir in einer Liste etwas aus.')),
+  hasMoney() ? h('a', { class: 'btn ghost small', href: '#/geld' }, icon('euro'), t('Was zahle ich an wen · {meta}', { meta: moneyMeta() })) : null);
 }
 
 function personTile(p) {
@@ -68,25 +69,25 @@ function personTile(p) {
   return tile(`bento-person package ${toneOf(p.display_name)}`, null, wrapping(),
     h('a', { class: 'bento-head', href: `#/p/${p.id}` }, avatar(p.display_name, '', p.photo_path),
       h('span', { class: 'bento-who' }, p.display_name),
-      unread ? h('span', { class: 'badge', title: 'neue Nachrichten' }, icon('chat'), String(unread)) : null,
+      unread ? h('span', { class: 'badge', title: t('neue Nachrichten') }, icon('chat'), String(unread)) : null,
       h('span', { class: 'chev', 'aria-hidden': 'true' }, '›')),
     open.length ? h('div', { class: 'bento-state' },
       h('span', { class: 'progress', 'aria-hidden': 'true' }, h('span', { style: `--p:${Math.round((taken / total) * 100)}%` })),
-      h('span', { class: 'muted small' }, `${taken} von ${total} vergeben`)) : null,
+      h('span', { class: 'muted small' }, t('{taken} von {total} vergeben', { taken, total }))) : null,
     open.length
       ? h('div', { class: 'bento-lines' }, free.length ? free.map((wish) => line(wish, wish.price ? shownPrice(wish.price) : ''))
-        : h('p', { class: 'muted small' }, 'Alles schon vergeben.'))
-      : h('p', { class: 'muted small' }, 'Noch keine Wünsche'));
+        : h('p', { class: 'muted small' }, t('Alles schon vergeben.')))
+      : h('p', { class: 'muted small' }, t('Noch keine Wünsche')));
 }
 
 function chatTile() {
   const last = others().flatMap((p) => messagesOf(p.id)).filter((m) => m.author_id !== state.me.id)
     .sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 4);
-  return tile('bento-chat', 'Letzte Nachrichten', last.length
+  return tile('bento-chat', t('Letzte Nachrichten'), last.length
     ? h('div', { class: 'bento-talk' }, last.map((m) => h('a', { class: 'bento-msg', href: `#/p/${m.list_owner_id}/chat` },
-      h('span', { class: 'muted small' }, `Liste von ${person(m.list_owner_id)?.display_name || 'jemand'}`),
+      h('span', { class: 'muted small' }, t('Liste von {name}', { name: person(m.list_owner_id)?.display_name || t('jemand') })),
       h('span', null, h('strong', null, `${nameOf(m.author_id)}: `), snippet(m.body, 90)))))
-    : h('p', { class: 'muted' }, 'Noch keine Nachrichten.'));
+    : h('p', { class: 'muted' }, t('Noch keine Nachrichten.')));
 }
 
 // groups: [{ title, people }] as on the phone; hello: { greeting, days, bauble }
@@ -99,6 +100,6 @@ export function renderHomeDesk(groups, hello) {
       group.people.length
         ? h('div', { class: 'bento-grid bento-people' }, group.people.map(personTile))
         : h('p', { class: 'muted' }, state.me.is_admin
-          ? 'Noch niemand da. Lade die anderen unter „Verwaltung“ ein.' : 'Hier ist noch niemand.')]),
+          ? t('Noch niemand da. Lade die anderen unter „Verwaltung“ ein.') : t('Hier ist noch niemand.'))]),
     chatTile());
 }

@@ -1,15 +1,16 @@
 // How a wish list is sorted, numbered and shown. Pure functions: node js/listview.test.mjs
 // Nothing in here looks at reservations: order and numbers must not tell anything about them.
 import { detectCurrency } from './price.js';
+import { mark } from './i18n.js';
 
 export const SORTS = [
-  ['list', 'Reihenfolge der Liste'],
-  ['az', 'A bis Z'],
-  ['cheap', 'Preis: niedrig zuerst'],
-  ['dear', 'Preis: hoch zuerst'],
-  ['fav', 'Herzenswünsche zuerst'],
+  ['list', mark('Reihenfolge der Liste')],
+  ['az', mark('A bis Z')],
+  ['cheap', mark('Preis: niedrig zuerst')],
+  ['dear', mark('Preis: hoch zuerst')],
+  ['fav', mark('Herzenswünsche zuerst')],
 ];
-export const VIEWS = [['big', 'Groß'], ['slim', 'Schmal']];
+export const VIEWS = [['big', mark('Groß')], ['slim', mark('Schmal')]];
 
 const words = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
 const byText = (a, b) => (a < b ? -1 : Number(a > b));

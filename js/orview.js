@@ -3,6 +3,8 @@
 // actions.joinOr/leaveOr in js/store.js (06). Pure functions: node js/orview.test.mjs
 // Nothing in here looks at reservations, except tally(), which gets them handed in and is only called on someone else's list.
 
+import { t } from './i18n.js';
+
 export const groupOf = (wish) => (typeof wish?.or_group === 'string' && wish.or_group) || null;
 
 // The sorted wishes as blocks: { group: null, wishes: [one] } or { group, wishes: [two or more] }. A group stands where its
@@ -53,6 +55,6 @@ export function groupState(who, me) {
 
 // "A oder B" for headings and labels, short enough for one line.
 export function orTitle(wishes, max = 60) {
-  const text = wishes.map((wish) => wish.title || '').join(' oder ');
+  const text = wishes.map((wish) => wish.title || '').join(` ${t('oder')} `);
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }

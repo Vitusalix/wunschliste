@@ -3,14 +3,15 @@
 import { h, icon, busy } from '../ui.js';
 import { state, nameOf, wishById, actions } from '../store.js';
 import { moneyOf, euro } from '../split.js';
+import { t } from '../i18n.js';
 
 // What a pot is for: "Lego für Anna"
 function what(pot) {
   const gift = pot.gift_id && state.gifts.find((g) => g.id === pot.gift_id);
   const wish = pot.wish_id && wishById(pot.wish_id);
-  const title = gift?.title || wish?.title || 'Geschenk';
+  const title = gift?.title || wish?.title || t('Geschenk');
   const forWhom = gift?.recipient_id || wish?.owner_id;
-  return forWhom ? `${title} für ${nameOf(forWhom)}` : title;
+  return forWhom ? t('{title} für {name}', { title, name: nameOf(forWhom) }) : title;
 }
 
 // Is there anything to show on the overview at all.
@@ -23,8 +24,10 @@ export function hasMoney() {
 export function moneyMeta() {
   const { pay, get } = moneyOf(state.pots, state.me.id);
   const sum = (list) => list.reduce((s, p) => s + p.open, 0);
-  const parts = [sum(pay) ? `Du zahlst ${euro(sum(pay))}` : '', sum(get) ? `du bekommst ${euro(sum(get))}` : ''].filter(Boolean);
-  return parts.length ? parts.join(' · ').replace(/^du/, 'Du') : 'Alles bezahlt';
+  const parts = sum(pay)
+    ? [t('Du zahlst {amount}', { amount: euro(sum(pay)) }), sum(get) ? t('du bekommst {amount}', { amount: euro(sum(get)) }) : '']
+    : [sum(get) ? t('Du bekommst {amount}', { amount: euro(sum(get)) }) : ''];
+  return parts.some(Boolean) ? parts.filter(Boolean).join(' · ') : t('Alles bezahlt');
 }
 
 function line(item, person) {
@@ -44,8 +47,8 @@ function group(entry, pay) {
   const who = nameOf(entry.person_id);
   return h('li', { class: 'card money-card' },
     h('div', { class: 'money-head' },
-      h('span', { class: 'card-title' }, pay ? `An ${who}` : `Von ${who}`),
-      h('span', { class: entry.open ? 'money-open' : 'muted' }, entry.open ? `${euro(entry.open)} offen` : 'alles bezahlt')),
+      h('span', { class: 'card-title' }, pay ? t('An {name}', { name: who }) : t('Von {name}', { name: who })),
+      h('span', { class: entry.open ? 'money-open' : 'muted' }, entry.open ? t('{amount} offen', { amount: euro(entry.open) }) : t('alles bezahlt'))),
     h('ul', { class: 'money-lines' }, entry.lines.map((item) => line(item, pay ? state.me.id : entry.person_id))));
 }
 
@@ -53,11 +56,11 @@ export function renderMoney() {
   const { pay, get } = moneyOf(state.pots, state.me.id);
   return h('div', { class: 'page' },
     h('header', { class: 'page-head' },
-      h('a', { class: 'back', href: '#/' }, icon('back'), 'Übersicht'),
-      h('h1', null, 'Was zahle ich an wen')),
-    h('p', { class: 'secret-note' }, icon('lock'), 'Wer beschenkt wird, sieht nichts davon. Haken setzen dürft ihr beide: wer zahlt und wer bekommt.'),
-    pay.length || get.length ? null : h('div', { class: 'empty' }, h('p', { class: 'empty-title' }, 'Noch nichts zu teilen'),
-      h('p', null, 'Wer etwas besorgt, tippt auf der Karte auf „Kosten teilen“. Die anderen tippen dort „Ich bin dabei“.')),
-    pay.length ? h('section', { class: 'group' }, h('h2', null, 'Du zahlst'), h('ul', { class: 'cards' }, pay.map((e) => group(e, true)))) : null,
-    get.length ? h('section', { class: 'group' }, h('h2', null, 'Du bekommst'), h('ul', { class: 'cards' }, get.map((e) => group(e, false)))) : null);
+      h('a', { class: 'back', href: '#/' }, icon('back'), t('Übersicht')),
+      h('h1', null, t('Was zahle ich an wen'))),
+    h('p', { class: 'secret-note' }, icon('lock'), t('Wer beschenkt wird, sieht nichts davon. Haken setzen dürft ihr beide: wer zahlt und wer bekommt.')),
+    pay.length || get.length ? null : h('div', { class: 'empty' }, h('p', { class: 'empty-title' }, t('Noch nichts zu teilen')),
+      h('p', null, t('Wer etwas besorgt, tippt auf der Karte auf „Kosten teilen“. Die anderen tippen dort „Ich bin dabei“.'))),
+    pay.length ? h('section', { class: 'group' }, h('h2', null, t('Du zahlst')), h('ul', { class: 'cards' }, pay.map((e) => group(e, true)))) : null,
+    get.length ? h('section', { class: 'group' }, h('h2', null, t('Du bekommst')), h('ul', { class: 'cards' }, get.map((e) => group(e, false)))) : null);
 }

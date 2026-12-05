@@ -2,6 +2,7 @@
 // Only changes what this screen shows; nothing is saved.
 import { h } from './ui.js';
 import { actions } from './store.js';
+import { t } from './i18n.js';
 
 // kind: 'wishes', 'messages' or 'gifts'. Nothing for a row that is not shown translated.
 export function trSwitch(kind, row) {
@@ -9,5 +10,5 @@ export function trSwitch(kind, row) {
   const original = row.tr_shown === 'original';
   return h('button', { class: 'tr-switch', type: 'button', 'aria-pressed': String(original),
     onClick: (event) => { event.stopPropagation(); actions.showOriginal(kind, row.id, !original); } },
-  original ? 'Übersetzung zeigen' : 'Übersetzt · Original zeigen');
+  original ? t('Übersetzung zeigen') : t('Übersetzt · Original zeigen'));
 }

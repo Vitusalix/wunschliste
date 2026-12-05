@@ -4,7 +4,9 @@ import { invited, offerInstall } from './install.js';
 import { personal, OWN_LINK } from './ownlink.js';
 import { topBar, tabBar } from './chrome.js';
 import { sb, loadMe, claimCode, extractCode } from './supa.js';
-import { state, onChange, loadAll, startRealtime } from './store.js';
+import { state, onChange, loadAll, startRealtime, actions, canTranslate } from './store.js';
+import { t, setLang, lang, pickedBeforeSignIn } from './i18n.js';
+import { langOf } from './trtext.js';
 import { renderGate, renderClaiming } from './views/gate.js';
 import { renderHome } from './views/home.js';
 import { renderMyList, openWishForm } from './views/mylist.js';
@@ -59,7 +61,7 @@ function render(force = false) {
   if (!state.me) return;
   const { key } = route();
   if (!state.loaded) {
-    root.replaceChildren(topBar(), h('div', { class: 'page' }, h('p', { class: 'muted' }, 'Lädt …')));
+    root.replaceChildren(topBar(), h('div', { class: 'page' }, h('p', { class: 'muted' }, t('Lädt …'))));
     return;
   }
   // The chat keeps its composer and the own list its quick add field; only what they show is refreshed.
@@ -98,16 +100,35 @@ function render(force = false) {
   else root.replaceChildren(topBar(), main, ...(key.startsWith('chat:') ? [] : [tabBar(tabOf(key))]));
 }
 
+// The app speaks the person's language (persons.lang, chosen under "Darstellung"). A switch draws everything again.
+let langKnown = false; // not before the person's own language is loaded (and a choice made before sign-in handed on)
+function followLang() {
+  if (langKnown) setLang(langOf(state.me));
+}
+
+// The chat is drawn again too; what is typed in it stays.
+function redraw() {
+  const typed = current.key?.startsWith('chat:') ? root.querySelector('main textarea')?.value : null;
+  render(true);
+  const box = typed ? root.querySelector('main textarea') : null;
+  if (box && !box.value) { box.value = typed; box.dispatchEvent(new Event('input')); }
+}
+
 async function enter() {
   state.me = await loadMe();
   if (!state.me) return false;
-  root.replaceChildren(h('div', { class: 'page' }, h('p', { class: 'muted' }, 'Lädt …')));
-  onChange(() => render());
+  const picked = pickedBeforeSignIn() ? lang() : null;
+  root.replaceChildren(h('div', { class: 'page' }, h('p', { class: 'muted' }, t('Lädt …'))));
+  onChange(() => { followLang(); render(); });
   addEventListener('hashchange', () => render(true));
   // Colors follow by themselves; the chat is left alone so a half-typed message is never lost.
   addEventListener('wishlist-look', () => { if (!current.key?.startsWith('chat:')) render(true); });
   watchJoins(() => render());
   await loadAll();
+  // Chosen on the screen before sign-in: from now on that is the person's language, on every device.
+  if (picked && canTranslate() && picked !== langOf(state.me)) await actions.setLang(picked).catch((e) => console.warn('language not saved', e));
+  langKnown = true;
+  followLang();
   startRealtime();
   // Tapping a chat notice while the app is open jumps to that chat.
   startWorker((hash) => { location.hash = hash; });
@@ -120,7 +141,7 @@ async function enter() {
     else openWishForm(null, pendingShare);
     pendingShare = null;
   }
-  if (refusedShare) toast(OWN_LINK, 'error');
+  if (refusedShare) toast(t(OWN_LINK), 'error');
   refusedShare = false;
   return true;
 }
@@ -166,7 +187,7 @@ async function start() {
     if (data.session && await enter()) {
       if (group) {
         if (groupCodeIn(location.hash)) goTo('#/');
-        toast('Du bist schon dabei.');
+        toast(t('Du bist schon dabei.'));
       }
       return;
     }
@@ -174,13 +195,13 @@ async function start() {
     const onReady = async () => {
       if (!setup) invited();
       try {
-        if (!(await enter())) toast('Anmeldung fehlgeschlagen. Bitte nochmal versuchen.', 'error');
+        if (!(await enter())) toast(t('Anmeldung fehlgeschlagen. Bitte nochmal versuchen.'), 'error');
       } catch (error) {
         showError(error);
       }
     };
-    const join = (code, status) => root.replaceChildren(renderJoin({ code, status, onReady, onGone: gate }));
-    const gate = () => root.replaceChildren(renderGate(onReady, { setup, onGroupCode: (code) => join(code, 'none') }));
+    const join = (code, status) => { before = () => join(code, status); root.replaceChildren(renderJoin({ code, status, onReady, onGone: gate })); };
+    const gate = () => { before = gate; root.replaceChildren(renderGate(onReady, { setup, onGroupCode: (code) => join(code, 'none') })); };
     const status = data.session && !setup ? await joinStatus() : 'none';
     if (group || status !== 'none') join(group || askedCode(), status);
     else gate();
@@ -192,10 +213,14 @@ async function start() {
 function showError(error) {
   console.error(error);
   root.replaceChildren(h('div', { class: 'page gate' },
-    h('h1', null, 'Hoppla'),
+    h('h1', null, t('Hoppla')),
     h('p', null, friendlyError(error)),
-    h('button', { class: 'btn primary', type: 'button', onClick: () => location.reload() }, 'Neu laden')));
+    h('button', { class: 'btn primary', type: 'button', onClick: () => location.reload() }, t('Neu laden'))));
 }
+
+// The screen before sign-in that is showing (sign-in or joining a circle), to draw it again in the other language.
+let before = null;
+addEventListener('wishlist-lang', () => { if (state.me) redraw(); else before?.(); });
 
 // Another invitation link in the same window: start again.
 addEventListener('hashchange', () => { if (groupCodeIn(location.hash)) location.reload(); });

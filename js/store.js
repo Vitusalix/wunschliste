@@ -5,6 +5,7 @@ import { sortWishes } from './listview.js';
 import { orJoin } from './orgroup.js';
 import { removeImages } from './images.js';
 import { langOf, localize } from './trtext.js';
+import { t } from './i18n.js';
 import { catchUp, readerFill, translateFields, translateRows, withKeptHere } from './translate.js';
 
 export const state = {
@@ -134,8 +135,8 @@ export function person(id) {
 }
 
 export function nameOf(id) {
-  if (id === state.me?.id) return 'Du';
-  return person(id)?.display_name || 'Jemand';
+  if (id === state.me?.id) return t('Du');
+  return person(id)?.display_name || t('Jemand');
 }
 
 export function others() {

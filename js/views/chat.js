@@ -1,5 +1,6 @@
 // Chat of the givers for one list. The list owner can neither read nor write here (database rule).
 // Tap a message to answer it; the gift button attaches a wish of this list.
+import { t } from '../i18n.js';
 import { h, icon, busy, toast, confirmSheet, sheet } from '../ui.js';
 import { state, person, nameOf, messagesOf, markChatSeen, wishById, actions } from '../store.js';
 import { listHeader, notFound } from './list.js';
@@ -18,11 +19,11 @@ export function mountChat(ownerId) {
   const head = h('div');
   const list = h('ol', { class: 'chat-list', 'aria-live': 'polite' });
   const context = h('div', { class: 'composer-context' });
-  const input = h('textarea', { rows: 1, maxlength: 2000, placeholder: 'Nachricht schreiben …',
-    'aria-label': 'Nachricht' });
+  const input = h('textarea', { rows: 1, maxlength: 2000, placeholder: t('Nachricht schreiben …'),
+    'aria-label': t('Nachricht') });
   const attach = h('button', { class: 'btn ghost icon-only composer-attach', type: 'button',
-    'aria-label': 'Wunsch anhängen', title: 'Über einen Wunsch reden' }, icon('gift'));
-  const send = h('button', { class: 'btn primary icon-only', type: 'submit', 'aria-label': 'Senden' }, icon('send'));
+    'aria-label': t('Wunsch anhängen'), title: t('Über einen Wunsch reden') }, icon('gift'));
+  const send = h('button', { class: 'btn primary icon-only', type: 'submit', 'aria-label': t('Senden') }, icon('send'));
   const composer = h('form', { class: 'composer' }, context, h('div', { class: 'composer-row' }, attach, input, send));
 
   const renderContext = () => {
@@ -30,19 +31,19 @@ export function mountChat(ownerId) {
     if (replyTo) {
       items.push(h('div', { class: 'context-item' },
         h('span', { class: 'context-label' }, replyTo.author_id === state.me.id
-          ? 'Antwort auf dich:' : `Antwort an ${nameOf(replyTo.author_id)}:`),
+          ? t('Antwort auf dich:') : t('Antwort an {name}:', { name: nameOf(replyTo.author_id) })),
         h('span', { class: 'context-text' }, snippet(replyTo.body, 60)),
-        h('button', { class: 'context-close', type: 'button', 'aria-label': 'Antwort entfernen',
+        h('button', { class: 'context-close', type: 'button', 'aria-label': t('Antwort entfernen'),
           onClick: () => { replyTo = null; renderContext(); } }, '×')));
     }
     const wish = wishId ? wishById(wishId) : null;
     if (wish) {
       items.push(h('div', { class: 'context-item' }, wishRef(wish, { link: false }),
-        h('button', { class: 'context-close', type: 'button', 'aria-label': 'Wunsch entfernen',
+        h('button', { class: 'context-close', type: 'button', 'aria-label': t('Wunsch entfernen'),
           onClick: () => { wishId = null; renderContext(); } }, '×')));
     }
     context.replaceChildren(...items);
-    input.placeholder = wish ? 'Was möchtest du dazu sagen?' : 'Nachricht schreiben …';
+    input.placeholder = wish ? t('Was möchtest du dazu sagen?') : t('Nachricht schreiben …');
   };
 
   attach.addEventListener('click', async () => {
@@ -59,29 +60,29 @@ export function mountChat(ownerId) {
     input.focus();
   };
 
-  const actionsFor = (message) => sheet('Nachricht', (close) => {
+  const actionsFor = (message) => sheet(t('Nachricht'), (close) => {
     const mine = message.author_id === state.me.id;
     return h('div', { class: 'stack' },
       h('p', { class: 'muted' }, snippet(message.body, 140)),
       h('button', { class: 'btn primary', type: 'button', onClick: () => { close(); startReply(message); } },
-        'Antworten'),
+        t('Antworten')),
       h('button', { class: 'btn ghost', type: 'button', onClick: async () => {
         close();
         try {
           await navigator.clipboard.writeText(message.body);
-          toast('Text kopiert');
+          toast(t('Text kopiert'));
         } catch {
-          toast('Kopieren ging nicht.', 'error');
+          toast(t('Kopieren ging nicht.'), 'error');
         }
-      } }, 'Text kopieren'),
+      } }, t('Text kopieren')),
       mine ? h('button', { class: 'btn danger-ghost', type: 'button', onClick: async () => {
         close();
-        const ok = await confirmSheet('Nachricht löschen?', snippet(message.body, 140), 'Löschen', true);
+        const ok = await confirmSheet(t('Nachricht löschen?'), snippet(message.body, 140), t('Löschen'), true);
         if (ok) busy(null, async () => {
           await actions.deleteMessage(message.id);
-          toast('Nachricht gelöscht');
+          toast(t('Nachricht gelöscht'));
         });
-      } }, 'Löschen') : null);
+      } }, t('Löschen')) : null);
   });
 
   const grow = () => {
@@ -123,13 +124,13 @@ export function mountChat(ownerId) {
     markChatSeen(ownerId);
     head.replaceChildren(listHeader(current, 'chat'),
       h('p', { class: 'secret-note' }, icon('lock'),
-        `${current.display_name} sieht diesen Chat nicht. Tipp: Nachricht antippen, um darauf zu antworten.`));
+        t('{name} sieht diesen Chat nicht. Tipp: Nachricht antippen, um darauf zu antworten.', { name: current.display_name })));
     const messages = messagesOf(ownerId);
     if (replyTo && !messages.some((m) => m.id === replyTo.id)) replyTo = null;
     const nearBottom = innerHeight + scrollY >= document.body.scrollHeight - 160;
     list.replaceChildren(...(messages.length ? messages.map((m) => bubble(m, actionsFor)) : [
-      h('li', { class: 'empty' }, h('p', { class: 'empty-title' }, 'Noch keine Nachrichten'),
-        h('p', null, 'Schreib als Erste:r, was du vorhast, oder häng mit dem Geschenk-Knopf einen Wunsch an.')),
+      h('li', { class: 'empty' }, h('p', { class: 'empty-title' }, t('Noch keine Nachrichten')),
+        h('p', null, t('Schreib als Erste:r, was du vorhast, oder häng mit dem Geschenk-Knopf einen Wunsch an.'))),
     ]));
     renderContext();
     if (messages.length !== lastCount && (nearBottom || lastCount === -1)) {

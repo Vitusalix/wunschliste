@@ -1,6 +1,7 @@
 // Take over an existing list (Google Docs, Word, notes): paste text or pick a .docx/.txt file,
 // check the preview, add all at once. Links get name, price and picture filled in afterwards.
-import { h, sheet, busy, toast, hostOf, plural } from '../ui.js';
+import { h, sheet, busy, toast, hostOf } from '../ui.js';
+import { t, tn, lang } from '../i18n.js';
 import { state, actions, loadAll } from '../store.js';
 import { uploadImage } from '../images.js';
 import { fetchPreview, fetchImageFile, findUrl } from '../preview.js';
@@ -23,7 +24,7 @@ export function parseLines(lines, mine = []) {
 
 function linkText({ url, title }) {
   if (!url) return null;
-  return title ? hostOf(url) : 'Name wird im Shop gesucht';
+  return title ? hostOf(url) : t('Name wird im Shop gesucht');
 }
 
 // start: a list somebody shared to the app. It only fills the field, nothing is added or sent by itself.
@@ -35,16 +36,16 @@ export function openImport(start = '') {
   let frozen = false; // after the first try to add nothing may be reworded: it would be added a second time
   let before = null; // the own wishes before the first try: what has arrived since must not count as "there already"
   const mine = () => before || ownWishes(state.wishes, state.me.id);
-  sheet('Liste übernehmen', (close) => {
+  sheet(t('Liste übernehmen'), (close) => {
     const text = h('textarea', { rows: 6, class: 'import-text',
-      placeholder: 'Hier deine Liste einfügen: ein Wunsch pro Zeile, Links dürfen dabei sein.' });
+      placeholder: t('Hier deine Liste einfügen: ein Wunsch pro Zeile, Links dürfen dabei sein.') });
     const fileInput = h('input', { type: 'file', class: 'visually-hidden',
       accept: '.docx,.txt,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
     const list = h('ul', { class: 'import-list' });
-    const add = h('button', { class: 'btn primary', type: 'button', disabled: true }, 'Hinzufügen');
+    const add = h('button', { class: 'btn primary', type: 'button', disabled: true }, t('Hinzufügen'));
 
     const status = h('p', { class: 'autofill-status import-ai-status', role: 'status' });
-    const aiButton = h('button', { class: 'btn ghost small', type: 'button', disabled: true }, 'Mit KI sortieren');
+    const aiButton = h('button', { class: 'btn ghost small', type: 'button', disabled: true }, t('Mit KI sortieren'));
     const say = (message, kind = '') => { if (status.textContent !== message) status.textContent = message; status.className = `autofill-status import-ai-status ${kind}`; };
 
     const show = (lines) => {
@@ -53,18 +54,18 @@ export function openImport(start = '') {
       list.classList.remove('ai');
       items = parseLines(lines, mine());
       const summary = knownSummary(items);
-      say(summary && `Davon ${summary}.`);
+      say(summary && t('Davon {summary}.', { summary }));
       list.replaceChildren(...items.map((item) => {
         // What does not fit cannot be added: shortening it without asking would lose a part of the wish.
         const box = h('input', { type: 'checkbox', checked: item.checked, disabled: Boolean(item.problem) });
         box.addEventListener('change', () => { item.checked = box.checked; update(); });
         return h('li', null, h('label', { class: 'check' }, box,
           h('span', { class: 'grow' },
-            h('span', null, item.title || hostOf(item.url) || 'Link'),
+            h('span', null, item.title || hostOf(item.url) || t('Link')),
             h('span', { class: 'muted small' }, [item.price, linkText(item), item.why].filter(Boolean).join(' · ')),
             item.known ? h('span', { class: 'import-known' }, item.known.text) : null,
             item.note ? h('span', { class: 'import-note' }, item.note) : null,
-            item.problem ? h('span', { class: 'import-problem' }, item.problem) : null)));
+            item.problem ? h('span', { class: 'import-problem' }, t(item.problem)) : null)));
       }));
       update();
     };
@@ -73,7 +74,7 @@ export function openImport(start = '') {
       const n = picked().length;
       add.disabled = adding || n === 0;
       aiButton.disabled = frozen || !text.value.trim();
-      add.textContent = n === 1 ? '1 Wunsch hinzufügen' : `${n} Wünsche hinzufügen`;
+      add.textContent = tn(n, '1 Wunsch hinzufügen', '{n} Wünsche hinzufügen');
     };
 
     text.addEventListener('paste', (event) => {
@@ -98,7 +99,7 @@ export function openImport(start = '') {
         text.value = lines.join('\n');
         show(lines);
       } catch {
-        toast('Diese Datei kann ich nicht lesen. Bitte .docx oder .txt, oder den Text kopieren und einfügen.', 'error');
+        toast(t('Diese Datei kann ich nicht lesen. Bitte .docx oder .txt, oder den Text kopieren und einfügen.'), 'error');
       }
     });
 
@@ -107,7 +108,7 @@ export function openImport(start = '') {
       const prepared = prepare(text.value.split(/\r?\n/), findUrl);
       const run = turn;
       aiButton.disabled = true;
-      say('Claude liest deine Liste …', 'busy');
+      say(t('Claude liest deine Liste …'), 'busy');
       const reply = await askAi(prepared);
       if (run !== turn || frozen || !list.isConnected) return;
       let result = null;
@@ -121,7 +122,9 @@ export function openImport(start = '') {
         list.classList.add('ai');
         chosenOf = showAi(list, result, prepared, update, mine());
         const summary = knownSummary(result.items);
-        say(`${plural(result.items.length, 'Wunsch', 'Wünsche')} erkannt${summary && `, davon ${summary}`}. Bitte kurz prüfen.`, 'done');
+        say(summary
+          ? tn(result.items.length, '{n} Wunsch erkannt, davon {summary}. Bitte kurz prüfen.', '{n} Wünsche erkannt, davon {summary}. Bitte kurz prüfen.', { summary })
+          : tn(result.items.length, '{n} Wunsch erkannt. Bitte kurz prüfen.', '{n} Wünsche erkannt. Bitte kurz prüfen.'), 'done');
       }
       update();
     });
@@ -135,7 +138,7 @@ export function openImport(start = '') {
     const addAll = async () => {
       const chosen = picked();
       freeze();
-      const rows = chosen.map((i) => ({ title: i.title || hostOf(i.url) || 'Wunsch', url: i.url, price: i.price, note: i.note || null }));
+      const rows = chosen.map((i) => ({ title: i.title || hostOf(i.url) || t('Wunsch'), url: i.url, price: i.price, note: i.note || null }));
       if (known) await loadAll();
       else {
         before = mine();
@@ -146,7 +149,7 @@ export function openImport(start = '') {
       const added = missing.length ? await actions.addWishes(missing) : [];
       const created = arrived.map((wish) => wish || added.shift());
       close(true);
-      toast(`${plural(created.length, 'Wunsch', 'Wünsche')} übernommen`);
+      toast(tn(created.length, '{n} Wunsch übernommen', '{n} Wünsche übernommen'));
       enrich(created, chosen);
     };
     add.addEventListener('click', async () => {
@@ -159,16 +162,13 @@ export function openImport(start = '') {
     if (start) queueMicrotask(() => { text.value = start; show(text.value.split('\n')); });
 
     return h('div', { class: 'stack' },
-      h('p', { class: 'muted' }, 'In Google Docs, Word oder deiner Notiz-App: alles markieren, kopieren und hier einfügen. '
-        + 'Oder die Datei direkt wählen (.docx oder .txt).'),
+      h('p', { class: 'muted' }, t('In Google Docs, Word oder deiner Notiz-App: alles markieren, kopieren und hier einfügen. Oder die Datei direkt wählen (.docx oder .txt).')),
       ownAi(),
       text,
       h('div', { class: 'row wrap' },
-        h('button', { class: 'btn ghost small', type: 'button', onClick: () => fileInput.click() }, 'Datei wählen'),
+        h('button', { class: 'btn ghost small', type: 'button', onClick: () => fileInput.click() }, t('Datei wählen')),
         aiButton, fileInput),
-      h('p', { class: 'muted small import-ai-info' }, 'Wirre Liste, zum Beispiel aus WhatsApp? Die KI sortiert sie. Beim Tippen auf '
-        + '„Mit KI sortieren“ geht der Text (ohne Link-Adressen) an Claude von Anthropic in den USA. Dort wird er bis zu 30 Tage '
-        + 'gespeichert, bei Verdacht auf Missbrauch länger.'),
+      h('p', { class: 'muted small import-ai-info' }, t('Wirre Liste, zum Beispiel aus WhatsApp? Die KI sortiert sie. Beim Tippen auf „Mit KI sortieren“ geht der Text (ohne Link-Adressen) an Claude von Anthropic in den USA. Dort wird er bis zu 30 Tage gespeichert, bei Verdacht auf Missbrauch länger.')),
       status,
       list,
       h('div', { class: 'row end' }, add));
@@ -182,7 +182,7 @@ async function enrich(created, chosen) {
     .filter(({ wish }) => wish.url);
   if (!jobs.length) return;
   let done = 0;
-  toast(`Hole Infos zu ${jobs.length} Links …`);
+  toast(tn(jobs.length, 'Hole Infos zu {n} Link …', 'Hole Infos zu {n} Links …'));
   const worker = async () => {
     while (jobs.length) {
       const { wish, hadTitle } = jobs.shift();
@@ -205,22 +205,20 @@ async function enrich(created, chosen) {
     }
   };
   await Promise.all([worker(), worker(), worker()]);
-  toast(done === 1 ? 'Fertig: 1 Link ausgefüllt' : `Fertig: ${done} Links ausgefüllt`);
+  toast(tn(done, 'Fertig: {n} Link ausgefüllt', 'Fertig: {n} Links ausgefüllt'));
 }
 
 // "Vorlage für deine KI": a text for one's own assistant, so that its list fits here (js/aiprompt.js).
 function ownAi() {
-  const prompt = aiPrompt(state.me?.lang);
-  const button = h('button', { class: 'btn ghost small', type: 'button' }, 'Vorlage für deine KI');
+  const prompt = aiPrompt(state.me?.lang || lang());
+  const button = h('button', { class: 'btn ghost small', type: 'button' }, t('Vorlage für deine KI'));
   button.addEventListener('click', async () => {
-    if (await copyPrompt(prompt)) button.textContent = 'Vorlage ist kopiert ✓';
-    else toast('Kopieren ging nicht. Unter „Vorlage ansehen“ kannst du sie selbst markieren und kopieren.', 'error');
+    if (await copyPrompt(prompt)) button.textContent = t('Vorlage ist kopiert ✓');
+    else toast(t('Kopieren ging nicht. Unter „Vorlage ansehen“ kannst du sie selbst markieren und kopieren.'), 'error');
   });
   return h('div', { class: 'stack import-own-ai' },
-    h('p', { class: 'muted small' }, 'Wünsche mit deiner eigenen KI sammeln (ChatGPT, Gemini, Claude …)? 1. Vorlage kopieren. '
-      + '2. In deine KI einfügen und ihre Fragen beantworten. 3. Die fertige Liste hier einfügen. '
-      + 'Gib der KI nur, was sie für die Wünsche braucht: keine Adresse und nie deinen persönlichen Link zu dieser App.'),
+    h('p', { class: 'muted small' }, t('Wünsche mit deiner eigenen KI sammeln (ChatGPT, Gemini, Claude …)? 1. Vorlage kopieren. 2. In deine KI einfügen und ihre Fragen beantworten. 3. Die fertige Liste hier einfügen. Gib der KI nur, was sie für die Wünsche braucht: keine Adresse und nie deinen persönlichen Link zu dieser App.')),
     h('div', { class: 'row wrap' }, button),
-    h('details', null, h('summary', { class: 'muted small' }, 'Vorlage ansehen'),
+    h('details', null, h('summary', { class: 'muted small' }, t('Vorlage ansehen')),
       h('textarea', { rows: 8, readonly: true, class: 'import-text', value: prompt })));
 }

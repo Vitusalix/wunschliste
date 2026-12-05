@@ -3,6 +3,7 @@
 // "<circle>/<gifted person>/<who added it>/<file>" (gift-images, never readable by the gifted person, 016_gifts.sql).
 import { sb } from './supa.js';
 import { h } from './ui.js';
+import { t } from './i18n.js';
 
 export const bucketOf = (path) => (String(path).split('/').length === 4 ? 'gift-images' : 'wish-images');
 const MAX_SIDE = 1200;
@@ -73,7 +74,7 @@ export function wishImage(path, className = 'wish-img') {
 export function wishCover(wish, onOpen) {
   const paths = pathsOf(wish);
   if (!paths.length) return null;
-  return h('button', { class: 'wish-cover', type: 'button', 'aria-label': 'Bilder ansehen', onClick: () => onOpen(paths, 0) },
+  return h('button', { class: 'wish-cover', type: 'button', 'aria-label': t('Bilder ansehen'), onClick: () => onOpen(paths, 0) },
     wishImage(paths[0]),
     paths.length > 1 ? h('span', { class: 'cover-count' }, `+${paths.length - 1}`) : null);
 }
