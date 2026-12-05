@@ -213,6 +213,13 @@ export const actions = {
   // The own list in this order; ids that are not mine or not there any more are ignored.
   reorderWishes: (ids) => act(sb.rpc('reorder_wishes', { ids })),
   deleteWish: (id) => act(sb.rpc('delete_wish', { wish: id })),
+  // Several at once ("Noch aktuell?"), one after the other and one reload. Resolves with how many could not be removed.
+  deleteWishes: async (ids) => {
+    let failed = 0;
+    for (const id of ids) if ((await sb.rpc('delete_wish', { wish: id })).error) failed += 1;
+    await loadAll();
+    return failed;
+  },
   // "This or that" (015): make own wishes options of one group, in one statement. Resolves with the group id.
   // A new option can also be added with addWish({ ...fields, or_group }).
   joinOr: async (ids) => {

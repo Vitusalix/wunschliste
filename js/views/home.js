@@ -7,6 +7,7 @@ import { renderHomeDesk } from './homedesk.js';
 import { state, others, openWishesOf, reservationOf, unreadCount, circlesOf, totalUnread } from '../store.js';
 import { arrange, tally, wishCount } from '../orview.js';
 import { hasMoney, moneyMeta } from './money.js';
+import { yearCard } from './yearcheck.js';
 
 export function renderHome() {
   const mine = wishCount(openWishesOf(state.me.id)); // an or-group counts once, as in the lists
@@ -31,6 +32,7 @@ export function renderHome() {
       h('h1', null, `Hallo ${state.me.display_name}!`),
       h('span', { class: 'ornament', 'aria-hidden': 'true' }, h('span', { class: 'ornament-mid' })),
       christmasButton()),
+    yearCard(),
     h('div', { class: 'tiles' },
       h('a', { class: 'card tile', href: '#/me' },
         h('span', { class: 'tile-icon' }, icon('star')),
