@@ -153,7 +153,7 @@ function giverParts(wish) {
       h('div', { class: 'row' }, release, done));
   } else {
     status = h('div', { class: 'status taken' }, h('span', { class: 'pill taken' }, icon('check'),
-      t('{name} besorgt das', { name: nameOf(res.reserved_by) })), bow('grey'));
+      t('vergeben · {name}', { name: nameOf(res.reserved_by) })), bow('grey'));
   }
   const pot = wishPotBlock(wish, res); // shared costs (017), inside the status so every view of a wish shows them
   if (pot) status.append(pot);
@@ -169,7 +169,7 @@ function giverWishCard(wish, n) {
   const props = { class: `card wish ${statusClass}${mine && justWrapped(wish.id) ? ' just-wrapped' : ''}`, id: `w-${wish.id}` };
   if (!isSlim()) return h('li', props, h('div', { class: 'wish-body' }, wishInfo(wish, n), status, chat), mine ? wrapping({ tag: true }) : null);
   const short = !res ? { kind: 'free', text: t('noch frei') } : mine ? { kind: 'mine', text: t('besorgst du') }
-    : { kind: 'taken', text: t('besorgt {name}', { name: nameOf(res.reserved_by) }) };
+    : { kind: 'taken', text: `✓ ${t('vergeben · {name}', { name: nameOf(res.reserved_by) })}` };
   return slimRow(wish, n, { status: short, body: () => [wishCover(wish, openGallery), wishMore(wish), status, chat],
     props: { ...props, class: statusClass } });
 }

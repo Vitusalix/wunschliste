@@ -33,10 +33,12 @@
    a fixed height, so that nothing jumps while the pictures are still loading */
 .wish-section .wish-cover .wish-img { height: 240px; object-fit: contain; background: #ffffff; }
 
-/* taken: the picture steps back, the words stay readable (a see-through card pushed them below a contrast of 4.5) */
-.wish-section .wish.is-taken { opacity: 1; }
-.wish-section .is-taken :is(.wish-img, .slim-img, .slim-pic .icon) { opacity: 0.55; } /* not the button: its "+1" must stay readable */
-.wish-section .is-taken :is(.wish-title, .slim-title) { color: var(--muted); }
+/* taken by someone else (Variante A, 06.12.2026): the whole wish steps back, flat on the page, the picture grey, "✓ vergeben · Name".
+   No see-through card: that pushed the words below a contrast of 4.5. What I get myself keeps its gold frame and stands out most. */
+.wish-section .wish.is-taken { opacity: 1; background: transparent; border-style: dashed; box-shadow: none; }
+.wish-section .is-taken :is(.wish-img, .slim-img, .slim-pic .icon) { opacity: 0.45; filter: grayscale(1); } /* not the button: its "+1" must stay readable */
+.wish-section .is-taken :is(.wish-title, .slim-title, .wish-price) { color: var(--muted); }
+.wish-section .is-taken .slim-pic { background: transparent; }
 
 /* ---------- slim ---------- */
 .is-slim .cards { gap: 3px; }
@@ -65,9 +67,9 @@
 .slim-meta { display: flex; gap: 10px; overflow: hidden; white-space: nowrap; font: 500 0.82rem/1.25 var(--font-mono); color: var(--muted); }
 .slim-meta > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .slim-meta > .slim-status { flex: none; max-width: 65%; font-weight: 700; } /* a long price must not push the status out */
-.slim-status.free { color: var(--free); }
+.slim-meta > .slim-status.free { color: var(--free); font-weight: 500; } /* quiet: what is taken must be the thing to see */
 .slim-status.mine { color: var(--ok); }
-.slim-status.taken { color: var(--taken); }
+.slim-meta > .slim-status.taken { padding: 0 6px; border-radius: 3px; background: var(--taken-soft); box-shadow: inset 0 0 0 1px currentColor; color: var(--taken); font-weight: 600; }
 .slim-row > .icon { width: 18px; height: 18px; color: var(--muted); transition: transform var(--t-fast) var(--ease); }
 .slim.open .slim-row > .icon { transform: rotate(180deg); }
 .slim.open .slim-title { white-space: normal; }

@@ -32,7 +32,7 @@ export default {
   'Im Chat ({count})': 'In the chat ({count})',
   'Im Chat besprechen': 'Discuss in the chat',
   'besorgst du': "you're getting it",
-  'besorgt {name}': '{name} is getting it',
+  'vergeben · {name}': 'taken · {name}',
   'Im Chat zur Liste von {name}': "In the chat about {name}'s list",
   'Noch keine Nachrichten.': 'No messages yet.',
   'Zum Chat': 'Go to the chat',
