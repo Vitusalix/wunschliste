@@ -4,7 +4,7 @@ import { refusePersonal } from './ownlink.js';
 import { orJoin } from './orgroup.js';
 import { removeImages } from './images.js';
 import { catchUp, translateFields, translateRows } from './translate.js';
-import { state, must, loadAll, raw, TR_FIELDS, canTranslate, scheduleReload, showAll, emit, originals } from './store.js';
+import { state, must, loadAll, raw, TR_FIELDS, canTranslate, scheduleReload, showAll, emit, originals, showSent } from './store.js';
 
 async function act(promise) {
   must(await promise);
@@ -40,6 +40,7 @@ async function changedTr(old, fields, names) {
 // Texts I wrote before 018 or that were saved without a translation: translated now, a few at a time, each row at most
 // once per visit, never while saving. Only my own rows; messages only as long as tr is empty (message_set_tr).
 const tried = new Set();
+const triedKey = (kind, row) => `${kind}:${row.id}:${TR_FIELDS[kind].map((n) => row[n] ?? '').join('|')}`;
 let catchUpAt = 0;
 export function catchUpSoon() {
   if (!canTranslate() || !state.me || Date.now() - catchUpAt < 10 * 60_000) return;
@@ -49,7 +50,7 @@ export function catchUpSoon() {
 async function catchUpMine() {
   const me = state.me.id;
   const fresh = (kind) => (row) => {
-    const key = `${kind}:${row.id}:${TR_FIELDS[kind].map((n) => row[n] ?? '').join('|')}`;
+    const key = triedKey(kind, row);
     if (tried.has(key)) return false;
     tried.add(key);
     return true;
@@ -63,6 +64,17 @@ async function catchUpMine() {
   saved += await catchUp(raw.gifts.filter((g) => g.created_by === me).filter(fresh('gifts')), TR_FIELDS.gifts,
     async (row, tr) => must(await sb.rpc('gift_set_tr', { gift: row.id, tr: merged(row, tr) })));
   if (saved) scheduleReload();
+}
+
+// A message is there at once; its translation follows (message_set_tr only fills an empty tr). If that fails, the
+// message stays as it is and catchUpMine tries again on a later visit. Other devices look again for it (store.js).
+function translateLater(row) {
+  if (!canTranslate()) return;
+  const key = triedKey('messages', row);
+  tried.add(key);
+  trOf({ body: row.body })
+    .then(async (tr) => { if (tr) must(await sb.rpc('message_set_tr', { message: row.id, tr })); else tried.delete(key); })
+    .catch((e) => { tried.delete(key); console.warn('translation not saved', e?.message); });
 }
 
 export const actions = {
@@ -110,14 +122,15 @@ export const actions = {
   reserve: (wishId) => act(sb.from('reservations').insert({ wish_id: wishId, reserved_by: state.me.id })),
   release: (reservationId) => act(sb.from('reservations').delete().eq('id', reservationId)),
   setGifted: (wishId, gifted) => act(sb.rpc('set_gifted', { wish: wishId, gifted })),
-  // extra: { reply_to, wish_id } (both optional). Resolves with the new message id.
+  // extra: { reply_to, wish_id, circle_id } (all optional). Resolves with the new message id as soon as it is saved:
+  // no waiting for the translation or for loading everything again.
   sendMessage: async (listOwnerId, body, extra = {}) => {
     refusePersonal(body);
-    const tr = await trOf({ body });
     const row = must(await sb.from('messages')
-      .insert({ list_owner_id: listOwnerId, author_id: state.me.id, body, ...extra, ...(tr ? { tr } : {}) })
-      .select('id').single());
-    await loadAll();
+      .insert({ list_owner_id: listOwnerId, author_id: state.me.id, body, ...extra })
+      .select('*').single());
+    showSent(row);
+    translateLater(row);
     return row.id;
   },
   deleteMessage: (id) => act(sb.from('messages').delete().eq('id', id)),

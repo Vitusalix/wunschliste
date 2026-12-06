@@ -116,13 +116,38 @@ export async function loadAll() {
   emit();
   catchUpSoon();
   readSoon();
+  lookAgainForTr();
+}
+
+// A message I just sent, on the screen at once; the reload after it runs in the background (actions.sendMessage).
+export function showSent(row) {
+  if (!raw.messages.some((m) => m.id === row.id)) raw.messages.push(row);
+  showAll();
+  emit();
+  scheduleReload();
+}
+
+// A message comes first and its translation a few seconds later from the writer's device (actions.js translateLater).
+// No pulse tells about that translation, so a device that got a fresh message of others without one looks again once.
+const FRESH_MS = 30_000;
+const TR_LATER_MS = 12_000;
+const fresh = (m) => Date.now() - Date.parse(m.created_at) < FRESH_MS;
+const lookedAgain = new Set();
+function lookAgainForTr() {
+  if (!canTranslate()) return;
+  const due = raw.messages.filter((m) => m.author_id !== state.me?.id && !m.tr && !lookedAgain.has(m.id) && fresh(m));
+  if (!due.length) return;
+  due.forEach((m) => lookedAgain.add(m.id));
+  setTimeout(scheduleReload, TR_LATER_MS);
 }
 
 // Who reads English gets the texts of others that came without a translation translated on this device (js/trread.js).
 function readSoon() {
   if (!canTranslate() || langOf(state.me) !== 'en') return;
   const others = (rows, by) => rows.filter((row) => row[by] !== state.me.id);
-  readerFill({ wishes: others(raw.wishes, 'owner_id'), messages: others(raw.messages, 'author_id'), gifts: others(raw.gifts, 'created_by') },
+  // fresh messages not yet: their writer's device is translating them right now, that would be asking twice
+  const messages = others(raw.messages, 'author_id').filter((m) => !fresh(m));
+  readerFill({ wishes: others(raw.wishes, 'owner_id'), messages, gifts: others(raw.gifts, 'created_by') },
     TR_FIELDS).then((added) => { if (added) { showAll(); emit(); } }, (e) => console.warn('reading translation failed', e?.message));
 }
 
