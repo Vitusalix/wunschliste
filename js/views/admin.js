@@ -225,10 +225,10 @@ function editPerson(p, refresh) {
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       // Taken out of a group: admin_set_member only ends the membership, what the person got there stays taken (see 08's notes).
-      const leaving = boxes.filter(({ c, box }) => !isMe && !box.checked && theirs.has(c.id)).map(({ c }) => c.name);
-      if (leaving.length && !(await confirmSheet(t('{name} aus „{circle}“ nehmen?', { name: p.display_name, circle: leaving.join('“, „') }),
-        t('{name} sieht die Listen, Ideen und Chats dieser Gruppe dann nicht mehr. Was {name} dort schon besorgt, bleibt als vergeben stehen.', { name: p.display_name }),
-        t('Herausnehmen'), true))) return;
+      const leaving = boxes.filter(({ c, box }) => !isMe && !box.checked && theirs.has(c.id)).map(({ c }) => c);
+      if (leaving.length && !(await confirmSheet(
+        t('{name} aus „{circle}“ nehmen?', { name: p.display_name, circle: leaving.map((c) => c.name).join('“, „') }),
+        await leaveText(p, leaving), t('Herausnehmen'), true))) return;
       busy(save, async () => {
         if (name.value.trim() && name.value.trim() !== p.display_name) {
           const { error } = await sb.rpc('admin_rename_person', { person: p.id, name: name.value.trim() });
@@ -245,6 +245,26 @@ function editPerson(p, refresh) {
     });
     return form;
   });
+}
+
+// What taking someone out of groups means. With 06's migration 024 the database frees what they got for people they no
+// longer see; admin_member_leftovers counts it (only what I may see myself). Before 024 nothing is freed.
+async function leaveText(p, circles) {
+  const name = p.display_name;
+  const counts = { reservations: 0, ideas: 0, shares: 0 };
+  for (const c of circles) {
+    const { data, error } = await sb.rpc('admin_member_leftovers', { person: p.id, circle: c.id });
+    if (error || !data) return t('{name} sieht die Listen, Ideen und Chats dieser Gruppe dann nicht mehr. Was {name} dort schon besorgt, bleibt als vergeben stehen.', { name });
+    for (const key of Object.keys(counts)) counts[key] += Number(data[key]) || 0;
+  }
+  const freed = [
+    counts.reservations ? tn(counts.reservations, '{n} Wunsch, den {name} besorgt', '{n} Wünsche, die {name} besorgt', { name }) : null,
+    counts.ideas ? tn(counts.ideas, '{n} Idee, die {name} besorgt', '{n} Ideen, die {name} besorgt', { name }) : null,
+    counts.shares ? tn(counts.shares, '{n} offener Anteil an geteilten Kosten', '{n} offene Anteile an geteilten Kosten') : null,
+  ].filter(Boolean);
+  const gone = t('{name} sieht die Listen, Ideen und Chats dieser Gruppe dann nicht mehr.', { name });
+  // one line each (confirmSheet puts this into its paragraph)
+  return freed.length ? [gone, h('br'), t('Das wird wieder frei:'), freed.map((line) => [h('br'), `– ${line}`])] : gone;
 }
 
 function circlesSection(refresh) {
