@@ -5,7 +5,7 @@ import { t } from '../i18n.js';
 import { h, icon, busy, toast, confirmSheet, sheet } from '../ui.js';
 import { state, person, nameOf, messagesOf, markChatSeen, wishById, actions } from '../store.js';
 import { listHeader, notFound } from './list.js';
-import { bubble, wishRef, pickWish, snippet } from './chatparts.js';
+import { bubble, startsGroup, wishRef, pickWish, snippet } from './chatparts.js';
 import { takeChatWish } from '../nav.js';
 import { notifyOthers } from '../push.js';
 import { chatGroups, inGroup, pickedGroup, rememberGroup, writeGroup, unreadIn } from '../chatgroups.js';
@@ -136,7 +136,7 @@ export function mountChat(ownerId) {
     const messages = messagesOf(ownerId).filter((m) => !circle || inGroup(m, circle));
     if (replyTo && !messages.some((m) => m.id === replyTo.id)) replyTo = null;
     const nearBottom = innerHeight + scrollY >= document.body.scrollHeight - 160;
-    list.replaceChildren(...(messages.length ? messages.map((m) => bubble(m, actionsFor)) : [
+    list.replaceChildren(...(messages.length ? messages.map((m, i) => bubble(m, actionsFor, startsGroup(m, messages[i - 1]))) : [
       h('li', { class: 'empty' }, h('p', { class: 'empty-title' }, t('Noch keine Nachrichten')),
         h('p', null, t('Schreib als Erste:r, was du vorhast, oder häng mit dem Geschenk-Knopf einen Wunsch an.'))),
     ]));

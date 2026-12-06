@@ -1,6 +1,6 @@
 // Test: node js/trtext.test.mjs   Every text in here is invented.
 import assert from 'node:assert/strict';
-import { chunks, langOf, localize, missing, prepareRow, rowTr, shown, TR_LIMITS } from './trtext.js';
+import { chunks, langOf, localize, missing, prepareRow, rowTr, sameText, shown, TR_LIMITS } from './trtext.js';
 import { checkTexts, LIMITS } from '../supabase/functions/translate/request.ts';
 
 let passed = 0;
@@ -64,6 +64,18 @@ test('what a reader sees: the translation into their language, else the text its
   assert.deepEqual(shown({ title: 'Jacke', tr: null }, 'title', 'en'), { text: 'Jacke', translated: false });
   assert.deepEqual(shown({ title: 'Jacke', tr: { title: { lang: 'de', en: '' } } }, 'title', 'en'), { text: 'Jacke', translated: false });
   assert.deepEqual(shown({ title: 'Jacke', tr: { title: 'x' } }, 'title', 'en'), { text: 'Jacke', translated: false });
+});
+test('a translation that differs only in case, punctuation or emoji is no translation ("Ja" stays "Ja")', () => {
+  assert.equal(sameText('Ja', 'Ja.'), true);
+  assert.equal(sameText('ja!', 'Ja'), true);
+  assert.equal(sameText('Super 👍', 'super'), true);
+  assert.equal(sameText('Ja', 'Yes'), false);
+  const fields = { body: 'Ja' };
+  assert.deepEqual(rowTr('m', fields, prepareRow('m', fields), { 'm.body': { lang: 'other', de: 'Ja.', en: 'Yes' } }), { body: { lang: 'other', en: 'Yes' } });
+  const saved = { body: 'Ja', tr: { body: { lang: 'other', de: 'Ja.', en: 'Yes' } } };
+  assert.deepEqual(shown(saved, 'body', 'de'), { text: 'Ja', translated: false });
+  assert.equal(localize(saved, ['body'], 'de').tr_shown, undefined);
+  assert.deepEqual(shown(saved, 'body', 'en'), { text: 'Yes', translated: true, original: 'Ja' });
 });
 test('missing: a field with text but no tr entry', () => {
   assert.equal(missing({ title: 'A', note: null, tr: null }, ['title', 'note']), true);
