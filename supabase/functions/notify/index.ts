@@ -156,7 +156,7 @@ async function newsPush(admin: any, me: string, id: string) {
     .neq('person_id', me)) as Sub[];
   if (!subs.length) return json({ sent: 0 });
   const who = await people(admin, [me, ...subs.map((s) => s.person_id)]);
-  const payloadFor = (person: string): Payload => ({ ...newsNotice(who.lang(person), who.name(me)), url: '#/news', tag: 'news' });
+  const payloadFor = (person: string): Payload => ({ ...newsNotice(who.lang(person), who.name(me)), url: '#/neuigkeiten', tag: 'news' });
   return json(await deliver(admin, subs, payloadFor, await topicOf('news')));
 }
 
