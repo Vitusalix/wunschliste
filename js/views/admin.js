@@ -5,6 +5,7 @@ import { sb, inviteLink, claimCode } from '../supa.js';
 import { state, circlesOf, loadAll, isChild, canCare } from '../store.js';
 import { addChildButton, childStatus, caretakersButton } from './adminchild.js';
 import { photoButton } from './photoform.js';
+import { newsSection } from './adminnews.js';
 import { inviteText } from '../invitetext.js';
 import { makeLinkFlow } from '../linkflow.js';
 import { pushStatus, enablePush } from '../push.js';
@@ -53,6 +54,7 @@ export function renderAdmin(rerender) {
     h('ul', { class: 'cards' }, (people || []).map((p) => personRow(p, refresh))),
     people ? null : h('p', { class: 'muted' }, t('Lädt …')),
     circlesSection(refresh),
+    newsSection(),
     ticketsSection());
 }
 

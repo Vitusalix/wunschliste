@@ -29,6 +29,7 @@ import { joinStatus, askedCode, settle } from './join.js';
 import { groupCodeIn } from './joinrules.js';
 import { startReports } from './errors.js';
 import { loadNews } from './feedback.js';
+import { renderNews } from './views/news.js';
 
 const root = document.getElementById('app');
 let current = { key: null, update: null };
@@ -45,6 +46,7 @@ function route() {
   if (parts[0] === 'chats') return { key: 'chats' };
   if (parts[0] === 'admin') return { key: 'admin' };
   if (parts[0] === 'hilfe') return { key: 'help' };
+  if (parts[0] === 'neuigkeiten') return { key: 'news' }; // news to everyone (026), also from a push
   if (parts[0] === 'termine') return { key: 'termine' };
   if (parts[0] === 'geld') return { key: 'money' };
   if (parts[0] === 'installieren') return { key: 'install' };
@@ -97,6 +99,7 @@ function render(force = false) {
   else if (key === 'chats') view = renderChats();
   else if (key === 'admin') view = renderAdmin(() => render(true));
   else if (key === 'help') view = renderHelp();
+  else if (key === 'news') view = renderNews();
   else if (key === 'termine') view = renderTermine(() => render(true));
   else if (key === 'money') view = renderMoney();
   else if (key === 'install') {

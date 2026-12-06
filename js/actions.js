@@ -60,20 +60,27 @@ async function catchUpMine() {
   saved += await catchUp(raw.wishes.filter((w) => w.owner_id === me && !w.deleted_at).filter(fresh('wishes')), TR_FIELDS.wishes,
     async (row, tr) => must(await sb.from('wishes').update({ tr: merged(row, tr) }).eq('id', row.id)));
   saved += await catchUp(raw.messages.filter((m) => m.author_id === me && !m.tr).filter(fresh('messages')), TR_FIELDS.messages,
-    async (row, tr) => must(await sb.rpc('message_set_tr', { message: row.id, tr })));
+    async (row, tr) => must(await SET_TR.messages(row.id, tr)));
+  saved += await catchUp(raw.news.filter((n) => n.author_id === me && !n.tr).filter(fresh('news')), TR_FIELDS.news,
+    async (row, tr) => must(await SET_TR.news(row.id, tr)));
   saved += await catchUp(raw.gifts.filter((g) => g.created_by === me).filter(fresh('gifts')), TR_FIELDS.gifts,
     async (row, tr) => must(await sb.rpc('gift_set_tr', { gift: row.id, tr: merged(row, tr) })));
   if (saved) scheduleReload();
 }
 
-// A message is there at once; its translation follows (message_set_tr only fills an empty tr). If that fails, the
-// message stays as it is and catchUpMine tries again on a later visit. Other devices look again for it (store.js).
-function translateLater(row) {
+// A message (or a note to everyone, 026) is there at once; its translation follows (message_set_tr and news_set_tr only
+// fill an empty tr). If that fails, the text stays as it is and catchUpMine tries again on a later visit.
+// Other devices look again for a message (store.js); news_set_tr pulses everyone.
+const SET_TR = {
+  messages: (id, tr) => sb.rpc('message_set_tr', { message: id, tr }),
+  news: (id, tr) => sb.rpc('news_set_tr', { news: id, tr }),
+};
+function translateLater(row, kind = 'messages') {
   if (!canTranslate()) return;
-  const key = triedKey('messages', row);
+  const key = triedKey(kind, row);
   tried.add(key);
   trOf({ body: row.body })
-    .then(async (tr) => { if (tr) must(await sb.rpc('message_set_tr', { message: row.id, tr })); else tried.delete(key); })
+    .then(async (tr) => { if (tr) must(await SET_TR[kind](row.id, tr)); else tried.delete(key); })
     .catch((e) => { tried.delete(key); console.warn('translation not saved', e?.message); });
 }
 
@@ -177,6 +184,16 @@ export const actions = {
   deletePot: (pot) => act(sb.rpc('pot_delete', { pot })),
   joinPot: (pot, takePart) => act(sb.rpc('share_join', { pot, person: state.me.id, take_part: takePart })),
   settleShare: (pot, person, settled) => act(sb.rpc('share_settled', { pot, person, settled })),
+  // Admin (026): a note to everyone, new (id null) or changed. Resolves with its id; the translation follows.
+  saveNews: async (body, id = null) => {
+    refusePersonal(body);
+    const saved = must(await sb.rpc('admin_news_save', id ? { body, news: id } : { body }));
+    await loadAll();
+    const row = raw.news.find((n) => n.id === saved);
+    if (row && !row.tr) translateLater(row, 'news');
+    return saved;
+  },
+  deleteNews: (id) => act(sb.rpc('admin_news_delete', { news: id })),
   // Admin (025): someone looks after the list of a person without a phone, or no longer.
   setCaretaker: (child, person, cares) => act(sb.rpc('admin_set_caretaker', { child, person, cares })),
   // The language I read what others write in (018), for me on every device.

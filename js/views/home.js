@@ -10,6 +10,7 @@ import { homeGroups, groupBlock } from './homegroups.js';
 import { arrange, tally, wishCount } from '../orview.js';
 import { hasMoney, moneyMeta } from './money.js';
 import { yearCard } from './yearcheck.js';
+import { newsBanner } from './news.js';
 
 export function renderHome() {
   const mine = wishCount(openWishesOf(state.me.id)); // an or-group counts once, as in the lists
@@ -23,6 +24,7 @@ export function renderHome() {
       h('h1', null, t('Hallo {name}!', { name: state.me.display_name })),
       h('span', { class: 'ornament', 'aria-hidden': 'true' }, h('span', { class: 'ornament-mid' })),
       christmasButton()),
+    newsBanner(),
     yearCard(),
     h('div', { class: 'tiles' },
       h('a', { class: 'card tile', href: '#/me' },

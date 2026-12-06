@@ -2,7 +2,7 @@
 import { h, icon, toast } from '../ui.js';
 import { t, mark } from '../i18n.js';
 import { savedCode, formatCode, inviteLink } from '../supa.js';
-import { state } from '../store.js';
+import { state, canNews } from '../store.js';
 import { installEntry } from './install.js';
 import { feedbackSection } from './feedback.js';
 
@@ -40,6 +40,7 @@ export function renderHelp() {
     h('header', { class: 'page-head' },
       h('a', { class: 'back', href: '#/' }, icon('back'), t('Übersicht')),
       h('h1', null, t('So funktioniert’s'))),
+    canNews() ? h('a', { class: 'btn ghost wide', href: '#/neuigkeiten' }, icon('bell'), t('Neuigkeiten')) : null, // 026
     feedbackSection(),
     h('section', { class: 'card stack' },
       h('h2', null, t('Das Geheimnis')),

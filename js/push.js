@@ -97,3 +97,8 @@ async function refreshSubscription() {
 export function notifyOthers(messageId) {
   sb.functions.invoke('notify', { body: { message: messageId } }).catch(() => {});
 }
+
+// After an admin wrote a note to everyone and ticked the push (026): once per note, without its text.
+export function notifyNews(newsId) {
+  sb.functions.invoke('notify', { body: { news: newsId } }).catch(() => {});
+}

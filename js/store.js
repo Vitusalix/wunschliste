@@ -21,6 +21,7 @@ export const state = {
   gifts: [], // ideas for others (016_gifts.sql); never one for me
   pots: [], // shared costs of ideas and reserved wishes (017_costs.sql); never one for a present for me
   caretakers: [], // { child_id, person_id }: who looks after the list of someone without a phone (025)
+  news: [], // notes from the admins to everyone, newest first (026, js/views/news.js)
   loaded: false,
 };
 
@@ -41,8 +42,8 @@ export function must({ data, error }) {
 // ---------- translations (018_translate.sql, js/trtext.js) ----------
 // What others write is shown in my language; my own texts as I wrote them. The rows as loaded stay in `raw`, so that
 // "Original" can show the text as written again. Without 018 on the server everything works as before.
-export const TR_FIELDS = { wishes: ['title', 'note'], messages: ['body'], gifts: ['title', 'note'] };
-export const raw = { wishes: [], messages: [], gifts: [] };
+export const TR_FIELDS = { wishes: ['title', 'note'], messages: ['body'], gifts: ['title', 'note'], news: ['body'] };
+export const raw = { wishes: [], messages: [], gifts: [], news: [] };
 export const originals = new Set(); // `${kind}:${id}` the reader wants to see as written
 let trReady = null; // null: not known yet, true: 018 is there, false: not yet
 export const canTranslate = () => trReady === true;
@@ -54,6 +55,7 @@ export function showAll() {
   state.wishes = raw.wishes.map((w) => view('wishes', w, w.owner_id));
   state.messages = raw.messages.map((m) => view('messages', m, m.author_id));
   state.gifts = raw.gifts.map((g) => view('gifts', g, g.created_by));
+  state.news = raw.news.map((n) => view('news', n, n.author_id));
 }
 
 // The query with the columns of 018, and without them if the server does not know them yet.
@@ -82,8 +84,12 @@ async function withCircle(load) {
 let careReady = false;
 export const canCare = () => careReady;
 
+// Whether the server knows news (026).
+let newsReady = false;
+export const canNews = () => newsReady;
+
 export async function loadAll() {
-  const [persons, circles, members, wishes, reservations, messages, gifts, pots, giftTr, caretakers] = await Promise.all([
+  const [persons, circles, members, wishes, reservations, messages, gifts, pots, giftTr, caretakers, news] = await Promise.all([
     withTr((cols) => sb.from('persons').select(cols).order('created_at'), 'id, display_name, is_admin, created_at, photo_path', 'lang'),
     sb.from('circles').select('id, name, created_at').order('created_at'),
     sb.from('circle_members').select('circle_id, person_id'),
@@ -95,6 +101,7 @@ export async function loadAll() {
     sb.rpc('pot_list'),
     trReady === false ? { data: [] } : sb.rpc('gift_tr_list'),
     sb.from('caretakers').select('child_id, person_id'),
+    sb.from('news').select('id, author_id, body, tr, created_at, updated_at').order('created_at', { ascending: false }),
   ]);
   state.persons = must(persons);
   trReady = persons.tr;
@@ -109,6 +116,8 @@ export async function loadAll() {
   state.pots = pots.error ? [] : pots.data || []; // the same for 017
   state.caretakers = caretakers.error ? [] : caretakers.data || []; // and for 025: then nobody is a child yet
   careReady = !caretakers.error;
+  raw.news = news.error ? [] : news.data || []; // without 026: no news, no banner, no way to write one
+  newsReady = !news.error;
   const me = state.persons.find((p) => p.id === state.me?.id);
   if (me) state.me = me;
   showAll();
@@ -147,7 +156,8 @@ function readSoon() {
   const others = (rows, by) => rows.filter((row) => row[by] !== state.me.id);
   // fresh messages not yet: their writer's device is translating them right now, that would be asking twice
   const messages = others(raw.messages, 'author_id').filter((m) => !fresh(m));
-  readerFill({ wishes: others(raw.wishes, 'owner_id'), messages, gifts: others(raw.gifts, 'created_by') },
+  const news = others(raw.news, 'author_id').filter((n) => !fresh(n)); // the same for news (026)
+  readerFill({ wishes: others(raw.wishes, 'owner_id'), messages, gifts: others(raw.gifts, 'created_by'), news },
     TR_FIELDS).then((added) => { if (added) { showAll(); emit(); } }, (e) => console.warn('reading translation failed', e?.message));
 }
 
