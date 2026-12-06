@@ -1,6 +1,7 @@
 // The parts of a present: a ribbon, a bow and the tag "Von dir" (looks in css/gift.css). Only decoration, so screen
 // readers skip them; what they mean is always written next to them ("Du besorgst das", "… besorgt das").
 import { h } from './ui.js';
+import { t } from './i18n.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -24,7 +25,7 @@ export const ribbon = () => h('span', { class: 'ribbon', 'aria-hidden': 'true' }
 
 // Ribbon and bow; with tag: true also the tag that says the present is from you.
 export function wrapping({ tag = false } = {}) {
-  return [ribbon(), bow(), tag ? h('span', { class: 'gift-tag', 'aria-hidden': 'true' }, h('span', { class: 'gift-tag-card' }, 'Von dir')) : null];
+  return [ribbon(), bow(), tag ? h('span', { class: 'gift-tag', 'aria-hidden': 'true' }, h('span', { class: 'gift-tag-card' }, t('Von dir'))) : null];
 }
 
 // The wish that was just reserved here is tied up in front of your eyes (once, see markWrapped).

@@ -16,6 +16,12 @@ a.card.tile { position: relative; flex-direction: column; align-items: flex-star
   margin: 24px 4px 10px; font: 700 0.86rem/1.2 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
 }
 .person-meta { color: var(--muted); font-size: 0.92rem; }
+/* With several groups the heading folds its group (js/views/homegroups.js); it keeps the look of the label around it. */
+.group-fold { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 6px; border: 0; background: none;
+  color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.group-side { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 500; letter-spacing: 0.04em; text-transform: none; }
+.group-arrow { font-size: 0.9rem; }
+.group > [hidden], .desk-home > [hidden] { display: none !important; } /* a folded group; .cards and .bento-grid set display */
 .person-card .pill { margin-top: 6px; }
 .person-card .badge { margin-left: 4px; }
 .progress { display: block; height: 6px; margin-top: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
@@ -54,6 +60,9 @@ a.card.tile { position: relative; flex-direction: column; align-items: flex-star
 .fav { color: var(--gold); margin-right: 6px; }
 .wish-price { color: var(--muted); font-weight: 600; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
 .wish-note { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
+/* "Original" under a translated text (js/trview.js) */
+.tr-switch { align-self: flex-start; margin: 0; padding: 4px 0; border: 0; background: none; font: inherit; font-size: .8125rem;
+  min-height: 32px; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .wish .btn.ghost.small { width: fit-content; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .status { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; padding-top: 12px; border-top: 1px dashed var(--line-strong); }
 .status.free .btn { width: 100%; }
@@ -65,6 +74,15 @@ a.card.tile { position: relative; flex-direction: column; align-items: flex-star
 .gifted summary { cursor: pointer; color: var(--muted); font-weight: 650; padding: 8px 0; }
 .gifted .cards { margin-top: 8px; }
 .gifted-card { opacity: 0.92; }
+/* help: a part that opens on a tap ("App neu installieren"), so that the page stays short */
+.help-more > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; }
+.help-more > summary::-webkit-details-marker { display: none; }
+.help-more > summary h2 { margin: 0; }
+.help-more > summary::after { content: "+"; flex: none; font: 600 1.6rem/1 var(--font-body); color: var(--accent); }
+.help-more[open] > summary::after { content: "–"; }
+.help-more > .stack { margin-top: 14px; }
+.help-more h3 { margin: 4px 0 -6px; font-size: 1.05rem; }
+.help-steps { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; }
 
 .empty { text-align: center; padding: 26px 12px; color: var(--muted); }
 .empty-title { font-family: var(--font-display); font-size: 1.2rem; color: var(--ink); margin-bottom: 6px; }

@@ -211,4 +211,33 @@ await test('HTML escapes what it shows', async () => {
   assert.match(html, /href="https:\/\/x\.test\/\?a=1&#38;b=2"/);
 });
 
+await test('English mails: the same mails in English, German when the language is unknown', async () => {
+  const { pickLang, WORDS } = await import('./words.ts');
+  assert.equal(pickLang('en'), 'en');
+  for (const other of ['de', 'EN', 'fr', '', null, undefined, 1]) assert.equal(pickLang(other), 'de');
+  // both word lists have exactly the same parts
+  const shape = (o) => Object.keys(o).sort().map((k) => [k, typeof o[k] === 'object' && !Array.isArray(o[k]) ? shape(o[k]) : typeof o[k]]);
+  assert.deepEqual(shape(WORDS.en), shape(WORDS.de));
+  const june = { y: 2026, m: 6, d: 1 };
+  const all = [codeMail('a@example.org', '123456', june, 'en'), inviteMail('a@example.org', 'https://x.test/#g=L', june, 'en'),
+    announceMail('a@example.org', june, 'en'), remindMail('a@example.org', 3, june, 'en'), remindMail('a@example.org', 1, june, 'en'),
+    remindMail('a@example.org', 1, { y: 2026, m: 12, d: 17 }, 'en'), remindMail('a@example.org', 3, { y: 2026, m: 12, d: 5 }, 'en')];
+  for (const mail of all) {
+    assert.match(mail.html, /<html lang="en">/);
+    // no German left, apart from the name of the app and the German menu name it points to
+    const words = (mail.subject + ' ' + mail.text).replace(/Wunschliste|„Termine“|“Termine”/g, '');
+    assert.ok(!/\b(der|die|das|und|dich|deine?|Mail|Gruppe|Termin|Grüßen)\b/.test(words), `German in: ${mail.subject}`);
+  }
+  assert.equal(all[0].subject, 'Your code for the Wunschliste: 123456');
+  assert.match(all[1].text, /Take your place: https:\/\/x\.test\/#g=L/);
+  assert.equal(all[3].subject, 'Three weeks to go');
+  assert.equal(all[5].subject, 'Christmas is one week away');
+  assert.match(all[5].html, /class="band"/);
+  assert.equal(all[6].subject, 'Christmas is three weeks away');
+  // the German mails stay as they were
+  assert.match(codeMail('a@example.org', '1', june).html, /<html lang="de">/);
+  assert.equal(remindMail('a@example.org', 3, june).subject, 'Noch drei Wochen');
+  assert.equal(remindMail('a@example.org', 3, june, undefined).subject, 'Noch drei Wochen');
+});
+
 console.log(`${passed} passed`);

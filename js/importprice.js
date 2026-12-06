@@ -11,7 +11,7 @@ const AMOUNT = new RegExp(`${NUM}\\s*${AFTER}|${BEFORE}\\s*${NUM}(?![\\d.,]*\\d)
 const RANGE_START = new RegExp(`(${NUM})(?:-|–|\\s*bis\\s*)$`, 'iu');
 // "20 € - 30 €": the second amount follows.
 const RANGE_END = new RegExp(`^\\s*(?:-|–|bis)\\s*(?:${NUM}\\s*${AFTER}|${BEFORE}\\s*${NUM})`, 'iu');
-const PREFIX = /(^|[^\p{L}])((?:ca|circa|etwa|ungefähr|rund|ab|bis zu|bis|max|maximal|höchstens|unter|über)\.?|~)\s*$/iu;
+const PREFIX = /(^|[^\p{L}])((?:ca|circa|etwa|ungefähr|rund|ab|bis zu|bis|max|maximal|höchstens|unter|über|approx|about|around|up to|under|over|from)\.?|~)\s*$/iu;
 
 const plain = (text) => Number(text.replace(/[^\d]/g, ''));
 

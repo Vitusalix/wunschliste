@@ -1,6 +1,8 @@
 // Rules of the invitation link for a whole circle (supabase/migrations/013_join.sql), without any browser or server access
 // so they can be tested: node js/joinrules.test.mjs
 
+import { t } from './i18n.js';
+
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no look-alikes, as in private.new_code()
 export const PLACES = 10; // people per link, as in join_ask()
 export const PERSONAL_GROUPS = 3; // "K7QM-2XTR-9HBW"
@@ -89,29 +91,28 @@ export function freePeople(name, people, memberIds) {
 
 export function timeLeft(expiresAt, now = Date.now()) {
   const hours = (new Date(expiresAt).getTime() - now) / 3600000;
-  if (hours <= 0) return 'abgelaufen';
-  if (hours < 1) return 'gilt noch weniger als eine Stunde';
-  if (hours < 24) return Math.floor(hours) === 1 ? 'gilt noch eine Stunde' : `gilt noch ${Math.floor(hours)} Stunden`;
-  return Math.floor(hours / 24) === 1 ? 'gilt noch einen Tag' : `gilt noch ${Math.floor(hours / 24)} Tage`;
+  if (hours <= 0) return t('abgelaufen');
+  if (hours < 1) return t('gilt noch weniger als eine Stunde');
+  if (hours < 24) return Math.floor(hours) === 1 ? t('gilt noch eine Stunde') : t('gilt noch {n} Stunden', { n: Math.floor(hours) });
+  return Math.floor(hours / 24) === 1 ? t('gilt noch einen Tag') : t('gilt noch {n} Tage', { n: Math.floor(hours / 24) });
 }
 
 // The link stays at the very end, see invitetext.js.
 export function groupInviteText(link) {
-  return 'Hallo! Das ist der Link zu unserer Wunschliste. Tippe darauf und schreib deinen Namen. Danach gebe ich dich frei. '
-    + `Bitte gib den Link nicht weiter.\n\n${link}`;
+  return `${t('Hallo! Das ist der Link zu unserer Wunschliste. Tippe darauf und schreib deinen Namen. Danach gebe ich dich frei. Bitte gib den Link nicht weiter.')}\n\n${link}`;
 }
 export function letMeInText(name) {
-  return `Hallo! Ich habe mich gerade bei der Wunschliste als „${name}“ gemeldet. Gibst du mich bitte frei?`;
+  return t('Hallo! Ich habe mich gerade bei der Wunschliste als „{name}“ gemeldet. Gibst du mich bitte frei?', { name });
 }
 
 // What is said when the server refuses, null for everything else.
 export function joinError(message) {
   const msg = String(message || '');
-  if (/invalid link/.test(msg)) return 'Dieser Einladungslink gilt nicht (mehr). Frag die Person, die ihn dir geschickt hat.';
-  if (/bad name/.test(msg)) return 'Bitte schreib deinen Namen, höchstens 40 Zeichen.';
-  if (/already here/.test(msg)) return 'Dieses Gerät ist schon angemeldet.';
-  if (/person taken/.test(msg)) return 'Diese Person ist schon angemeldet oder hat schon einen Link.';
-  if (/already answered/.test(msg)) return 'Diese Anfrage ist schon beantwortet.';
-  if (/unknown request/.test(msg)) return 'Diese Anfrage gibt es nicht mehr.';
+  if (/invalid link/.test(msg)) return t('Dieser Einladungslink gilt nicht (mehr). Frag die Person, die ihn dir geschickt hat.');
+  if (/bad name/.test(msg)) return t('Bitte schreib deinen Namen, höchstens 40 Zeichen.');
+  if (/already here/.test(msg)) return t('Dieses Gerät ist schon angemeldet.');
+  if (/person taken/.test(msg)) return t('Diese Person ist schon angemeldet oder hat schon einen Link.');
+  if (/already answered/.test(msg)) return t('Diese Anfrage ist schon beantwortet.');
+  if (/unknown request/.test(msg)) return t('Diese Anfrage gibt es nicht mehr.');
   return null;
 }

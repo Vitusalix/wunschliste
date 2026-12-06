@@ -1,0 +1,35 @@
+// English for the fixed texts: home. The key is the German text as written in the code (js/i18n.js).
+export default {
+  // views/homegroups.js
+  '{n} Person': '{n} person',
+  '{n} Personen': '{n} people',
+  // views/home.js
+  'Wunschlisten der anderen': 'Everyone else\'s wish lists',
+  'Hallo {name}!': 'Hello {name}!',
+  '{n} Wunsch': '{n} wish',
+  '{n} Wünsche': '{n} wishes',
+  'Noch leer': 'Still empty',
+  'Noch niemand da. Lade die anderen unter „Verwaltung“ ein.': 'Nobody here yet. Invite the others under ‘Admin’.',
+  'Hier ist noch niemand.': 'Nobody here yet.',
+  'Alle Chats': 'All chats',
+  'Alles gelesen': 'All read',
+  'noch keine Wünsche': 'no wishes yet',
+  '{n} Wunsch, {taken} vergeben': '{n} wish, {taken} taken',
+  '{n} Wünsche, {taken} vergeben': '{n} wishes, {taken} taken',
+  'du besorgst {n}': 'you\'re getting {n}',
+  'Noch {days} Tage bis Heiligabend': '{days} days until Christmas Eve',
+  'Morgen ist Heiligabend': 'Tomorrow is Christmas Eve',
+  'Frohe Weihnachten!': 'Merry Christmas!',
+  'Schön, dass du da bist': 'Lovely to see you',
+  // views/homedesk.js
+  'Liste öffnen': 'Open list',
+  'Idee · {name}': 'Idea · {name}',
+  'Das besorgst du': 'What you\'re getting',
+  'Noch nichts. Such dir in einer Liste etwas aus.': 'Nothing yet. Pick something from a list.',
+  'Was zahle ich an wen · {meta}': 'Who do I pay? · {meta}',
+  '{taken} von {total} vergeben': '{taken} of {total} taken',
+  'Alles schon vergeben.': 'Everything is taken.',
+  'Letzte Nachrichten': 'Latest messages',
+  'Liste von {name}': '{name}\'s list',
+  'jemand': 'someone',
+};

@@ -1,11 +1,12 @@
 // The preview of a list the AI sorted: every wish with name and note to correct, then everything that became no wish.
 import { h, hostOf } from './ui.js';
+import { t, mark } from './i18n.js';
 import { LIMITS } from './importlist.js';
 import { mergeItems, problemOf, withLost } from './aisort.js';
 import { personal, OWN_LINK } from './ownlink.js';
 import { markKnown } from './already.js';
 
-const KIND = { ignored: 'weggelassen', unassigned: 'nicht zugeordnet', link: 'Link ohne Wunsch' };
+const KIND = { ignored: mark('weggelassen'), unassigned: mark('nicht zugeordnet'), link: mark('Link ohne Wunsch') };
 
 function checkItem(item) {
   item.problem = personal(item.title, item.url, item.price, item.note) ? OWN_LINK : problemOf(item);
@@ -14,13 +15,13 @@ function checkItem(item) {
 
 function wishRow(result, index, prepared, update, refresh, again) {
   const item = result.items[index];
-  const box = h('input', { type: 'checkbox', checked: item.checked, disabled: Boolean(item.problem), 'aria-label': 'Übernehmen' });
+  const box = h('input', { type: 'checkbox', checked: item.checked, disabled: Boolean(item.problem), 'aria-label': t('Übernehmen') });
   box.addEventListener('change', () => { item.checked = box.checked; item.off = false; update(); });
   const known = h('span', { class: 'import-known' });
   const sync = () => { known.textContent = item.known?.text || ''; box.checked = item.checked; };
   sync();
-  const name = h('input', { class: 'import-name', type: 'text', value: item.title, maxlength: LIMITS.title, 'aria-label': 'Name',
-    placeholder: item.url ? 'Name wird im Shop gesucht' : 'Name' });
+  const name = h('input', { class: 'import-name', type: 'text', value: item.title, maxlength: LIMITS.title, 'aria-label': t('Name'),
+    placeholder: item.url ? t('Name wird im Shop gesucht') : t('Name') });
   const edited = (el, key) => el.addEventListener('change', () => {
     const before = item.problem;
     item[key] = el.value.trim();
@@ -31,24 +32,24 @@ function wishRow(result, index, prepared, update, refresh, again) {
     else { again(); update(); }
   });
   edited(name, 'title');
-  const note = item.note ? h('textarea', { class: 'import-note-edit', rows: 2, maxlength: LIMITS.note, 'aria-label': 'Notiz', value: item.note }) : null;
+  const note = item.note ? h('textarea', { class: 'import-note-edit', rows: 2, maxlength: LIMITS.note, 'aria-label': t('Notiz'), value: item.note }) : null;
   if (note) edited(note, 'note');
   const facts = [item.price, item.url ? (item.title ? hostOf(item.url) : null) : null, item.why].filter(Boolean).join(' · ');
   const lost = !item.edited && item.lost.length ? h('div', { class: 'import-lost' },
-    h('span', null, `Fehlt noch aus deinem Text: ${item.lost.map((w) => `„${w}“`).join(', ')}`),
+    h('span', null, t('Fehlt noch aus deinem Text: {words}', { words: item.lost.map((w) => t('„{w}“', { w })).join(', ') })),
     h('button', { class: 'btn ghost small', type: 'button', onClick: () => {
       Object.assign(item, withLost(item, prepared));
       checkItem(item);
       refresh();
-    } }, 'In die Notiz')) : null;
+    } }, t('In die Notiz'))) : null;
   const row = h('li', { class: 'import-ai' }, box, h('div', { class: 'grow' },
     name, known, facts ? h('span', { class: 'muted small' }, facts) : null, note,
-    [...item.hints, item.problem].filter(Boolean).map((text) => h('span', { class: 'import-problem' }, text)), lost,
+    [...item.hints, item.problem].filter(Boolean).map((text) => h('span', { class: 'import-problem' }, t(text))), lost,
     index ? h('button', { class: 'btn ghost small import-merge', type: 'button', onClick: () => {
       result.items = mergeItems(result.items, index);
       checkItem(result.items[index - 1]);
       refresh();
-    } }, 'Mit dem vorigen zusammenlegen') : null));
+    } }, t('Mit dem vorigen zusammenlegen')) : null));
   return { row, sync };
 }
 
@@ -58,7 +59,7 @@ function leftoverRow(left, update) {
   return h('li', null, h('label', { class: 'check' }, box, h('span', { class: 'grow' },
     h('span', null, left.text),
     left.known ? h('span', { class: 'import-known' }, left.known.text) : null,
-    h('span', { class: 'muted small' }, KIND[left.kind]))));
+    h('span', { class: 'muted small' }, t(t(KIND[left.kind]))))));
 }
 
 // Fills the list with the result. Returns a function that gives the ticked ones in the shape the import needs.
@@ -75,8 +76,8 @@ export function showAi(list, result, prepared, update, mine = []) {
     const part = (title, some) => (some.length
       ? [h('li', { class: 'import-head' }, title), ...some.map((l) => leftoverRow(l, update))] : []);
     list.replaceChildren(...rows,
-      ...part('Keinem Wunsch zugeordnet, bitte anschauen', open),
-      ...part('Als Überschrift, Gruß oder Ähnliches erkannt', put));
+      ...part(t('Keinem Wunsch zugeordnet, bitte anschauen'), open),
+      ...part(t('Als Überschrift, Gruß oder Ähnliches erkannt'), put));
   };
   draw();
   return () => [...result.items.filter((i) => i.checked && !i.problem),

@@ -1,6 +1,7 @@
 // Full-screen picture viewer: swipe sideways between pictures, tap the background or "Schließen" to close.
 import { h } from './ui.js';
 import { imageUrl } from './images.js';
+import { t } from './i18n.js';
 
 export function openGallery(paths, start = 0) {
   if (!paths.length) return;
@@ -20,9 +21,9 @@ export function openGallery(paths, start = 0) {
     if (event.key === 'ArrowRight') go(1);
     if (event.key === 'ArrowLeft') go(-1);
   };
-  const overlay = h('div', { class: 'gallery', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Bilder' },
+  const overlay = h('div', { class: 'gallery', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('Bilder') },
     h('div', { class: 'gallery-bar' }, paths.length > 1 ? counter : h('span'),
-      h('button', { class: 'btn ghost small gallery-close', type: 'button', onClick: close }, 'Schließen')),
+      h('button', { class: 'btn ghost small gallery-close', type: 'button', onClick: close }, t('Schließen'))),
     track);
   track.addEventListener('scroll', () => {
     const index = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));

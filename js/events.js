@@ -1,5 +1,7 @@
 // Events that come back every year (birthday, Christmas). The same rules as public.event_next in 014_mail.sql:
 // 29 February falls on the 28th in other years, and before its first year an event does not happen.
+import { t, lang, locale } from './i18n.js';
+
 // Dates here are plain "YYYY-MM-DD" strings in local time, never Date objects with a time of day.
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -32,13 +34,17 @@ export function validDate(day, month, year) {
   return day >= 1 && day <= lastDay(year ?? 2000, month);
 }
 
+// "24.12." in German, "24 Dec" in English. 2000 is a leap year, so 29 February works.
+const shortDate = (day, month) => (lang() === 'de' ? `${pad(day)}.${pad(month)}.`
+  : new Date(Date.UTC(2000, month - 1, day)).toLocaleDateString(locale(), { day: 'numeric', month: 'short', timeZone: 'UTC' }));
+
 // Everything the screens show about an event, as of `today`.
 export function describe(event, today) {
   const next = eventNext(event.day, event.month, event.year, today);
   const days = daysBetween(today, next);
-  const when = days === 0 ? 'heute' : days === 1 ? 'morgen' : `in ${days} Tagen`;
+  const when = days === 0 ? t('heute') : days === 1 ? t('morgen') : t('in {n} Tagen', { n: days });
   const turns = event.year && event.person_id ? Number(next.slice(0, 4)) - event.year : null;
-  return { next, days, when, date: `${pad(event.day)}.${pad(event.month)}.`, turns: turns > 0 ? turns : null };
+  return { next, days, when, date: shortDate(event.day, event.month), turns: turns > 0 ? turns : null };
 }
 
 // Soonest first; same day by title.

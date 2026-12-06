@@ -90,3 +90,55 @@
 .is-slim .or-head { margin-bottom: 4px; }
 .is-slim .or-sep { padding-block: 3px; font-size: 0.95rem; }
 .or-hint { margin: 0; padding: 10px 12px; border-left: 3px solid var(--gold); background: var(--surface-2); font-size: 0.92rem; }
+
+/* Gift ideas below someone else's wishes (js/views/ideas.js) */
+.ideas { margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--frame); }
+.ideas-title { margin: 0 0 10px; font: 600 1.35rem/1.2 var(--font-display); }
+.ideas .cards { margin-bottom: 12px; }
+.idea-by { margin: 4px 0 0; font-size: 0.86rem; color: var(--muted); }
+.idea-own { margin-top: 10px; justify-content: flex-end; }
+.add-idea { width: 100%; justify-content: center; }
+
+/* Shared costs on a card and the page "Was zahle ich an wen" (js/views/pot.js, js/views/money.js) */
+.tiles > .tile-wide { grid-column: 1 / -1; }
+.pot { display: flex; flex-direction: column; gap: 6px; }
+.pot-line { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-size: 0.92rem; }
+.pot-line .icon { flex: none; margin-top: 2px; color: var(--gold); }
+.pot-mine { margin: 0; font-weight: 600; font-size: 0.92rem; }
+.pot .row { flex-wrap: wrap; }
+.pot-people { gap: 4px; }
+.pot-person { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); }
+.pot-person input[inputmode] { width: 8.5em; }
+.pot-who { flex: 1; min-width: 0; }
+.money-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.money-open { font-weight: 600; }
+.money-lines { list-style: none; margin: 8px 0 0; padding: 0; }
+.money-line .check { font-weight: 500; border-top: 1px solid var(--line); }
+.money-line.done .grow, .money-line.done .money-cents { text-decoration: line-through; color: var(--muted); }
+.money-cents { font-variant-numeric: tabular-nums; }
+.status.taken:has(> .pot) { flex-wrap: wrap; }
+.status > .pot { flex: 1 1 100%; }
+
+/* Own profile photo: button on "Meine Wünsche" and the crop sheet (js/views/photoform.js) */
+.photo-action { position: relative; flex: none; padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; }
+.photo-badge {
+  position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+}
+.photo-badge .icon { width: 13px; height: 13px; }
+.photo-now { display: flex; justify-content: center; }
+.crop-wrap { display: flex; justify-content: center; }
+.crop-frame { width: 280px; height: 280px; border-radius: 50%; touch-action: none; cursor: grab; background: #fff; outline-offset: 4px; }
+.crop-frame:active { cursor: grabbing; }
+.crop-zoom { display: flex; align-items: center; gap: 10px; }
+.crop-zoom input { flex: 1; accent-color: var(--accent-fill); }
+
+/* "Noch aktuell?" after Christmas (js/views/yearcheck.js) */
+.card.yearcheck { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: center; padding: 14px; margin: 0 0 14px; }
+.yearcheck-text h2 { margin: 0; }
+.yearcheck-text p { margin: 2px 0 0; }
+.yearcheck > .row { grid-column: 1 / -1; justify-content: flex-end; flex-wrap: wrap; }
+.yearcheck-list { display: flex; flex-direction: column; max-height: 55vh; overflow-y: auto; }
+.yearcheck-row { font-weight: 500; border-bottom: 1px solid var(--line); }
+.yearcheck-pic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; object-fit: contain; border-radius: 6px; background: var(--surface-2); color: var(--muted); }
+.yearcheck-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }

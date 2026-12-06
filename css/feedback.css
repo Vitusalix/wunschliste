@@ -1,0 +1,25 @@
+/* Feedback and error tickets (js/views/feedback.js, js/views/tickets.js). Tokens only. */
+.kind-pick { display: flex; gap: 4px; padding: 4px; border-radius: calc(var(--radius-sm) + 4px); background: var(--seg-bg); }
+.kind-option { flex: 1; position: relative; display: flex; }
+.kind-option input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.kind-option span {
+  flex: 1; display: flex; align-items: center; justify-content: center; text-align: center;
+  min-height: 42px; padding: 4px 6px; border-radius: var(--radius-sm); font-weight: 650; color: var(--head-muted);
+  transition: background var(--t) var(--ease), color var(--t) var(--ease);
+}
+.kind-option input:checked + span { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.kind-option input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.ticket { display: flex; flex-direction: column; gap: 6px; }
+.ticket-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.ticket-head .pill.small { margin-top: 0; }
+.ticket-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ticket-answer { margin: 0; padding: 8px 12px; border-left: 3px solid var(--gold); background: var(--surface-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ticket-place { font-size: 0.85rem; overflow-wrap: anywhere; }
+.ticket-status.s-new { color: var(--accent); }
+.ticket-status.s-doing { color: var(--warn-ink); }
+.ticket-status.s-done { color: var(--ok); }
+.ticket-status.s-dropped { color: var(--muted); }
+.ticket-news { box-shadow: 0 0 0 2px var(--gold), var(--card-shadow); }
+.ticket select { align-self: flex-start; }
+.ticket .btn.small { align-self: flex-start; }

@@ -2,6 +2,7 @@
 import { dragToClose } from './sheetdrag.js';
 import { OWN_LINK_FIX } from './ownlink.js';
 import { joinError } from './joinrules.js';
+import { t, locale } from './i18n.js';
 
 export function h(tag, props, ...children) {
   const el = document.createElement(tag);
@@ -25,6 +26,7 @@ export function icon(name) {
     back: 'M15 5l-7 7 7 7',
     plus: 'M12 5v14M5 12h14',
     gift: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-4-6-4-6-1.5S10 7 12 7zm0 0c2-4 6-4 6-1.5S14 7 12 7z',
+    pen: 'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3',
     chat: 'M4 5h16v11H9l-5 4z',
     link: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
     star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
@@ -37,6 +39,7 @@ export function icon(name) {
     bauble: 'M12 9a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zM10 6.5h4V9h-4zM12 6.5V4M7 13.5h10',
     look: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M12 8h6M12 12h9M12 16h6',
     calendar: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+    euro: 'M18 6.5A7 7 0 1 0 18 17.5M4 10h10M4 14h10',
   };
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
@@ -68,19 +71,30 @@ export function toneOf(name) {
   for (const ch of name || '?') hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
   return `tone-${hash % 7}`;
 }
-export function avatar(name, size = '') {
-  return h('span', { class: `avatar ${size} ${toneOf(name)}` }, (name || '?').trim().charAt(0).toUpperCase());
+// photo: the storage path of a profile photo (019), shown over the letter once it has loaded.
+let photoUrl = null;
+export function setPhotoSource(load) { photoUrl = load; } // js/photos.js: path -> Promise<url>
+export function avatar(name, size = '', photo = null) {
+  const node = h('span', { class: `avatar ${size} ${toneOf(name)}` }, (name || '?').trim().charAt(0).toUpperCase());
+  if (photo && photoUrl) {
+    const img = h('img', { class: 'avatar-photo', alt: '' });
+    img.addEventListener('load', () => node.classList.add('has-photo'));
+    img.addEventListener('error', () => img.remove());
+    node.append(img);
+    photoUrl(photo).then((url) => { img.src = url; }, () => img.remove());
+  }
+  return node;
 }
 
 export function relTime(iso) {
   const date = new Date(iso);
   const diff = (Date.now() - date.getTime()) / 1000;
-  if (diff < 60) return 'gerade eben';
-  if (diff < 3600) return `vor ${Math.floor(diff / 60)} Min.`;
+  if (diff < 60) return t('gerade eben');
+  if (diff < 3600) return t('vor {n} Min.', { n: Math.floor(diff / 60) });
   const sameDay = date.toDateString() === new Date().toDateString();
-  const time = date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-  if (sameDay) return `heute ${time}`;
-  return `${date.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })} ${time}`;
+  const time = date.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+  if (sameDay) return t('heute {time}', { time });
+  return `${date.toLocaleDateString(locale(), { day: 'numeric', month: 'short' })} ${time}`;
 }
 
 export function plural(n, one, many) {
@@ -146,7 +160,7 @@ export function sheet(title, build, { closeButton = true, draft = null } = {}) {
       h('div', { class: 'sheet-grip' }),
       h('div', { class: 'sheet-head' },
         h('h2', null, title),
-        closeButton ? h('button', { class: 'btn ghost small', type: 'button', onClick: () => tryClose() }, 'Schließen') : null),
+        closeButton ? h('button', { class: 'btn ghost small', type: 'button', onClick: () => tryClose() }, t('Schließen')) : null),
       build(close));
     backdrop.append(panel);
     backdrop.addEventListener('click', (event) => { if (event.target === backdrop) tryClose(); });
@@ -162,19 +176,19 @@ export function sheet(title, build, { closeButton = true, draft = null } = {}) {
 // No "Schließen" at the top: there it would close the question, not the sheet the person wanted to close.
 // Resolves with 'discard', 'keep' (only with an offer: { text, dropLabel }) or something falsy to go on editing.
 function askUnsaved(onOpen, offer) {
-  return sheet(offer ? 'Noch nicht gespeichert' : 'Eingaben verwerfen?', (close) => {
+  return sheet(offer ? t('Noch nicht gespeichert') : t('Eingaben verwerfen?'), (close) => {
     onOpen(close);
     const button = (kind, label, answer) => h('button', { class: `btn ${kind}${offer ? ' wide' : ''}`, type: 'button',
       onClick: () => close(answer) }, label);
-    const go = button('ghost', 'Weiter bearbeiten', false);
+    const go = button('ghost', t('Weiter bearbeiten'), false);
     // Takes the focus away from the field underneath, where Enter would save and the keyboard would stay open.
     setTimeout(() => go.focus({ preventScroll: true }), 0);
     return h('div', { class: 'stack' },
-      h('p', null, offer ? offer.text : 'Was du hier eingetragen hast, ist noch nicht gespeichert.'),
+      h('p', null, offer ? offer.text : t('Was du hier eingetragen hast, ist noch nicht gespeichert.')),
       offer
-        ? h('div', { class: 'choices' }, button('primary', 'Als Entwurf behalten', 'keep'), go,
+        ? h('div', { class: 'choices' }, button('primary', t('Als Entwurf behalten'), 'keep'), go,
           button('danger-ghost', offer.dropLabel, 'discard'))
-        : h('div', { class: 'row end' }, go, button('danger', 'Verwerfen', 'discard')));
+        : h('div', { class: 'row end' }, go, button('danger', t('Verwerfen'), 'discard')));
   }, { closeButton: false });
 }
 
@@ -183,7 +197,7 @@ function askUnsaved(onOpen, offer) {
 export function confirmSheet(title, text, okLabel, danger = false, careful = false) {
   let cancel;
   const answer = sheet(title, (close) => {
-    cancel = h('button', { class: 'btn ghost', type: 'button', onClick: () => close(false) }, 'Abbrechen');
+    cancel = h('button', { class: 'btn ghost', type: 'button', onClick: () => close(false) }, t('Abbrechen'));
     return h('div', { class: 'stack' },
       h('p', null, text),
       h('div', { class: 'row end' }, cancel,
@@ -232,12 +246,19 @@ export async function busy(button, action) {
 export function friendlyError(error) {
   if (error?.friendly) return error.message; // already said in plain words (see mail.js)
   const msg = String(error?.message || error || '');
-  if (/fetch|network|Failed to fetch/i.test(msg)) return 'Keine Verbindung. Bitte gleich nochmal versuchen.';
-  if (msg === 'personal link') return OWN_LINK_FIX;
+  if (/fetch|network|Failed to fetch/i.test(msg)) return t('Keine Verbindung. Bitte gleich nochmal versuchen.');
+  if (msg === 'personal link') return t(OWN_LINK_FIX);
   if (joinError(msg)) return joinError(msg);
-  if (/invalid code/i.test(msg)) return 'Dieser Link oder Code ist nicht (mehr) gültig.';
-  if (/duplicate key|unique/i.test(msg)) return 'Das hat gerade schon jemand anderes übernommen.';
-  if (/row-level security|permission/i.test(msg)) return 'Das ist leider nicht erlaubt.';
-  if (/anonymous/i.test(msg)) return 'Anmeldung ist gerade nicht möglich (Einstellung im Server fehlt).';
-  return 'Das hat nicht geklappt. Bitte nochmal versuchen.';
+  if (/invalid code/i.test(msg)) return t('Dieser Link oder Code ist nicht (mehr) gültig.');
+  if (/pick circle/i.test(msg)) return t('Bitte wähl oben im Chat die Gruppe, dann nochmal senden.'); // chat per group (023)
+  if (/unknown circle/i.test(msg)) return t('Das geht in dieser Gruppe nicht (mehr). Bitte die App neu laden.');
+  // children and their caretakers (025)
+  if (/unknown caretaker/i.test(msg)) return t('Wer die Liste pflegt, muss mit dem Kind in einer gemeinsamen Gruppe sein.');
+  if (/cannot care for admins/i.test(msg)) return t('Die Liste von jemandem aus der Verwaltung kann niemand sonst pflegen.');
+  if (/has own device/i.test(msg)) return t('Diese Person hat schon ein eigenes Handy mit der App.');
+  if (/unknown person/i.test(msg)) return t('Diese Person gibt es hier nicht (mehr). Bitte die App neu laden.');
+  if (/duplicate key|unique/i.test(msg)) return t('Das hat gerade schon jemand anderes übernommen.');
+  if (/row-level security|permission/i.test(msg)) return t('Das ist leider nicht erlaubt.');
+  if (/anonymous/i.test(msg)) return t('Anmeldung ist gerade nicht möglich (Einstellung im Server fehlt).');
+  return t('Das hat nicht geklappt. Bitte nochmal versuchen.');
 }

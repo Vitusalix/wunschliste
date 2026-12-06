@@ -1,5 +1,7 @@
 // Drawings for the install help. Simple on purpose: gray is the phone, the one bright thing is what to tap.
 // Colors come from css/install.css, width and height are only for a cached older page without that file.
+import { t } from '../i18n.js';
+
 const ICON = 'icons/icon-192.png';
 
 function art(height, body) {
@@ -42,15 +44,15 @@ export function drawRow(label, sign = '') {
   }[sign] || '';
   return art(154, '<rect class="a-phone" x="36" y="6" width="248" height="142" rx="16"/>'
     + `${line(60, 28, 150)}<rect class="a-hot" x="44" y="52" width="232" height="50" rx="10"/>${mark}`
-    + `<text class="a-text a-row" x="${mark ? 96 : 60}" y="83">${label}</text>${line(60, 120, 110)}`);
+    + `<text class="a-text a-row" x="${mark ? 96 : 60}" y="83">${t(label)}</text>${line(60, 120, 110)}`);
 }
 
 // The browser asks once more.
 export function drawDialog(button, other) {
   return art(168, '<rect class="a-phone" x="36" y="6" width="248" height="156" rx="16"/>'
     + `${icon('art-dialog', 56, 26, 52, 12)}<text class="a-text" x="122" y="49">Wunschliste</text>${line(122, 62, 110)}`
-    + `<text class="a-soft" x="62" y="129">${other}</text>`
-    + `<rect class="a-hot" x="152" y="98" width="120" height="50" rx="25"/><text class="a-text a-mid" x="212" y="129">${button}</text>`);
+    + `<text class="a-soft" x="62" y="129">${t(other)}</text>`
+    + `<rect class="a-hot" x="152" y="98" width="120" height="50" rx="25"/><text class="a-text a-mid" x="212" y="129">${t(button)}</text>`);
 }
 
 // The icon among the other apps.
@@ -73,21 +75,21 @@ export function drawShare() {
 
 export function drawAdd() {
   return art(120, '<path class="a-phone" d="M36 120V26a20 20 0 0 1 20-20H264a20 20 0 0 1 20 20V120"/>'
-    + '<text class="a-soft" x="52" y="44">Abbrechen</text>'
-    + '<rect class="a-hot" x="160" y="18" width="114" height="42" rx="21"/><text class="a-text a-mid" x="217" y="45">Hinzufügen</text>'
+    + `<text class="a-soft" x="52" y="44">${t('Abbrechen')}</text>`
+    + `<rect class="a-hot" x="160" y="18" width="114" height="42" rx="21"/><text class="a-text a-mid" x="217" y="45">${t('Hinzufügen')}</text>`
     + `${icon('art-add', 56, 74, 38, 9)}<text class="a-text" x="108" y="99">Wunschliste</text>`);
 }
 
 // The message with the personal link. Never a real link in a drawing.
 export function drawMessage(action) {
   return art(140, `<rect class="a-phone" x="36" y="6" width="248" height="78" rx="16"/>${line(56, 24, 170)}`
-    + '<rect class="a-hot" x="48" y="44" width="160" height="32" rx="8"/><text class="a-text a-link" x="60" y="66">dein Link</text>'
-    + `<rect class="a-bar" x="150" y="94" width="134" height="40" rx="10"/><text class="a-text a-mid" x="217" y="120">${action}</text>`);
+    + `<rect class="a-hot" x="48" y="44" width="160" height="32" rx="8"/><text class="a-text a-link" x="60" y="66">${t('dein Link')}</text>`
+    + `<rect class="a-bar" x="150" y="94" width="134" height="40" rx="10"/><text class="a-text a-mid" x="217" y="120">${t(action)}</text>`);
 }
 
 // The sign-in page of the wish list, named like its field in gate.js. Never a drawing of an address bar (see installsteps.js).
 export function drawField(action) {
-  return art(170, `${phoneTop(170)}<text class="a-text a-row" x="56" y="44">Dein Link oder Code</text>`
+  return art(170, `${phoneTop(170)}<text class="a-text a-row" x="56" y="44">${t('Dein Link oder Code')}</text>`
     + '<rect class="a-hot" x="52" y="56" width="216" height="44" rx="10"/>'
-    + `<rect class="a-bar" x="70" y="112" width="120" height="40" rx="10"/><text class="a-text a-mid" x="130" y="138">${action}</text>`);
+    + `<rect class="a-bar" x="70" y="112" width="120" height="40" rx="10"/><text class="a-text a-mid" x="130" y="138">${t(action)}</text>`);
 }

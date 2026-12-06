@@ -1,8 +1,14 @@
-// App state: everything this person may see, kept fresh via Supabase Realtime.
-import { sb, suffix } from './supa.js';
-import { refusePersonal } from './ownlink.js';
+// App state: everything this person may see, kept fresh via Supabase Realtime. Reading it: js/storeread.js,
+// changing it: js/actions.js; both are exported from here too, so the views import everything from this file.
+import { sb } from './supa.js';
 import { sortWishes } from './listview.js';
-import { orJoin } from './orgroup.js';
+import { langOf, localize } from './trtext.js';
+import { readerFill, withKeptHere } from './translate.js';
+import { catchUpSoon } from './actions.js';
+
+export * from './storeread.js';
+export { actions } from './actions.js';
+
 
 export const state = {
   me: null,
@@ -12,6 +18,9 @@ export const state = {
   wishes: [],
   reservations: [],
   messages: [],
+  gifts: [], // ideas for others (016_gifts.sql); never one for me
+  pots: [], // shared costs of ideas and reserved wishes (017_costs.sql); never one for a present for me
+  caretakers: [], // { child_id, person_id }: who looks after the list of someone without a phone (025)
   loaded: false,
 };
 
@@ -20,39 +29,105 @@ export function onChange(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }
-function emit() {
+export function emit() {
   for (const fn of listeners) fn();
 }
 
-function must({ data, error }) {
+export function must({ data, error }) {
   if (error) throw error;
   return data;
 }
 
+// ---------- translations (018_translate.sql, js/trtext.js) ----------
+// What others write is shown in my language; my own texts as I wrote them. The rows as loaded stay in `raw`, so that
+// "Original" can show the text as written again. Without 018 on the server everything works as before.
+export const TR_FIELDS = { wishes: ['title', 'note'], messages: ['body'], gifts: ['title', 'note'] };
+export const raw = { wishes: [], messages: [], gifts: [] };
+export const originals = new Set(); // `${kind}:${id}` the reader wants to see as written
+let trReady = null; // null: not known yet, true: 018 is there, false: not yet
+export const canTranslate = () => trReady === true;
+
+export function showAll() {
+  const lang = langOf(state.me);
+  const view = (kind, row, author) => (author === state.me?.id ? row
+    : localize(withKeptHere(kind, row, TR_FIELDS[kind]), TR_FIELDS[kind], lang, originals.has(`${kind}:${row.id}`)));
+  state.wishes = raw.wishes.map((w) => view('wishes', w, w.owner_id));
+  state.messages = raw.messages.map((m) => view('messages', m, m.author_id));
+  state.gifts = raw.gifts.map((g) => view('gifts', g, g.created_by));
+}
+
+// The query with the columns of 018, and without them if the server does not know them yet.
+async function withTr(build, columns, extra) {
+  if (trReady !== false) {
+    const res = await build(`${columns}, ${extra}`);
+    if (!res.error) return { ...res, tr: true };
+  }
+  return { ...(await build(columns)), tr: false };
+}
+
+// A chat per group (023, messages.circle_id; js/chatgroups.js): null not known yet, true there, false not yet on the server.
+let circleChat = null;
+export const chatByCircle = () => circleChat === true;
+async function withCircle(load) {
+  if (circleChat !== false) {
+    const res = await load(', circle_id');
+    if (!res.error) { circleChat = true; return res; }
+  }
+  const res = await load('');
+  if (!res.error) circleChat = false;
+  return res;
+}
+
+// Whether the server knows children and caretakers (025); before that nobody can be made one.
+let careReady = false;
+export const canCare = () => careReady;
+
 export async function loadAll() {
-  const [persons, circles, members, wishes, reservations, messages] = await Promise.all([
-    sb.from('persons').select('id, display_name, is_admin, created_at').order('created_at'),
+  const [persons, circles, members, wishes, reservations, messages, gifts, pots, giftTr, caretakers] = await Promise.all([
+    withTr((cols) => sb.from('persons').select(cols).order('created_at'), 'id, display_name, is_admin, created_at, photo_path', 'lang'),
     sb.from('circles').select('id, name, created_at').order('created_at'),
     sb.from('circle_members').select('circle_id, person_id'),
     sb.from('wishes').select('*').order('created_at'),
     sb.from('reservations').select('id, wish_id, reserved_by, created_at'),
-    sb.from('messages').select('id, list_owner_id, author_id, body, reply_to, wish_id, created_at')
-      .order('created_at', { ascending: false }).limit(1000),
+    withCircle((more) => withTr((cols) => sb.from('messages').select(cols).order('created_at', { ascending: false }).limit(1000),
+      `id, list_owner_id, author_id, body, reply_to, wish_id, created_at${more}`, 'tr')),
+    sb.rpc('gift_list'),
+    sb.rpc('pot_list'),
+    trReady === false ? { data: [] } : sb.rpc('gift_tr_list'),
+    sb.from('caretakers').select('child_id, person_id'),
   ]);
   state.persons = must(persons);
+  trReady = persons.tr;
   state.circles = must(circles);
   state.members = must(members);
-  state.wishes = sortWishes(must(wishes)); // also for places without a choice of sorting, like the chat
+  raw.wishes = sortWishes(must(wishes)); // also for places without a choice of sorting, like the chat
   state.reservations = must(reservations);
-  state.messages = must(messages).reverse();
+  raw.messages = must(messages).reverse();
+  const giftTrs = new Map((giftTr.error ? [] : giftTr.data || []).map((row) => [row.id, row.tr]));
+  // without 016 on the server there are simply no ideas yet
+  raw.gifts = (gifts.error ? [] : gifts.data || []).map((g) => ({ ...g, tr: giftTrs.get(g.id) ?? null }));
+  state.pots = pots.error ? [] : pots.data || []; // the same for 017
+  state.caretakers = caretakers.error ? [] : caretakers.data || []; // and for 025: then nobody is a child yet
+  careReady = !caretakers.error;
   const me = state.persons.find((p) => p.id === state.me?.id);
   if (me) state.me = me;
+  showAll();
   state.loaded = true;
   emit();
+  catchUpSoon();
+  readSoon();
+}
+
+// Who reads English gets the texts of others that came without a translation translated on this device (js/trread.js).
+function readSoon() {
+  if (!canTranslate() || langOf(state.me) !== 'en') return;
+  const others = (rows, by) => rows.filter((row) => row[by] !== state.me.id);
+  readerFill({ wishes: others(raw.wishes, 'owner_id'), messages: others(raw.messages, 'author_id'), gifts: others(raw.gifts, 'created_by') },
+    TR_FIELDS).then((added) => { if (added) { showAll(); emit(); } }, (e) => console.warn('reading translation failed', e?.message));
 }
 
 let reloadTimer;
-function scheduleReload() {
+export function scheduleReload() {
   clearTimeout(reloadTimer);
   reloadTimer = setTimeout(() => loadAll().catch((e) => console.warn('reload failed', e)), 200);
 }
@@ -75,131 +150,3 @@ export function startRealtime() {
   // so refresh once a minute while the app is open.
   setInterval(() => { if (!document.hidden) scheduleReload(); }, 60000);
 }
-
-// ---------- selectors ----------
-
-export function person(id) {
-  return state.persons.find((p) => p.id === id);
-}
-
-export function nameOf(id) {
-  if (id === state.me?.id) return 'Du';
-  return person(id)?.display_name || 'Jemand';
-}
-
-export function others() {
-  return state.persons.filter((p) => p.id !== state.me?.id);
-}
-
-export function circlesOf(personId) {
-  const ids = state.members.filter((m) => m.person_id === personId).map((m) => m.circle_id);
-  return state.circles.filter((c) => ids.includes(c.id));
-}
-
-export function openWishesOf(personId) {
-  return state.wishes.filter((w) => w.owner_id === personId && !w.deleted_at && !w.gifted_at);
-}
-
-export function reservationOf(wishId) {
-  return state.reservations.find((r) => r.wish_id === wishId);
-}
-
-export function messagesOf(listOwnerId) {
-  return state.messages.filter((m) => m.list_owner_id === listOwnerId);
-}
-
-const SEEN_KEY = `wunschliste-seen${suffix}`;
-function seenMap() {
-  try { return JSON.parse(localStorage.getItem(SEEN_KEY)) || {}; } catch { return {}; }
-}
-export function markChatSeen(listOwnerId) {
-  const map = seenMap();
-  map[listOwnerId] = new Date().toISOString();
-  localStorage.setItem(SEEN_KEY, JSON.stringify(map));
-}
-export function unreadCount(listOwnerId) {
-  const seen = seenMap()[listOwnerId] || '1970-01-01';
-  return messagesOf(listOwnerId).filter((m) => m.author_id !== state.me?.id && m.created_at > seen).length;
-}
-export function totalUnread() {
-  return others().reduce((sum, p) => sum + unreadCount(p.id), 0);
-}
-
-export function messageById(id) {
-  return state.messages.find((m) => m.id === id);
-}
-
-export function wishById(id) {
-  return state.wishes.find((w) => w.id === id);
-}
-
-// One entry per chat I may read, newest activity first.
-export function chatSummaries() {
-  return others().map((p) => {
-    const list = messagesOf(p.id);
-    return { person: p, last: list[list.length - 1] || null, unread: unreadCount(p.id), count: list.length };
-  }).sort((a, b) => (b.last?.created_at || '').localeCompare(a.last?.created_at || '')
-    || a.person.display_name.localeCompare(b.person.display_name, 'de'));
-}
-
-// ---------- actions ----------
-
-async function act(promise) {
-  must(await promise);
-  await loadAll();
-}
-
-// The wish is saved by now. If only reloading fails, that must not look like a failure: trying again would add it twice.
-// On a bad connection supabase-js keeps trying for 7 seconds; nobody has to wait for that in front of the form.
-function reloadAfterAdding() {
-  const reload = loadAll().catch((e) => console.warn('reload failed', e));
-  return Promise.race([reload, new Promise((resolve) => setTimeout(resolve, 2000))]);
-}
-
-// Others read these texts. Every form has asked before, this is the last barrier.
-const checkWish = ({ title, url, price, note }) => refusePersonal(title, url, price, note);
-
-export const actions = {
-  addWish: async (fields) => {
-    checkWish(fields);
-    must(await sb.from('wishes').insert({ ...fields, owner_id: state.me.id }));
-    await reloadAfterAdding();
-  },
-  addWishes: async (rows) => {
-    rows.forEach(checkWish);
-    const created = must(await sb.from('wishes')
-      .insert(rows.map((row) => ({ ...row, owner_id: state.me.id })))
-      .select('id, title, url, price'));
-    await reloadAfterAdding();
-    return created;
-  },
-  updateWish: async (id, fields) => {
-    checkWish(fields);
-    await act(sb.from('wishes').update(fields).eq('id', id));
-  },
-  // The own list in this order; ids that are not mine or not there any more are ignored.
-  reorderWishes: (ids) => act(sb.rpc('reorder_wishes', { ids })),
-  deleteWish: (id) => act(sb.rpc('delete_wish', { wish: id })),
-  // "This or that" (015): make own wishes options of one group, in one statement. Resolves with the group id.
-  // A new option can also be added with addWish({ ...fields, or_group }).
-  joinOr: async (ids) => {
-    const mine = state.wishes.filter((w) => w.owner_id === state.me.id);
-    const { group, ids: all } = orJoin(mine, ids, crypto.randomUUID());
-    await act(sb.from('wishes').update({ or_group: group }).in('id', all));
-    return group;
-  },
-  leaveOr: (id) => act(sb.from('wishes').update({ or_group: null }).eq('id', id)),
-  reserve: (wishId) => act(sb.from('reservations').insert({ wish_id: wishId, reserved_by: state.me.id })),
-  release: (reservationId) => act(sb.from('reservations').delete().eq('id', reservationId)),
-  setGifted: (wishId, gifted) => act(sb.rpc('set_gifted', { wish: wishId, gifted })),
-  // extra: { reply_to, wish_id } (both optional). Resolves with the new message id.
-  sendMessage: async (listOwnerId, body, extra = {}) => {
-    refusePersonal(body);
-    const row = must(await sb.from('messages')
-      .insert({ list_owner_id: listOwnerId, author_id: state.me.id, body, ...extra })
-      .select('id').single());
-    await loadAll();
-    return row.id;
-  },
-  deleteMessage: (id) => act(sb.from('messages').delete().eq('id', id)),
-};

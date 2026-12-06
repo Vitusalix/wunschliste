@@ -6,6 +6,7 @@ import { shownPrice } from './price.js';
 import { desk } from './desk.js';
 import { SORTS, VIEWS, sortWishes, mixedCurrencies, loadChoice, saveChoice } from './listview.js';
 import { arrange, flatten, orTitle } from './orview.js';
+import { t } from './i18n.js';
 
 const storage = (() => { try { return localStorage; } catch { return null; } })();
 const choice = loadChoice(storage);
@@ -36,17 +37,17 @@ export function wishSection(wishes, cards, { key = '', detail = () => [], groupH
   let current = wishes;
   let shown; // wide screen: the wish on the right
   const list = h('ul', { class: 'cards' });
-  const panel = h('section', { class: 'wish-detail', 'aria-label': 'Ausgewählter Wunsch' });
-  const hint = h('p', { class: 'sort-hint' }, 'Euro und Dollar stehen getrennt, sie werden nicht umgerechnet.');
-  const pick = h('select', { class: 'sort-pick', 'aria-label': 'Sortieren' },
-    SORTS.map(([name, text]) => h('option', { value: name }, text)));
+  const panel = h('section', { class: 'wish-detail', 'aria-label': t('Ausgewählter Wunsch') });
+  const hint = h('p', { class: 'sort-hint' }, t('Euro und Dollar stehen getrennt, sie werden nicht umgerechnet.'));
+  const pick = h('select', { class: 'sort-pick', 'aria-label': t('Sortieren') },
+    SORTS.map(([name, text]) => h('option', { value: name }, t(text))));
   pick.value = choice.sort;
   pick.addEventListener('change', () => { choice.sort = pick.value; changed(); });
-  const views = VIEWS.map(([name, text]) => h('button', { type: 'button', class: 'view-pick', 'aria-label': `Ansicht ${text}`,
-    title: text, onClick: () => { choice.view = name; changed(); } }, glyph(name)));
+  const views = VIEWS.map(([name, text]) => h('button', { type: 'button', class: 'view-pick', 'aria-label': t('Ansicht {name}', { name: t(text) }),
+    title: t(text), onClick: () => { choice.view = name; changed(); } }, glyph(name)));
   const bar = h('div', { class: 'list-bar' },
     h('span', { class: 'sort-box' }, pick, glyph('down')),
-    h('span', { class: 'view-box', role: 'group', 'aria-label': 'Ansicht' }, views));
+    h('span', { class: 'view-box', role: 'group', 'aria-label': t('Ansicht') }, views));
   const blocks = () => arrange(sortWishes(current, choice.sort));
   const draw = () => {
     views.forEach((button, i) => button.setAttribute('aria-pressed', String(VIEWS[i][0] === choice.view)));
@@ -78,7 +79,7 @@ export function wishSection(wishes, cards, { key = '', detail = () => [], groupH
     shown = sorted[at]?.id;
     const top = panel.scrollTop;
     rows().forEach((row, i) => row.setAttribute('aria-current', String(i === at)));
-    panel.replaceChildren(...(sorted[at] ? detail(sorted[at], at + 1) : [h('p', { class: 'muted' }, 'Diesen Wunsch gibt es hier nicht mehr. Wähl links einen anderen.')])
+    panel.replaceChildren(...(sorted[at] ? detail(sorted[at], at + 1) : [h('p', { class: 'muted' }, t('Diesen Wunsch gibt es hier nicht mehr. Wähl links einen anderen.'))])
       .flat(Infinity).filter(Boolean));
     panel.scrollTop = top;
     panel.hidden = !sorted.length;
@@ -124,15 +125,15 @@ export function wishSection(wishes, cards, { key = '', detail = () => [], groupH
 // hears it in the name of the list.
 function orGroup(block, items, head) {
   const title = orTitle(block.wishes);
-  const between = items.flatMap((item, i) => (i ? [h('li', { class: 'or-sep', 'aria-hidden': 'true' }, 'oder'), item] : [item]));
+  const between = items.flatMap((item, i) => (i ? [h('li', { class: 'or-sep', 'aria-hidden': 'true' }, t('oder')), item] : [item]));
   return h('li', { class: 'or-group', 'data-group': block.group },
-    h('div', { class: 'or-head' }, h('span', { class: 'or-label' }, 'Eins davon reicht'), head(block.wishes)),
-    h('ul', { class: 'cards or-members', 'aria-label': `Eins davon reicht: ${title}` }, between));
+    h('div', { class: 'or-head' }, h('span', { class: 'or-label' }, t('Eins davon reicht')), head(block.wishes)),
+    h('ul', { class: 'cards or-members', 'aria-label': t('Eins davon reicht: {title}', { title }) }, between));
 }
 
 export const wishNo = (n) => h('span', { class: 'wish-no' }, `${n}.`);
 
-const star = (wish) => (wish.favorite ? h('span', { class: 'fav', title: 'Herzenswunsch' }, '★') : null);
+const star = (wish) => (wish.favorite ? h('span', { class: 'fav', title: t('Herzenswunsch') }, '★') : null);
 
 // Heading of the right side.
 export const detailTitle = (wish, n) => h('h2', { class: 'detail-title' }, wishNo(n), star(wish), wish.title);
@@ -148,7 +149,7 @@ export function slimRow(wish, n, { status = null, body, props = {} }) {
     h('span', { class: 'slim-text' },
       h('span', { class: 'slim-title' }, star(wish), wish.title),
       h('span', { class: 'slim-meta' },
-        h('span', null, wish.price ? shownPrice(wish.price) : 'ohne Preis'),
+        h('span', null, wish.price ? shownPrice(wish.price) : t('ohne Preis')),
         status ? h('span', { class: `slim-status ${status.kind}` }, status.text) : null)),
     glyph('down'));
   const item = h('li', { ...props, 'data-wish': wish.id, class: `card wish slim ${props.class || ''}` }, button, content);

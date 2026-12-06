@@ -2,6 +2,7 @@
 // Nothing of a line may get lost: what does not fit into the name goes into the note, what fits nowhere is reported.
 // No look-behind: older iPhones cannot read it. Test: node js/importlist.test.mjs
 import { extractPrice, tidyTitle } from './importprice.js';
+import { t } from './i18n.js';
 
 export const LIMITS = { title: 120, note: 1000, url: 2000 }; // what the database keeps
 const LONG = 60; // names longer than this hand their extras over to the note
@@ -13,7 +14,7 @@ const DONE = /^(?:\[\s?[x✓✔]\s?\]|[☑☒✅])️?\s*/iu;
 const BOX_LEAD = /^(?:[-–—•*·▪●○◦+]+|\d{1,3}[.)]|[a-z][.)])\s*(?=\[[\s_x✓✔]{0,3}\]|[☐□▢◻⬜☑☒✅])/iu;
 // Lines like "Meine Wunschliste 2026" or "Bücher:" are probably headings, not wishes.
 const HEADING = /wunsch\s*liste|wunschzettel|^weihnachten\b|:$/i;
-const NOTE = /^(?:notiz|anmerkung|hinweis)\s*:\s*(?=\S)/i;
+const NOTE = /^(?:notiz|anmerkung|hinweis|note)\s*:\s*(?=\S)/i;
 const NOTHING = /^[\s\-–—_*=~.·•:;,|+#]*$/;
 
 function unwrapGoogle(url) {
@@ -77,8 +78,8 @@ function takeUrls(line, findUrl) {
 function problemOf(item) {
   const over = (value, limit) => (value && value.length > limit ? value.length - limit : 0);
   const note = over(item.note, LIMITS.note);
-  if (note) return `Der Text ist ${note} Zeichen zu lang für die Notiz. Bitte kürze die Zeile oben oder teile sie auf.`;
-  if (over(item.url, LIMITS.url)) return 'Der Link ist zu lang zum Speichern. Bitte nimm einen kürzeren.';
+  if (note) return t('Der Text ist {n} Zeichen zu lang für die Notiz. Bitte kürze die Zeile oben oder teile sie auf.', { n: note });
+  if (over(item.url, LIMITS.url)) return t('Der Link ist zu lang zum Speichern. Bitte nimm einen kürzeren.');
   return null;
 }
 
@@ -124,7 +125,7 @@ export function readList(lines, findUrl) {
       title,
       url: urls[0] || null,
       price: name || urls.length ? price : null,
-      note: [note, ...urls.slice(1).map((url) => `Auch: ${url}`)].filter(Boolean).join('\n'),
+      note: [note, ...urls.slice(1).map((url) => `Auch: ${url}`)].filter(Boolean).join('\n'), // de-only: written into the note
       done: boxed?.box === 'done',
       // Tested on the untidied line: the title has lost the ":" that marks a heading.
       heading: !boxed && !urls.length && !price && Boolean(hashes || HEADING.test(rest)),
@@ -134,7 +135,7 @@ export function readList(lines, findUrl) {
   return items.map((item) => {
     const problem = problemOf(item);
     return { ...item, problem, checked: !item.done && !item.heading && !item.stray && !problem,
-      why: item.done ? 'schon abgehakt' : (item.stray && !item.heading ? 'ohne Kästchen' : '') };
+      why: item.done ? t('schon abgehakt') : (item.stray && !item.heading ? t('ohne Kästchen') : '') };
   });
 }
 

@@ -1,5 +1,6 @@
 // Supabase client, sign-in and invite handling.
 import { SUPABASE_URL, SUPABASE_KEY, SUPABASE_JS } from './config.js';
+import { watchedFetch } from './errors.js';
 
 const { createClient } = await import(SUPABASE_JS);
 
@@ -9,6 +10,7 @@ export const suffix = profile ? `-${profile.replace(/[^a-z0-9]/gi, '').slice(0, 
 const CODE_KEY = `wunschliste-code${suffix}`;
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
+  global: { fetch: watchedFetch }, // failed calls are reported without content (js/errors.js)
   auth: {
     persistSession: true,
     autoRefreshToken: true,

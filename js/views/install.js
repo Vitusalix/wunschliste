@@ -1,6 +1,7 @@
 // "App installieren": one screen at a time, one big button, for people who do not like technology.
 // js/install.js knows where the person is; this file only shows it. Other browsers get drawn steps instead of a dialog.
 import { h, toast } from '../ui.js';
+import { t, mark } from '../i18n.js';
 import { state } from '../store.js';
 import { savedCode, inviteLink } from '../supa.js';
 import { cameByGroupLink } from '../join.js';
@@ -10,16 +11,17 @@ import { stepsFor } from './installsteps.js';
 import { drawDialog } from './installart.js';
 
 const apple = kind.startsWith('ios');
-const device = kind === 'desktop' ? 'Computer' : 'Handy';
+// Texts that say computer or phone: one whole sentence for each, translated where they are drawn.
+const byDevice = (computer, phone) => t(kind === 'desktop' ? computer : phone);
 
-const button = (label, onClick, style = 'primary huge') => h('button', { class: `btn ${style}`, type: 'button', onClick }, label);
+const button = (label, onClick, style = 'primary huge') => h('button', { class: `btn ${style}`, type: 'button', onClick }, t(label));
 const quiet = (label, onClick) => button(label, onClick, 'ghost wide');
 const lead = (...text) => h('p', { class: 'lead' }, text);
 const home = () => { location.replace('#/'); };
-const laterButton = () => button('Später', () => {
+const laterButton = () => button(mark('Später'), () => {
   later();
   home();
-  toast('Du findest das jederzeit in der Hilfe: oben rechts auf ? tippen.');
+  toast(t('Du findest das jederzeit in der Hilfe: oben rechts auf ? tippen.'));
 }, 'ghost later');
 
 // The bare link only, never the message around it: pasted into a browser that is an address and not a search.
@@ -45,9 +47,9 @@ async function copyText(text) {
   return copied;
 }
 function copyButton() {
-  const btn = button('Link kopieren', async () => {
+  const btn = button(mark('Link kopieren'), async () => {
     const link = ownLink();
-    if (link && await copyText(link)) btn.textContent = 'Link ist kopiert ✓';
+    if (link && await copyText(link)) btn.textContent = t('Link ist kopiert ✓');
     else {
       copyFailed = true;
       redraw();
@@ -66,81 +68,89 @@ function appIcon(size = '') {
 const SCREENS = {
   start: () => [
     appIcon(),
-    title(`Hallo ${state.me.display_name}!`),
-    lead(`Du bist angemeldet. Hol dir die Wunschliste jetzt als App auf ${kind === 'desktop' ? 'deinen' : 'dein'} ${device}.`),
-    button('App installieren', begin),
-    h('p', { class: 'muted' }, 'Das kostet nichts. Danach tippst du immer nur noch auf dieses Zeichen.'),
+    title(t('Hallo {name}!', { name: state.me.display_name })),
+    lead(byDevice(mark('Du bist angemeldet. Hol dir die Wunschliste jetzt als App auf deinen Computer.'),
+      mark('Du bist angemeldet. Hol dir die Wunschliste jetzt als App auf dein Handy.'))),
+    button(mark('App installieren'), begin),
+    h('p', { class: 'muted' }, t('Das kostet nichts. Danach tippst du immer nur noch auf dieses Zeichen.')),
     laterButton(),
   ],
   wait: () => [
-    title('Einen Moment …'),
-    lead(`Dein ${device} macht sich bereit. Das dauert höchstens eine halbe Minute. Lass diese Seite offen.`),
-    h('div', { class: 'install-bar', role: 'progressbar', 'aria-label': 'Fortschritt' }, h('span')),
-    h('p', { class: 'muted' }, 'Gleich fragt es dich das hier. Tippe dann auf „Installieren“:'),
-    drawDialog('Installieren', 'Abbrechen'),
-    quiet('Lieber Schritt für Schritt', byHand),
+    title(t('Einen Moment …')),
+    lead(byDevice(mark('Dein Computer macht sich bereit. Das dauert höchstens eine halbe Minute. Lass diese Seite offen.'),
+      mark('Dein Handy macht sich bereit. Das dauert höchstens eine halbe Minute. Lass diese Seite offen.'))),
+    h('div', { class: 'install-bar', role: 'progressbar', 'aria-label': t('Fortschritt') }, h('span')),
+    h('p', { class: 'muted' }, t('Gleich fragt es dich das hier. Tippe dann auf „Installieren“:')),
+    drawDialog(mark('Installieren'), mark('Abbrechen')),
+    quiet(mark('Lieber Schritt für Schritt'), byHand),
     laterButton(),
   ],
   ready: () => [
     appIcon(),
-    title('Es kann losgehen'),
-    lead(`Dein ${device} fragt gleich noch einmal nach. Tippe dann auf „Installieren“.`),
-    button('Jetzt installieren', begin),
+    title(t('Es kann losgehen')),
+    lead(byDevice(mark('Dein Computer fragt gleich noch einmal nach. Tippe dann auf „Installieren“.'),
+      mark('Dein Handy fragt gleich noch einmal nach. Tippe dann auf „Installieren“.'))),
+    button(mark('Jetzt installieren'), begin),
     laterButton(),
   ],
   asking: () => [
-    title('Tippe auf „Installieren“'),
-    lead(`Dein ${device} zeigt gerade ein Fenster mit dieser Frage:`),
-    drawDialog('Installieren', 'Abbrechen'),
-    quiet('Ich sehe kein Fenster', byHand),
+    title(t('Tippe auf „Installieren“')),
+    lead(byDevice(mark('Dein Computer zeigt gerade ein Fenster mit dieser Frage:'), mark('Dein Handy zeigt gerade ein Fenster mit dieser Frage:'))),
+    drawDialog(mark('Installieren'), mark('Abbrechen')),
+    quiet(mark('Ich sehe kein Fenster'), byHand),
   ],
   installing: () => [
     appIcon('busy'),
-    title('Wird installiert …'),
-    lead('Das dauert ein paar Sekunden.'),
+    title(t('Wird installiert …')),
+    lead(t('Das dauert ein paar Sekunden.')),
   ],
   dismissed: () => [
     appIcon(),
-    title('Nicht schlimm'),
-    lead('Die App ist noch nicht installiert. Möchtest du es noch einmal versuchen?'),
-    button('Nochmal versuchen', () => (hasOffer() ? begin() : byHand())),
+    title(t('Nicht schlimm')),
+    lead(t('Die App ist noch nicht installiert. Möchtest du es noch einmal versuchen?')),
+    button(mark('Nochmal versuchen'), () => (hasOffer() ? begin() : byHand())),
     laterButton(),
   ],
   manual: () => {
     const { note, steps } = stepsFor(kind, { canCopy: Boolean(ownLink()) && !copyFailed, ownMessage: !cameByGroupLink() });
     const installable = steps.length && !kind.endsWith('inapp');
     return [
-      title(installable ? 'So geht es Schritt für Schritt' : 'Fast geschafft'),
-      hasOffer() ? [lead('Es geht jetzt doch mit einem Tippen:'), button('App installieren', begin)] : null,
-      note ? lead(note) : null,
+      title(installable ? t('So geht es Schritt für Schritt') : t('Fast geschafft')),
+      hasOffer() ? [lead(t('Es geht jetzt doch mit einem Tippen:')), button(mark('App installieren'), begin)] : null,
+      note ? lead(t(note)) : null,
       steps.length ? h('ol', { class: 'install-steps' }, steps.map(({ art, copy, text, hint }, i) => h('li', { class: 'card' },
-        h('p', { class: 'lead' }, h('span', { class: 'install-no', 'aria-hidden': 'true' }, String(i + 1)), h('span', null, text)),
+        h('p', { class: 'lead' }, h('span', { class: 'install-no', 'aria-hidden': 'true' }, String(i + 1)), h('span', null, t(text))),
         copy ? copyButton() : art(),
-        hint ? h('p', { class: 'muted' }, hint) : null))) : null,
-      installable ? button('Ich sehe das Zeichen', seen) : null,
+        hint ? h('p', { class: 'muted' }, t(hint)) : null))) : null,
+      installable ? button(mark('Ich sehe das Zeichen'), seen) : null,
       laterButton(),
     ];
   },
   done: () => [
-    title('Fertig!'),
-    lead('Ab jetzt tippst du immer auf dieses Zeichen:'),
+    title(t('Fertig!')),
+    lead(t('Ab jetzt tippst du immer auf dieses Zeichen:')),
     appIcon('big'),
-    h('p', { class: 'muted' }, apple
-      ? `Beim ersten Öffnen fragt die Wunschliste einmal nach deinem Link. ${cameByGroupLink()
-        ? 'Du findest ihn hier im Browser in der Hilfe (oben rechts auf ? tippen). Kopiere ihn und füge ihn'
-        : 'Kopiere dafür die Nachricht, in der er steht, und füge sie'} dort in das Feld „Dein Link oder Code“ ein.`
-      : 'Es liegt auf deinem Startbildschirm. Siehst du es nicht, warte eine Minute. Oder wische auf dem Startbildschirm '
-        + 'nach oben: Dort stehen alle deine Apps.'),
-    button('Weiter zur Wunschliste', () => { seen(); home(); }),
-    quiet('Ich sehe das Zeichen nicht', byHand),
+    h('p', { class: 'muted' }, doneNote()),
+    button(mark('Weiter zur Wunschliste'), () => { seen(); home(); }),
+    quiet(mark('Ich sehe das Zeichen nicht'), byHand),
   ],
   inside: () => [
     appIcon(),
-    title('Alles fertig'),
-    lead('Du benutzt die Wunschliste schon als App.'),
-    button('Zur Wunschliste', home),
+    title(t('Alles fertig')),
+    lead(t('Du benutzt die Wunschliste schon als App.')),
+    button(mark('Zur Wunschliste'), home),
   ],
 };
+
+// What to do at the first start from the home screen: whole texts, not pieces glued together.
+function doneNote() {
+  if (!apple) {
+    return t('Es liegt auf deinem Startbildschirm. Siehst du es nicht, warte eine Minute. Oder wische auf dem Startbildschirm nach oben: Dort stehen alle deine Apps.');
+  }
+  return cameByGroupLink()
+    ? t('Beim ersten Öffnen fragt die Wunschliste einmal nach deinem Link. Du findest ihn hier im Browser in der Hilfe (oben rechts auf ? tippen). Kopiere ihn und füge ihn dort in das Feld „Dein Link oder Code“ ein.')
+    : t('Beim ersten Öffnen fragt die Wunschliste einmal nach deinem Link. Kopiere dafür die Nachricht, in der er steht, und füge sie dort in das Feld „Dein Link oder Code“ ein.');
+}
 
 function title(text) {
   return h('h1', { tabindex: -1 }, text);
@@ -172,7 +182,7 @@ export function renderInstall() {
 // For the help page.
 export function installEntry() {
   return isStandalone()
-    ? h('p', null, 'Du benutzt die Wunschliste schon als App.')
-    : [h('p', null, 'Dann reicht ein Tippen auf das Zeichen auf deinem Startbildschirm. Die Anleitung zeigt jeden Schritt mit Bild.'),
-      h('a', { class: 'btn primary', href: '#/installieren' }, 'App installieren')];
+    ? h('p', null, t('Du benutzt die Wunschliste schon als App.'))
+    : [h('p', null, t('Dann reicht ein Tippen auf das Zeichen auf deinem Startbildschirm. Die Anleitung zeigt jeden Schritt mit Bild.')),
+      h('a', { class: 'btn primary', href: '#/installieren' }, t('App installieren'))];
 }
