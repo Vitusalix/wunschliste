@@ -71,7 +71,7 @@ begin
   where has_table_privilege(r, 'private.places', what);
   perform private.test_check(n = 0, 'rights on the counters');
   perform private.test_check((select relrowsecurity from pg_class where oid = 'private.places'::regclass), 'counters without row level security');
-  perform private.test_check(not has_function_privilege('anon', 'public.reorder_wishes(uuid[])', 'EXECUTE')
+  perform private.test_check(not has_function_privilege('anon', 'public.reorder_wishes(uuid[], uuid)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'private.place_wish()', 'EXECUTE'), 'function open to the wrong people');
   perform private.test_check((select attnotnull from pg_attribute where attrelid = 'public.wishes'::regclass and attname = 'position'),
     'wishes without a place are possible');
