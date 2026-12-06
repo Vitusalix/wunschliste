@@ -222,8 +222,13 @@ function editPerson(p, refresh) {
           });
         } }, t('Entfernen')),
         save));
-    form.addEventListener('submit', (event) => {
+    form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      // Taken out of a group: admin_set_member only ends the membership, what the person got there stays taken (see 08's notes).
+      const leaving = boxes.filter(({ c, box }) => !isMe && !box.checked && theirs.has(c.id)).map(({ c }) => c.name);
+      if (leaving.length && !(await confirmSheet(t('{name} aus „{circle}“ nehmen?', { name: p.display_name, circle: leaving.join('“, „') }),
+        t('{name} sieht die Listen, Ideen und Chats dieser Gruppe dann nicht mehr. Was {name} dort schon besorgt, bleibt als vergeben stehen.', { name: p.display_name }),
+        t('Herausnehmen'), true))) return;
       busy(save, async () => {
         if (name.value.trim() && name.value.trim() !== p.display_name) {
           const { error } = await sb.rpc('admin_rename_person', { person: p.id, name: name.value.trim() });

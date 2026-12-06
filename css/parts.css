@@ -16,6 +16,12 @@ a.card.tile { position: relative; flex-direction: column; align-items: flex-star
   margin: 24px 4px 10px; font: 700 0.86rem/1.2 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
 }
 .person-meta { color: var(--muted); font-size: 0.92rem; }
+/* With several groups the heading folds its group (js/views/homegroups.js); it keeps the look of the label around it. */
+.group-fold { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 6px; border: 0; background: none;
+  color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.group-side { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 500; letter-spacing: 0.04em; text-transform: none; }
+.group-arrow { font-size: 0.9rem; }
+.group > [hidden], .desk-home > [hidden] { display: none !important; } /* a folded group; .cards and .bento-grid set display */
 .person-card .pill { margin-top: 6px; }
 .person-card .badge { margin-left: 4px; }
 .progress { display: block; height: 6px; margin-top: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }

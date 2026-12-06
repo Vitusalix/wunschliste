@@ -1,5 +1,8 @@
 // English for the fixed texts: home. The key is the German text as written in the code (js/i18n.js).
 export default {
+  // views/homegroups.js
+  '{n} Person': '{n} person',
+  '{n} Personen': '{n} people',
   // views/home.js
   'Wunschlisten der anderen': 'Everyone else\'s wish lists',
   'Hallo {name}!': 'Hello {name}!',

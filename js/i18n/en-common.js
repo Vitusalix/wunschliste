@@ -26,7 +26,7 @@ export default {
   'Das hat nicht geklappt. Bitte nochmal versuchen.': 'That didn’t work. Please try again.',
   // store.js
   'Du': 'You',
-  'Jemand': 'Someone',
+  'Jemand aus einer anderen Gruppe': 'Someone from another group',
   // price.js
   'ca. {price}': 'about {price}',
   // app.js

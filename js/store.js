@@ -136,7 +136,7 @@ export function person(id) {
 
 export function nameOf(id) {
   if (id === state.me?.id) return t('Du');
-  return person(id)?.display_name || t('Jemand');
+  return person(id)?.display_name || t('Jemand aus einer anderen Gruppe'); // not in any of my circles (any more)
 }
 
 export function others() {

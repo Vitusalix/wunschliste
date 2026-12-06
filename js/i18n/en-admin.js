@@ -1,5 +1,9 @@
 // English for the fixed texts: admin. The key is the German text as written in the code (js/i18n.js).
 export default {
+  // views/admin.js, taking someone out of a group
+  '{name} aus „{circle}“ nehmen?': 'Take {name} out of ‘{circle}’?',
+  '{name} sieht die Listen, Ideen und Chats dieser Gruppe dann nicht mehr. Was {name} dort schon besorgt, bleibt als vergeben stehen.': '{name} will no longer see the lists, ideas and chats of this group. Anything {name} is already getting there stays marked as taken.',
+  'Herausnehmen': 'Take out',
   // views/admin.js
   'Nur für die Verwaltung.': 'Admin only.',
   'Konnte die Liste nicht laden.': 'Couldn\'t load the list.',

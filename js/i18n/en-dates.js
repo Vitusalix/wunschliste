@@ -1,5 +1,6 @@
 // English for the fixed texts: dates. The key is the German text as written in the code (js/i18n.js).
 export default {
+  'für dich': 'for you',
   // events.js
   'heute': 'today',
   'morgen': 'tomorrow',

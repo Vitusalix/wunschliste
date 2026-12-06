@@ -50,8 +50,8 @@ export function renderTermine(redraw) {
 
 function eventRow(e, today, mine, several, redraw) {
   const d = describe(e, today);
-  const about = e.person_id ? (person(e.person_id) ? nameOf(e.person_id) : null) : null;
-  const details = [d.date, d.when, about ? t('für {name}', { name: about }) : null, d.turns ? t('wird {n}', { n: d.turns }) : null,
+  const about = e.person_id && e.person_id !== state.me.id && person(e.person_id) ? nameOf(e.person_id) : null;
+  const details = [d.date, d.when, e.person_id === state.me.id ? t('für dich') : about ? t('für {name}', { name: about }) : null, d.turns ? t('wird {n}', { n: d.turns }) : null,
     several ? state.circles.find((c) => c.id === e.circle_id)?.name : null].filter(Boolean).join(' · ');
   const content = [h('span', { class: 'grow' }, h('span', { class: 'card-title' }, e.title), h('span', { class: 'muted small' }, details))];
   const canEdit = mine.some((c) => c.id === e.circle_id);

@@ -1,29 +1,19 @@
-// Overview: two tiles (my list, chats), then everyone I share a circle with, each with a progress bar.
+// Overview: two tiles (my list, chats), then everyone I share a circle with, each with a progress bar, by group (homegroups.js).
 import { h, icon, avatar, toneOf } from '../ui.js';
 import { t, tn } from '../i18n.js';
 import { wrapping } from '../gift.js';
 import { christmasButton } from '../chrome.js';
 import { desk } from '../desk.js';
 import { renderHomeDesk } from './homedesk.js';
-import { state, others, openWishesOf, reservationOf, unreadCount, circlesOf, totalUnread } from '../store.js';
+import { state, openWishesOf, reservationOf, unreadCount, totalUnread } from '../store.js';
+import { homeGroups, groupBlock } from './homegroups.js';
 import { arrange, tally, wishCount } from '../orview.js';
 import { hasMoney, moneyMeta } from './money.js';
 import { yearCard } from './yearcheck.js';
 
 export function renderHome() {
   const mine = wishCount(openWishesOf(state.me.id)); // an or-group counts once, as in the lists
-  const people = others();
-  const myCircles = circlesOf(state.me.id);
-
-  let groups;
-  if (myCircles.length > 1) {
-    groups = myCircles.map((circle) => {
-      const ids = state.members.filter((m) => m.circle_id === circle.id).map((m) => m.person_id);
-      return { title: circle.name, people: people.filter((p) => ids.includes(p.id)) };
-    });
-  } else {
-    groups = [{ title: t('Wunschlisten der anderen'), people }];
-  }
+  const groups = homeGroups();
 
   if (desk.matches) return renderHomeDesk(groups, { greeting: greeting(), days: daysLeft(), bauble: christmasButton() });
 
@@ -42,13 +32,11 @@ export function renderHome() {
           h('span', { class: 'tile-meta' }, mine ? tn(mine, '{n} Wunsch', '{n} Wünsche') : t('Noch leer')))),
       chatsTile(),
       moneyTile()),
-    groups.map((group) => h('section', { class: 'group' },
-      h('h2', null, group.title),
-      group.people.length
-        ? h('ul', { class: 'cards tray' }, group.people.map(personCard))
-        : h('p', { class: 'muted' }, state.me.is_admin
-          ? t('Noch niemand da. Lade die anderen unter „Verwaltung“ ein.')
-          : t('Hier ist noch niemand.')))));
+    groups.map((group) => h('section', { class: 'group' }, groupBlock(group, group.people.length
+      ? h('ul', { class: 'cards tray' }, group.people.map(personCard))
+      : h('p', { class: 'muted' }, state.me.is_admin
+        ? t('Noch niemand da. Lade die anderen unter „Verwaltung“ ein.')
+        : t('Hier ist noch niemand.'))))));
 }
 
 function chatsTile() {
