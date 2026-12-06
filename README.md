@@ -59,6 +59,7 @@ No personal data lives in this repository. Names, wishes and messages are stored
 | `js/feedback.js`, `js/views/feedback.js`, `js/views/tickets.js` | feedback like small tickets (migration 021): "Feedback geben" and "Meine Rückmeldungen" on the help page, a dot at the "?" when there is an answer, the list with status and answer for admins under "Verwaltung"; admins get a mail per new ticket (kind only, never the text) |
 | `js/errors.js`, `js/reportrules.js`, `js/version.js` | unexpected errors (script errors, uncaught promises, failed server calls) reported by themselves, counted together and limited per device; what a report or a ticket may carry: the kind of page only (never whose list), "gift action" for everything about gifts, messages without quoted text, links, ids or addresses; a daily mail to the admins if there were any; test: `node js/reportrules.test.mjs`. `js/version.js` is the day of the last change, set with every change to main |
 | `supabase/tests/feedback_test.sql` | tickets and error reports: nobody reads others' tickets, only admins answer, limits, the mail parts; run the same way |
+| `supabase/tests/chat_circle_test.sql` | one chat per list and circle (migration 023): only members of that circle read, write and get a pulse, never the list owner; replies stay in their chat; run the same way |
 | `supabase/rollback/` | takes the migration with the same number back |
 | `.github/workflows/keep-alive.yml` | pings the free project every 3 days so it does not pause |
 

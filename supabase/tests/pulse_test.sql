@@ -163,7 +163,8 @@ begin
   insert into public.reservations (wish_id, reserved_by) values (wC, pB);
   perform private.test_check(private.test_pulses(array[pA, pB, pC, pD]) = '1/1/0/1', 'pulses for a reservation on Cara');
   insert into public.messages (list_owner_id, author_id, body) values (pC, pB, 'about Cara');
-  perform private.test_check(private.test_pulses(array[pA, pB, pC, pD]) = '1/1/0/1', 'pulses for the chat about Cara');
+  -- Since 023 a chat belongs to one circle: Ben and Cara share only F, so Dora (G) hears nothing of it.
+  perform private.test_check(private.test_pulses(array[pA, pB, pC, pD]) = '1/1/0/0', 'pulses for the chat about Cara');
 
   -- ---------- deleting: the same for a free and a reserved wish, seen by Anna ----------
   perform private.test_as(uA);
