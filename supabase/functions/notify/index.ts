@@ -1,6 +1,7 @@
-// Push notices for the givers' chat.
+// Push notices for the givers' chat. Since migration 023 there is one chat per list and circle.
 // { key: true }      -> { publicKey } so a device can subscribe
-// { message: <id> }  -> notifies everyone who may read that chat, except the author. Once per message.
+// { message: <id> }  -> notifies everyone who may read that chat (the members of its circle), except the author.
+//                       Once per message.
 // Never sent to the list owner, and the notice never contains the message text.
 import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
 import { generateVapidKeys, sendPush, type VapidKeys } from './webpush.ts';
@@ -46,6 +47,12 @@ async function vapidKeys(admin: any): Promise<VapidKeys> {
   return { publicKey: data.public_key, privateJwk: data.private_jwk };
 }
 
+// A push topic has at most 32 characters; one per chat, so a waiting notice is only replaced by one of the same chat.
+async function topicOf(text: string): Promise<string> {
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  return [...hash.slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 function must<T>({ data, error }: { data: T | null; error: unknown }): T {
   if (error) throw error;
   return data as T;
@@ -72,44 +79,55 @@ Deno.serve(async (req) => {
     if (typeof body?.message !== 'string') return json({ error: 'bad request' }, 400);
 
     // Only the author may trigger it, only for a fresh message, and only once.
-    const message = must(await admin.from('messages').select('id, list_owner_id, author_id, created_at')
+    const message = must(await admin.from('messages').select('id, list_owner_id, author_id, circle_id, created_at')
       .eq('id', body.message).maybeSingle()) as
-      { id: string; list_owner_id: string; author_id: string; created_at: string } | null;
+      { id: string; list_owner_id: string; author_id: string; circle_id: string; created_at: string } | null;
     if (!message || message.author_id !== device.person_id) return json({ error: 'not your message' }, 403);
     if (Date.now() - new Date(message.created_at).getTime() > MAX_AGE_MS) return json({ sent: 0, reason: 'old' });
     const { error: claimError } = await admin.from('push_sent').insert({ message_id: message.id });
     if (claimError) return json({ sent: 0, reason: 'already sent' });
 
-    // Recipients: everyone sharing a circle with the list owner, minus the owner and the author.
+    // Recipients: the members of the message's circle, minus the owner and the author (same rule as reading it).
     const owner = message.list_owner_id;
-    const circles = must(await admin.from('circle_members').select('circle_id').eq('person_id', owner)) as
-      { circle_id: string }[];
-    if (!circles.length) return json({ sent: 0 });
-    const members = must(await admin.from('circle_members').select('person_id')
-      .in('circle_id', circles.map((c) => c.circle_id))) as { person_id: string }[];
+    const circle = message.circle_id;
+    const members = must(await admin.from('circle_members').select('person_id').eq('circle_id', circle)) as
+      { person_id: string }[];
+    if (!members.some((m) => m.person_id === owner)) return json({ sent: 0 });
     const recipients = [...new Set(members.map((m) => m.person_id))]
       .filter((id) => id !== owner && id !== message.author_id);
     if (!recipients.length) return json({ sent: 0 });
-    const subs = must(await admin.from('push_subscriptions').select('id, endpoint, p256dh, auth')
-      .in('person_id', recipients)) as { id: string; endpoint: string; p256dh: string; auth: string }[];
+    const subs = must(await admin.from('push_subscriptions').select('id, person_id, endpoint, p256dh, auth')
+      .in('person_id', recipients)) as { id: string; person_id: string; endpoint: string; p256dh: string; auth: string }[];
     if (!subs.length) return json({ sent: 0 });
 
     const people = must(await admin.from('persons').select('id, display_name').in('id', [owner, message.author_id])) as
       { id: string; display_name: string }[];
     const name = (id: string) => people.find((p) => p.id === id)?.display_name ?? 'Jemand';
-    const payload = {
-      title: `Chat zu ${name(owner)}`,
+    // The circle's name only for those who have more than one chat about this owner themselves:
+    // nobody may learn from a notice that the owner is in circles they do not know.
+    const ownerCircles = must(await admin.from('circle_members').select('circle_id').eq('person_id', owner)) as
+      { circle_id: string }[];
+    const shared = must(await admin.from('circle_members').select('person_id')
+      .in('circle_id', ownerCircles.map((c) => c.circle_id)).in('person_id', recipients)) as { person_id: string }[];
+    const several = new Set(shared.map((s) => s.person_id).filter((id, i, all) => all.indexOf(id) !== i));
+    let circleName = '';
+    if (several.size) {
+      const found = must(await admin.from('circles').select('name').eq('id', circle).maybeSingle()) as { name: string } | null;
+      circleName = found?.name ?? '';
+    }
+    const payloadFor = (person: string) => ({
+      title: several.has(person) && circleName ? `Chat zu ${name(owner)} (${circleName})` : `Chat zu ${name(owner)}`,
       body: `${name(message.author_id)} hat geschrieben.`,
-      url: `#/p/${owner}/chat`,
-      tag: `chat-${owner}`,
-    };
+      url: `#/p/${owner}/chat/${circle}`,
+      tag: `chat-${owner}-${circle}`,
+    });
     const keys = await vapidKeys(admin);
-    const topic = owner.replace(/-/g, '');
+    const topic = await topicOf(`${owner}/${circle}`);
     const gone: string[] = [];
     let sent = 0;
     await Promise.all(subs.filter((s) => PUSH_HOSTS.test(s.endpoint)).map(async (sub) => {
       try {
-        const status = await sendPush(sub, payload, keys, SUBJECT, topic);
+        const status = await sendPush(sub, payloadFor(sub.person_id), keys, SUBJECT, topic);
         console.log('push status', status, new URL(sub.endpoint).hostname);
         if (status === 404 || status === 410) gone.push(sub.id);
         else if (status >= 200 && status < 300) sent += 1;
