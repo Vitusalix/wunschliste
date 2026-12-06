@@ -1,6 +1,6 @@
 // Pieces of the chat: message bubble, clickable links, reply quote, wish reference, wish picker.
 import { t } from '../i18n.js';
-import { h, icon, sheet, safeUrl, hostOf, relTime, avatar } from '../ui.js';
+import { h, icon, sheet, safeUrl, hostOf, relTime, avatar, toneOf } from '../ui.js';
 import { state, person, nameOf, reservationOf, messageById, wishById } from '../store.js';
 import { wishImage, pathsOf } from '../images.js';
 import { showWish } from '../nav.js';
@@ -79,14 +79,22 @@ function quote(message) {
   h('span', { class: 'quote-text' }, snippet(original.body, 90)));
 }
 
-// onTap(message) opens the actions (reply, copy, delete).
-export function bubble(message, onTap) {
+// Messages of one person in a row are one group (06.12.2026, Vitus: A + C): name and picture only above the first.
+const GROUP_MS = 10 * 60_000;
+export const startsGroup = (message, before) => !before || before.author_id !== message.author_id
+  || Date.parse(message.created_at) - Date.parse(before.created_at) > GROUP_MS;
+
+// onTap(message) opens the actions (reply, copy, delete). first: the first of a group (the name in the person's color).
+export function bubble(message, onTap, first = true) {
   const mine = message.author_id === state.me.id;
   const author = person(message.author_id);
+  const who = author?.display_name || '?';
   const wish = message.wish_id ? wishById(message.wish_id) : null;
+  const name = mine ? t('Du') : h('span', { class: `bubble-name ${toneOf(who)}` }, nameOf(message.author_id));
   const body = h('div', { class: 'bubble-body', role: 'button', tabindex: '0',
     'aria-label': t('Nachricht: antworten oder mehr') },
-  h('div', { class: 'bubble-meta' }, mine ? t('Du') : nameOf(message.author_id), ' · ', relTime(message.created_at)),
+  // the rest of a group says who and when only to screen readers
+  h('div', { class: first ? 'bubble-meta' : 'bubble-meta visually-hidden' }, name, ' · ', relTime(message.created_at)),
   message.reply_to ? quote(message) : null,
   wish ? wishRef(wish) : null,
   h('div', { class: 'bubble-text' }, linkify(message.body)),
@@ -98,8 +106,8 @@ export function bubble(message, onTap) {
   body.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && event.target === body) onTap(message);
   });
-  return h('li', { class: `bubble ${mine ? 'mine' : ''}`, id: `m-${message.id}` },
-    mine ? null : avatar(author?.display_name || '?', 'small', author?.photo_path),
+  return h('li', { class: `bubble ${mine ? 'mine' : ''} ${first ? 'first' : 'more'}`, id: `m-${message.id}` },
+    mine ? null : first ? avatar(who, 'small', author?.photo_path) : h('span', { class: 'bubble-gap', 'aria-hidden': 'true' }),
     body);
 }
 

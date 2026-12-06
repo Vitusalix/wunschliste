@@ -61,6 +61,11 @@ function withLinks(text, found) {
 
 // The answer of the function for one row -> tr for that row. Fields that were sent but got no usable answer are left
 // out; fields that were not sent (empty, personal) count as 'none'. Fields given in `fields` only.
+// "Ja" and "Ja." or "ja!" say the same: the function sometimes adds a full stop or guesses another language for a short
+// word. Such a "translation" is no translation: no switch to "Original" for it.
+const bare = (text) => String(text ?? '').toLowerCase().replace(/[\p{P}\p{S}\s]/gu, '');
+export const sameText = (a, b) => bare(a) === bare(b);
+
 export function rowTr(key, fields, prepared, answers) {
   const tr = {};
   for (const [field, value] of Object.entries(fields)) {
@@ -73,7 +78,7 @@ export function rowTr(key, fields, prepared, answers) {
     for (const lang of LANGS) {
       const text = typeof answer[lang] === 'string' ? withLinks(answer[lang], prepared.links[id]) : null;
       // A "translation" that is the text itself (brands, model numbers) is not kept: nothing to switch to.
-      if (text && text.trim() !== value.trim() && lang !== answer.lang && answer.lang !== 'none') one[lang] = text;
+      if (text && !sameText(text, value) && lang !== answer.lang && answer.lang !== 'none') one[lang] = text;
     }
     tr[field] = one;
   }
@@ -85,6 +90,7 @@ export function shown(row, field, lang) {
   const text = row?.[field] ?? '';
   const t = row?.tr?.[field];
   if (!text || !t || typeof t !== 'object' || t.lang === lang || typeof t[lang] !== 'string' || !t[lang]) return { text, translated: false };
+  if (sameText(t[lang], text)) return { text, translated: false }; // also for rows saved before this rule
   return { text: t[lang], translated: true, original: text };
 }
 

@@ -52,6 +52,15 @@ span.wish-ref { cursor: default; }
 
 .chat-about { align-self: flex-start; margin-top: 2px; }
 
+/* Who wrote it (06.12.2026, Vitus: A + C): the name in the person's color, a group per person, more space between groups.
+   The color is mixed with the text color, so it stays readable on the light and on the dark ground. */
+.bubble:not(.mine) { align-items: flex-start; }
+.bubble:not(.mine) .bubble-meta { opacity: 1; font-weight: 500; color: var(--muted); }
+.bubble-name { font-size: 0.98rem; font-weight: 700; color: color-mix(in srgb, var(--ribbon, var(--ink)) 55%, var(--ink)); }
+.bubble-gap { flex: none; width: 32px; }
+.chat-list > .bubble.more { margin-top: -6px; }
+.chat-list > .bubble.first:not(:first-child) { margin-top: 8px; }
+
 /* Jump target: a wish card or a message glows briefly. */
 .flash { animation: flash 1.6s ease; }
 .bubble.flash .bubble-body { animation: flash 1.6s ease; }
