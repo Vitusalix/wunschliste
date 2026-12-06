@@ -1,37 +1,45 @@
-// The own profile photo: a button with the own face on "Meine Wünsche", a sheet to change or remove it, and a
+// The own profile photo (or a child's, 025: for caretakers and admins): a button with the face, a sheet to change or remove it, and a
 // square crop where the picture is moved with a finger (or the mouse) and enlarged with two fingers, the wheel or
 // the slider. What is saved is a 512 px jpeg drawn anew, so no location or camera data goes along.
 import { h, icon, busy, toast, sheet, confirmSheet, avatar } from '../ui.js';
-import { state } from '../store.js';
+import { state, person } from '../store.js';
 import { setMyPhoto, removeMyPhoto } from '../photos.js';
 import { start, move, zoomTo, drawBox, OUT, MAX_ZOOM } from '../crop.js';
 import { t } from '../i18n.js';
 
-const face = () => avatar(state.me.display_name, 'big', state.me.photo_path);
+let who = null; // whose photo the open sheets are about: my id, or a child's
+const whom = (id = who) => person(id) || state.me;
+const face = (id) => avatar(whom(id).display_name, 'big', whom(id).photo_path);
+const mine = () => whom().id === state.me.id;
 
 // "Meine Wünsche" only replaces its cards when something changes, so the button renews its own face.
-export function photoButton() {
-  return h('button', { class: 'photo-action', type: 'button', 'aria-label': t('Profilfoto ändern'), title: t('Profilfoto'),
-    onClick: () => openPhoto() }, face(), h('span', { class: 'photo-badge', 'aria-hidden': 'true' }, icon('image')));
+export function photoButton(id = state.me.id) {
+  return h('button', { class: 'photo-action', type: 'button', 'data-person': id, 'aria-label': t('Profilfoto ändern'), title: t('Profilfoto'),
+    onClick: () => openPhoto(id) }, face(id), h('span', { class: 'photo-badge', 'aria-hidden': 'true' }, icon('image')));
 }
-const renewButtons = () => document.querySelectorAll('.photo-action > .avatar').forEach((old) => old.replaceWith(face()));
+const renewButtons = () => document.querySelectorAll('.photo-action > .avatar')
+  .forEach((old) => old.replaceWith(face(old.parentElement.dataset.person)));
 
-export async function openPhoto() {
+export async function openPhoto(id = state.me.id) {
+  who = id;
   await askPhoto();
   renewButtons();
 }
 
 async function askPhoto() {
-  if (!state.me.photo_path) { await choose(); return; }
+  if (!whom().photo_path) { await choose(); return; }
+  const name = whom().display_name;
   const answer = await sheet(t('Profilfoto'), (close) => h('div', { class: 'stack' },
-    h('div', { class: 'photo-now' }, avatar(state.me.display_name, 'huge', state.me.photo_path)),
-    h('p', { class: 'muted' }, t('Die anderen in deinen Gruppen sehen es neben deinem Namen.')),
+    h('div', { class: 'photo-now' }, avatar(name, 'huge', whom().photo_path)),
+    h('p', { class: 'muted' }, mine() ? t('Die anderen in deinen Gruppen sehen es neben deinem Namen.')
+      : t('Die anderen in den Gruppen sehen es neben dem Namen von {name}.', { name })),
     h('div', { class: 'row end' },
       h('button', { class: 'btn danger-ghost', type: 'button', onClick: () => close('remove') }, t('Entfernen')),
       h('button', { class: 'btn primary', type: 'button', onClick: () => close('new') }, t('Neues Foto')))));
   if (answer === 'new') await choose();
-  if (answer === 'remove' && await confirmSheet(t('Foto entfernen?'), t('Statt des Fotos steht dann wieder dein Anfangsbuchstabe.'), t('Entfernen'), true)) {
-    try { await removeMyPhoto(); toast(t('Foto entfernt')); } catch (e) { console.warn(e); toast(t('Das ging gerade nicht. Versuch es bitte gleich nochmal.'), 'error'); }
+  if (answer === 'remove' && await confirmSheet(t('Foto entfernen?'), mine() ? t('Statt des Fotos steht dann wieder dein Anfangsbuchstabe.')
+    : t('Statt des Fotos steht dann wieder der Anfangsbuchstabe von {name}.', { name }), t('Entfernen'), true)) {
+    try { await removeMyPhoto(whom().id); toast(t('Foto entfernt')); } catch (e) { console.warn(e); toast(t('Das ging gerade nicht. Versuch es bitte gleich nochmal.'), 'error'); }
   }
 }
 
@@ -138,7 +146,7 @@ function cropSheet(bitmap) {
       const b = drawBox(view, OUT);
       c.drawImage(bitmap, b.x, b.y, b.w, b.h);
       const blob = await new Promise((resolve, reject) => out.toBlob((x) => (x ? resolve(x) : reject(new Error('photo encode failed'))), 'image/jpeg', 0.86));
-      await setMyPhoto(blob);
+      await setMyPhoto(blob, whom().id);
       close(true);
       toast(t('Gespeichert. Die anderen sehen jetzt dein Foto.'));
     }));

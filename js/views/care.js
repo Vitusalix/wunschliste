@@ -13,7 +13,7 @@ export function careNames(childId) {
 
 // Top of "Pflegen": whose list this is and what to watch out for.
 export const careNote = (child) => h('div', { class: 'secret-note care-note' }, icon('lock'),
-  h('span', null, t('Du pflegst die Liste von {name}: Wünsche eintragen, ändern, löschen. {name} sieht davon nichts.', { name: child.display_name }),
+  h('span', null, t('Du pflegst die Liste von {name}: Wünsche eintragen, ändern, löschen.', { name: child.display_name }),
     ' ', h('strong', null, t('Unter „Wünsche“ siehst du wie alle Schenkenden, was schon besorgt wird.')),
     ' ', t('Zeig diese Seiten also nicht {name}.', { name: child.display_name })));
 
@@ -31,10 +31,10 @@ export function careLine(child) {
   const vars = { name: child.display_name, who: careNames(child.id) };
   let text;
   if (caresFor(child.id)) {
-    text = count === 1 ? t('{name} hat kein Handy. Die Liste pflegst du.', vars) : t('{name} hat kein Handy. Die Liste pflegen {who}.', vars);
+    text = count === 1 ? t('Die Liste von {name} pflegst du.', vars) : t('Die Liste von {name} pflegen {who}.', vars);
   } else {
-    text = tn(count, '{name} hat kein Handy. Die Liste pflegt {who}. {who} sieht wie alle Schenkenden, was du besorgst.',
-      '{name} hat kein Handy. Die Liste pflegen {who}. Sie sehen wie alle Schenkenden, was du besorgst.', vars);
+    text = tn(count, 'Die Liste von {name} pflegt {who}. {who} sieht wie alle Schenkenden, was du besorgst.',
+      'Die Liste von {name} pflegen {who}. Sie sehen wie alle Schenkenden, was du besorgst.', vars);
   }
   return h('p', { class: 'muted small care-line' }, text);
 }

@@ -48,11 +48,12 @@ export function renderList(ownerId) {
     ideasSection(owner));
 }
 
-export function listHeader(owner, active) {
+// face: instead of the picture, e.g. the photo button on the list of a child I look after (025)
+export function listHeader(owner, active, face = null) {
   const unread = unreadCount(owner.id);
   return h('header', { class: 'page-head' },
     h('a', { class: 'back', href: '#/' }, icon('back'), t('Übersicht')),
-    h('div', { class: 'title-row' }, avatar(owner.display_name, 'big', owner.photo_path), h('h1', null, owner.display_name)),
+    h('div', { class: 'title-row' }, face || avatar(owner.display_name, 'big', owner.photo_path), h('h1', null, owner.display_name)),
     h('nav', { class: 'tabs', 'aria-label': t('Ansicht') },
       // a child I look after (025): "Pflegen" edits the list, "Wünsche" shows it as the givers see it
       caresFor(owner.id) ? h('a', { class: `tab ${active === 'care' ? 'active' : ''}`, href: `#/p/${owner.id}/pflegen` },

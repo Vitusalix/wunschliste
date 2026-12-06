@@ -4,6 +4,7 @@ import { h, icon, sheet, field, busy, toast, confirmSheet, avatar } from '../ui.
 import { sb, inviteLink, claimCode } from '../supa.js';
 import { state, circlesOf, loadAll, isChild, canCare } from '../store.js';
 import { addChildButton, childStatus, caretakersButton } from './adminchild.js';
+import { photoButton } from './photoform.js';
 import { inviteText } from '../invitetext.js';
 import { makeLinkFlow } from '../linkflow.js';
 import { pushStatus, enablePush } from '../push.js';
@@ -58,18 +59,20 @@ export function renderAdmin(rerender) {
 function personRow(p, refresh) {
   const isMe = p.id === state.me.id;
   const circles = circlesOf(p.id).map((c) => c.name).join(', ');
-  const child = isChild(p.id); // 025: no link, others look after the list
-  const status = child ? childStatus(p) : p.devices
+  const child = isChild(p.id); // 025: others look after the list; a link later is fine, they stay
+  const status = p.devices
     ? tn(p.devices, 'auf einem Gerät angemeldet', 'auf {n} Geräten angemeldet')
-    : (p.has_link ? t('Link verschickt, noch nicht geöffnet') : t('noch kein Link'));
+    : (p.has_link ? t('Link verschickt, noch nicht geöffnet') : child ? t('ohne Handy') : t('noch kein Link'));
   return h('li', { class: 'card person-admin' },
     h('div', { class: 'row' }, avatar(p.display_name, '', p.photo_path),
       h('div', { class: 'grow' },
         h('div', { class: 'card-title' }, p.display_name, isMe ? t(' (du)') : '', p.is_admin ? t(' · Verwaltung') : ''),
         h('div', { class: 'muted small' }, status),
+        child ? h('div', { class: 'muted small' }, childStatus(p)) : null,
         circles ? h('div', { class: 'muted small' }, t('Gruppen: {circles}', { circles })) : null)),
     h('div', { class: 'row wrap' },
-      child ? caretakersButton(p, () => people || [], refresh) : h('button', { class: 'btn primary small', type: 'button', onClick: () => newLink(p, isMe) },
+      child ? caretakersButton(p, () => people || [], refresh) : null,
+      h('button', { class: `btn ${child ? 'ghost' : 'primary'} small`, type: 'button', onClick: () => newLink(p, isMe) },
         icon('link'), t('Link teilen')),
       h('button', { class: 'btn ghost small', type: 'button', onClick: () => editPerson(p, refresh) }, t('Bearbeiten'))));
 }
@@ -208,7 +211,10 @@ function editPerson(p, refresh) {
     const boxes = myCircles.map((c) => ({ c, box: h('input', { type: 'checkbox', checked: theirs.has(c.id),
       disabled: isMe }) }));
     const save = h('button', { class: 'btn primary', type: 'submit' }, t('Speichern'));
-    const form = h('form', { class: 'stack' },
+    // without a device of their own (a child, or not signed in yet) an admin may set the photo (025)
+    const photo = !isMe && !p.devices && canCare() ? h('div', { class: 'row' }, photoButton(p.id),
+      h('span', { class: 'muted small' }, t('Profilfoto (tippen zum Ändern)'))) : null;
+    const form = h('form', { class: 'stack' }, photo,
       field(t('Name'), name),
       myCircles.length > 1 ? h('fieldset', { class: 'field' }, h('legend', { class: 'field-label' }, t('Gruppen')),
         boxes.map(({ c, box }) => h('label', { class: 'check' }, box, h('span', null, c.name)))) : null,

@@ -30,7 +30,7 @@ export function renderMyList(owner = state.me.id) {
   const list = wishSection(openWishesOf(owner), cards.list, { key: owner, detail: cards.detail, groupHead: cards.groupHead });
   const empty = emptyNote();
   const node = h('div', { class: 'page desk-list' },
-    child ? listHeader(child, 'care') : h('header', { class: 'page-head' },
+    child ? listHeader(child, 'care', photoButton(child.id)) : h('header', { class: 'page-head' },
       h('a', { class: 'back', href: '#/' }, icon('back'), t('Übersicht')),
       h('div', { class: 'title-row' }, photoButton(), h('h1', null, t('Meine Wünsche')))),
     child ? careNote(child) : h('p', { class: 'secret-note' }, icon('lock'),

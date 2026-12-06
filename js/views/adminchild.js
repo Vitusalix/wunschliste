@@ -23,7 +23,7 @@ const boxField = (boxes) => h('fieldset', { class: 'field' }, h('legend', { clas
     h('span', null, p.id === state.me.id ? t('{name} (du)', { name: p.display_name }) : p.display_name)))
     : h('p', { class: 'muted small' }, t('In dieser Gruppe ist noch niemand sonst.')));
 
-const EXPLAIN = () => h('p', { class: 'muted' }, t('Für ein Kind oder jemanden ohne Handy: Die Person bekommt keinen Link. Wen du ankreuzt, trägt in der eigenen App ihre Wünsche ein. Diese Betreuer sehen auf der Liste wie alle Schenkenden auch, was schon besorgt wird.'));
+const EXPLAIN = () => h('p', { class: 'muted' }, t('Für ein Kind oder jemanden ohne Handy: Sie braucht keinen Link. Wen du ankreuzt, trägt in der eigenen App ihre Wünsche ein. Diese Betreuer sehen auf der Liste wie alle Schenkenden auch, was schon besorgt wird.'));
 
 // Under "Person hinzufügen".
 export function addChildButton(people, refresh) {
@@ -70,7 +70,7 @@ function addChild(people, refresh) {
 
 // In the person's row: instead of the link line.
 export function childStatus(p) {
-  return t('ohne Handy · gepflegt von {who}', { who: careNames(p.id) });
+  return t('Liste gepflegt von {who}', { who: careNames(p.id) });
 }
 
 // In the person's row: change who looks after the list.
