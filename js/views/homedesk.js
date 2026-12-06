@@ -3,7 +3,7 @@
 import { h, icon, avatar, toneOf } from '../ui.js';
 import { t, tn } from '../i18n.js';
 import { wrapping } from '../gift.js';
-import { state, others, person, nameOf, openWishesOf, reservationOf, messagesOf, unreadCount } from '../store.js';
+import { state, others, person, nameOf, openWishesOf, reservationOf, messagesOf, unreadCount, caresFor } from '../store.js';
 import { pathsOf, wishImage } from '../images.js';
 import { shownPrice } from '../price.js';
 import { showWish } from '../nav.js';
@@ -68,8 +68,9 @@ function personTile(p) {
   const free = sortWishes(open, 'fav').filter((wish) => !reservationOf(wish.id)).slice(0, 3);
   const unread = unreadCount(p.id);
   return tile(`bento-person package ${toneOf(p.display_name)}`, null, wrapping(),
-    h('a', { class: 'bento-head', href: `#/p/${p.id}` }, avatar(p.display_name, '', p.photo_path),
-      h('span', { class: 'bento-who' }, p.display_name),
+    h('a', { class: 'bento-head', href: caresFor(p.id) ? `#/p/${p.id}/pflegen` : `#/p/${p.id}` }, avatar(p.display_name, '', p.photo_path),
+      h('span', { class: 'bento-who' }, p.display_name,
+        caresFor(p.id) ? h('span', { class: 'pill care small' }, icon('pen'), t('du pflegst die Liste')) : null), // 025
       unread ? h('span', { class: 'badge', title: t('neue Nachrichten') }, icon('chat'), String(unread)) : null,
       h('span', { class: 'chev', 'aria-hidden': 'true' }, '›')),
     open.length ? h('div', { class: 'bento-state' },

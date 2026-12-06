@@ -26,6 +26,7 @@ export function icon(name) {
     back: 'M15 5l-7 7 7 7',
     plus: 'M12 5v14M5 12h14',
     gift: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-4-6-4-6-1.5S10 7 12 7zm0 0c2-4 6-4 6-1.5S14 7 12 7z',
+    pen: 'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3',
     chat: 'M4 5h16v11H9l-5 4z',
     link: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
     star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
@@ -251,6 +252,11 @@ export function friendlyError(error) {
   if (/invalid code/i.test(msg)) return t('Dieser Link oder Code ist nicht (mehr) gültig.');
   if (/pick circle/i.test(msg)) return t('Bitte wähl oben im Chat die Gruppe, dann nochmal senden.'); // chat per group (023)
   if (/unknown circle/i.test(msg)) return t('Das geht in dieser Gruppe nicht (mehr). Bitte die App neu laden.');
+  // children and their caretakers (025)
+  if (/unknown caretaker/i.test(msg)) return t('Wer die Liste pflegt, muss mit dem Kind in einer gemeinsamen Gruppe sein.');
+  if (/cannot care for admins/i.test(msg)) return t('Die Liste von jemandem aus der Verwaltung kann niemand sonst pflegen.');
+  if (/has own device/i.test(msg)) return t('Diese Person hat schon ein eigenes Handy mit der App.');
+  if (/unknown person/i.test(msg)) return t('Diese Person gibt es hier nicht (mehr). Bitte die App neu laden.');
   if (/duplicate key|unique/i.test(msg)) return t('Das hat gerade schon jemand anderes übernommen.');
   if (/row-level security|permission/i.test(msg)) return t('Das ist leider nicht erlaubt.');
   if (/anonymous/i.test(msg)) return t('Anmeldung ist gerade nicht möglich (Einstellung im Server fehlt).');

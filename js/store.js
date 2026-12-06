@@ -20,6 +20,7 @@ export const state = {
   messages: [],
   gifts: [], // ideas for others (016_gifts.sql); never one for me
   pots: [], // shared costs of ideas and reserved wishes (017_costs.sql); never one for a present for me
+  caretakers: [], // { child_id, person_id }: who looks after the list of someone without a phone (025)
   loaded: false,
 };
 
@@ -77,8 +78,12 @@ async function withCircle(load) {
   return res;
 }
 
+// Whether the server knows children and caretakers (025); before that nobody can be made one.
+let careReady = false;
+export const canCare = () => careReady;
+
 export async function loadAll() {
-  const [persons, circles, members, wishes, reservations, messages, gifts, pots, giftTr] = await Promise.all([
+  const [persons, circles, members, wishes, reservations, messages, gifts, pots, giftTr, caretakers] = await Promise.all([
     withTr((cols) => sb.from('persons').select(cols).order('created_at'), 'id, display_name, is_admin, created_at, photo_path', 'lang'),
     sb.from('circles').select('id, name, created_at').order('created_at'),
     sb.from('circle_members').select('circle_id, person_id'),
@@ -89,6 +94,7 @@ export async function loadAll() {
     sb.rpc('gift_list'),
     sb.rpc('pot_list'),
     trReady === false ? { data: [] } : sb.rpc('gift_tr_list'),
+    sb.from('caretakers').select('child_id, person_id'),
   ]);
   state.persons = must(persons);
   trReady = persons.tr;
@@ -101,6 +107,8 @@ export async function loadAll() {
   // without 016 on the server there are simply no ideas yet
   raw.gifts = (gifts.error ? [] : gifts.data || []).map((g) => ({ ...g, tr: giftTrs.get(g.id) ?? null }));
   state.pots = pots.error ? [] : pots.data || []; // the same for 017
+  state.caretakers = caretakers.error ? [] : caretakers.data || []; // and for 025: then nobody is a child yet
+  careReady = !caretakers.error;
   const me = state.persons.find((p) => p.id === state.me?.id);
   if (me) state.me = me;
   showAll();

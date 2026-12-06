@@ -1,0 +1,41 @@
+// English: children without a phone and the people who look after their list (025; views/care.js, views/adminchild.js).
+export default {
+  // views/care.js
+  '{some} und {last}': '{some} and {last}',
+  'Du pflegst die Liste von {name}: Wünsche eintragen, ändern, löschen. {name} sieht davon nichts.': 'You look after {name}’s list: add, change and delete wishes. {name} sees none of this.',
+  'Unter „Wünsche“ siehst du wie alle Schenkenden, was schon besorgt wird.': 'Under ‘Wishes’ you see what is being got already, like everyone giving.',
+  'Zeig diese Seiten also nicht {name}.': 'So don’t show these pages to {name}.',
+  'Besorgst du schon': 'You’re getting this',
+  '{name} besorgt das schon': '{name} is getting this already',
+  '{name} hat kein Handy. Die Liste pflegen {who}.': '{name} has no phone. The list is looked after by {who}.',
+  '{name} hat kein Handy. Die Liste pflegst du.': '{name} has no phone. You look after the list.',
+  '{name} hat kein Handy. Die Liste pflegt {who}. {who} sieht wie alle Schenkenden, was du besorgst.': '{name} has no phone. {who} looks after the list. {who} sees what you are getting, like everyone giving.',
+  '{name} hat kein Handy. Die Liste pflegen {who}. Sie sehen wie alle Schenkenden, was du besorgst.': '{name} has no phone. {who} look after the list. They see what you are getting, like everyone giving.',
+  'Das besorgst du schon.': 'You’re getting this already.',
+  '{name} besorgt das schon. Ändere nur Kleinigkeiten, sonst passt das Geschenk nicht mehr.': '{name} is getting this already. Only change small things, or the present won’t fit any more.',
+  '{name} besorgt „{title}“ schon. Löschst du den Wunsch, sieht {name} das auf der Liste.': '{name} is getting ‘{title}’ already. If you delete the wish, {name} will see that on the list.',
+  '„{title}“ wird von der Liste von {name} entfernt.': '‘{title}’ will be removed from {name}’s list.',
+  // views/home.js, views/list.js, views/wishform.js
+  'du pflegst die Liste': 'you look after the list',
+  'Pflegen': 'Look after',
+  'Als Entwurf bleibt es auf diesem Gerät und liegt oben auf der Liste.': 'As a draft it stays on this device, at the top of the list.',
+  'Was wünscht sich {name}?': 'What does {name} wish for?',
+  'Als Entwurf behalten. Liegt oben auf der Liste.': 'Kept as a draft. It is at the top of the list.',
+  // views/adminchild.js
+  'Wer pflegt die Liste?': 'Who looks after the list?',
+  '{name} (du)': '{name} (you)',
+  'In dieser Gruppe ist noch niemand sonst.': 'Nobody else is in this group yet.',
+  'Für ein Kind oder jemanden ohne Handy: Die Person bekommt keinen Link. Wen du ankreuzt, trägt in der eigenen App ihre Wünsche ein. Diese Betreuer sehen auf der Liste wie alle Schenkenden auch, was schon besorgt wird.': 'For a child or someone without a phone: they get no link. Whoever you tick adds their wishes in their own app. Like everyone giving, these carers see on the list what is being got already.',
+  'Person ohne Handy (z. B. Kind)': 'Person without a phone (e.g. a child)',
+  'Person ohne Handy': 'Person without a phone',
+  'Bitte kreuz an, wer die Liste pflegt.': 'Please tick who looks after the list.',
+  '{name} ist dabei. Die Liste pflegen jetzt die Angekreuzten.': '{name} is in. The people you ticked look after the list now.',
+  'ohne Handy · gepflegt von {who}': 'no phone · looked after by {who}',
+  'Betreuer': 'Carers',
+  'Wer pflegt die Liste von {name}?': 'Who looks after {name}’s list?',
+  // ui.js
+  'Wer die Liste pflegt, muss mit dem Kind in einer gemeinsamen Gruppe sein.': 'Whoever looks after the list must be in a group with the child.',
+  'Die Liste von jemandem aus der Verwaltung kann niemand sonst pflegen.': 'Nobody else can look after the list of an admin.',
+  'Diese Person hat schon ein eigenes Handy mit der App.': 'This person already has the app on their own phone.',
+  'Diese Person gibt es hier nicht (mehr). Bitte die App neu laden.': 'This person isn’t here (any more). Please reload the app.',
+};

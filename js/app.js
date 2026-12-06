@@ -4,7 +4,7 @@ import { invited, offerInstall } from './install.js';
 import { personal, OWN_LINK } from './ownlink.js';
 import { topBar, tabBar } from './chrome.js';
 import { sb, loadMe, claimCode, extractCode } from './supa.js';
-import { state, onChange, loadAll, startRealtime, actions, canTranslate } from './store.js';
+import { state, onChange, loadAll, startRealtime, actions, canTranslate, caresFor, person } from './store.js';
 import { t, setLang, lang, pickedBeforeSignIn } from './i18n.js';
 import { langOf } from './trtext.js';
 import { renderGate, renderClaiming } from './views/gate.js';
@@ -38,6 +38,8 @@ function route() {
   const parts = hash.split('/').filter(Boolean);
   if (parts[0] === 'me') return { key: 'me' };
   if (parts[0] === 'p' && parts[1] === state.me?.id) return { key: 'me' };
+  // #/p/<id>/pflegen: the list of a child I look after, to edit (025)
+  if (parts[0] === 'p' && parts[1] && parts[2] === 'pflegen') return { key: `care:${parts[1]}` };
   // #/p/<id>/chat/<circle>: the chat of that group (a push notice links there, 023); without the group the one picked last
   if (parts[0] === 'p' && parts[1]) return { key: parts[2] === 'chat' ? `chat:${parts[1]}` : `list:${parts[1]}`, circle: parts[2] === 'chat' ? parts[3] : null };
   if (parts[0] === 'chats') return { key: 'chats' };
@@ -51,7 +53,7 @@ function route() {
 
 // Which tab of the bottom bar is lit for a screen (none for help and admin).
 function tabOf(key) {
-  if (key === 'home' || key.startsWith('list:')) return 'home';
+  if (key === 'home' || key.startsWith('list:') || key.startsWith('care:')) return 'home';
   return key === 'me' || key === 'chats' ? key : null;
 }
 
@@ -80,6 +82,9 @@ function render(force = false) {
   let update = null;
   if (key === 'me') {
     view = renderMyList();
+    update = view.refresh || null;
+  } else if (key.startsWith('care:')) { // no longer a caretaker (or never): the list as the givers see it
+    view = caresFor(key.slice(5)) && person(key.slice(5)) ? renderMyList(key.slice(5)) : renderList(key.slice(5));
     update = view.refresh || null;
   } else if (key.startsWith('list:')) view = renderList(key.slice(5));
   else if (key.startsWith('chat:')) {

@@ -12,6 +12,11 @@ export function nameOf(id) {
   return person(id)?.display_name || t('Jemand aus einer anderen Gruppe'); // not in any of my circles (any more)
 }
 
+// Children (025): someone without a phone whose list others look after. "Is a child" means: has caretakers.
+export const caretakersOf = (childId) => state.caretakers.filter((c) => c.child_id === childId).map((c) => c.person_id);
+export const isChild = (id) => state.caretakers.some((c) => c.child_id === id);
+export const caresFor = (childId) => state.caretakers.some((c) => c.child_id === childId && c.person_id === state.me?.id);
+
 export function others() {
   return state.persons.filter((p) => p.id !== state.me?.id);
 }

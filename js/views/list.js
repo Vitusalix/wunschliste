@@ -1,7 +1,8 @@
 // Someone else's list: reserve wishes, see who gets what. The owner never receives any of this.
 import { h, icon, busy, toast, confirmSheet, safeUrl, hostOf, avatar, toneOf } from '../ui.js';
 import { bow, wrapping, markWrapped, justWrapped } from '../gift.js';
-import { state, person, nameOf, reservationOf, unreadCount, messagesOf, actions, potOfWish } from '../store.js';
+import { state, person, nameOf, reservationOf, unreadCount, messagesOf, actions, potOfWish, caresFor } from '../store.js';
+import { careLine } from './care.js';
 import { wishCover } from '../images.js';
 import { openGallery } from '../gallery.js';
 import { chatAbout, focusPendingWish } from '../nav.js';
@@ -27,6 +28,7 @@ export function renderList(ownerId) {
 
   return h('div', { class: `page desk-list ${toneOf(owner.display_name)}` },
     listHeader(owner, 'wishes'),
+    careLine(owner),
     h('p', { class: 'secret-note' }, icon('lock'),
       t('{name} sieht nicht, was hier besorgt wird, und auch nicht den Chat.', { name: owner.display_name })),
     open.length ? h('div', { class: 'summary' },
@@ -52,6 +54,9 @@ export function listHeader(owner, active) {
     h('a', { class: 'back', href: '#/' }, icon('back'), t('Übersicht')),
     h('div', { class: 'title-row' }, avatar(owner.display_name, 'big', owner.photo_path), h('h1', null, owner.display_name)),
     h('nav', { class: 'tabs', 'aria-label': t('Ansicht') },
+      // a child I look after (025): "Pflegen" edits the list, "Wünsche" shows it as the givers see it
+      caresFor(owner.id) ? h('a', { class: `tab ${active === 'care' ? 'active' : ''}`, href: `#/p/${owner.id}/pflegen` },
+        icon('pen'), t('Pflegen')) : null,
       h('a', { class: `tab ${active === 'wishes' ? 'active' : ''}`, href: `#/p/${owner.id}` }, icon('gift'), t('Wünsche')),
       h('a', { class: `tab ${active === 'chat' ? 'active' : ''}`, href: `#/p/${owner.id}/chat` }, icon('chat'), 'Chat',
         unread ? h('span', { class: 'badge' }, String(unread)) : null)));

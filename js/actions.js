@@ -66,18 +66,19 @@ async function catchUpMine() {
 }
 
 export const actions = {
-  addWish: async (fields) => {
+  // owner: my own list, or the list of a child I look after (025; the database checks that)
+  addWish: async (fields, owner = state.me.id) => {
     checkWish(fields);
     const tr = await trOf(texts(fields, TR_FIELDS.wishes));
-    must(await sb.from('wishes').insert({ ...fields, ...(tr ? { tr } : {}), owner_id: state.me.id }));
+    must(await sb.from('wishes').insert({ ...fields, ...(tr ? { tr } : {}), owner_id: owner }));
     await reloadAfterAdding();
   },
-  addWishes: async (rows) => {
+  addWishes: async (rows, owner = state.me.id) => {
     rows.forEach(checkWish);
     const trs = canTranslate()
       ? await translateRows(rows.map((row, i) => ({ key: `w${i}`, fields: texts(row, TR_FIELDS.wishes) })), 20_000) : new Map();
     const created = must(await sb.from('wishes')
-      .insert(rows.map((row, i) => ({ ...row, ...(trs.get(`w${i}`) ? { tr: trs.get(`w${i}`) } : {}), owner_id: state.me.id })))
+      .insert(rows.map((row, i) => ({ ...row, ...(trs.get(`w${i}`) ? { tr: trs.get(`w${i}`) } : {}), owner_id: owner })))
       .select('id, title, url, price'));
     await reloadAfterAdding();
     return created;
@@ -87,8 +88,8 @@ export const actions = {
     const tr = await changedTr(raw.wishes.find((w) => w.id === id), fields, TR_FIELDS.wishes);
     await act(sb.from('wishes').update(tr ? { ...fields, tr } : fields).eq('id', id));
   },
-  // The own list in this order; ids that are not mine or not there any more are ignored.
-  reorderWishes: (ids) => act(sb.rpc('reorder_wishes', { ids })),
+  // The own list (or a child's, 025) in this order; ids that are not on it or not there any more are ignored.
+  reorderWishes: (ids, child = null) => act(sb.rpc('reorder_wishes', child ? { ids, child } : { ids })),
   deleteWish: (id) => act(sb.rpc('delete_wish', { wish: id })),
   // Several at once ("Noch aktuell?"), one after the other and one reload. Resolves with how many could not be removed.
   deleteWishes: async (ids) => {
@@ -99,8 +100,8 @@ export const actions = {
   },
   // "This or that" (015): make own wishes options of one group, in one statement. Resolves with the group id.
   // A new option can also be added with addWish({ ...fields, or_group }).
-  joinOr: async (ids) => {
-    const mine = state.wishes.filter((w) => w.owner_id === state.me.id);
+  joinOr: async (ids, owner = state.me.id) => {
+    const mine = state.wishes.filter((w) => w.owner_id === owner);
     const { group, ids: all } = orJoin(mine, ids, crypto.randomUUID());
     await act(sb.from('wishes').update({ or_group: group }).in('id', all));
     return group;
@@ -163,6 +164,8 @@ export const actions = {
   deletePot: (pot) => act(sb.rpc('pot_delete', { pot })),
   joinPot: (pot, takePart) => act(sb.rpc('share_join', { pot, person: state.me.id, take_part: takePart })),
   settleShare: (pot, person, settled) => act(sb.rpc('share_settled', { pot, person, settled })),
+  // Admin (025): someone looks after the list of a person without a phone, or no longer.
+  setCaretaker: (child, person, cares) => act(sb.rpc('admin_set_caretaker', { child, person, cares })),
   // The language I read what others write in (018), for me on every device.
   setLang: (lang) => act(sb.rpc('set_my_lang', { lang })),
   // "Original" under a translated text, and back. Only on this screen, nothing is saved.

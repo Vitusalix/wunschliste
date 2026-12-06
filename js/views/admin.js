@@ -2,7 +2,8 @@
 import { t, tn } from '../i18n.js';
 import { h, icon, sheet, field, busy, toast, confirmSheet, avatar } from '../ui.js';
 import { sb, inviteLink, claimCode } from '../supa.js';
-import { state, circlesOf, loadAll } from '../store.js';
+import { state, circlesOf, loadAll, isChild, canCare } from '../store.js';
+import { addChildButton, childStatus, caretakersButton } from './adminchild.js';
 import { inviteText } from '../invitetext.js';
 import { makeLinkFlow } from '../linkflow.js';
 import { pushStatus, enablePush } from '../push.js';
@@ -47,6 +48,7 @@ export function renderAdmin(rerender) {
       h('h2', null, t('Personen')),
       h('p', { class: 'muted' }, t('Jede Person bekommt einen eigenen Link. Wer ihn öffnet, ist sofort drin, ohne Passwort. Schick ihn deshalb nur an die Person selbst.'))),
     add,
+    canCare() ? addChildButton(() => people || [], refresh) : null,
     h('ul', { class: 'cards' }, (people || []).map((p) => personRow(p, refresh))),
     people ? null : h('p', { class: 'muted' }, t('Lädt …')),
     circlesSection(refresh),
@@ -56,7 +58,8 @@ export function renderAdmin(rerender) {
 function personRow(p, refresh) {
   const isMe = p.id === state.me.id;
   const circles = circlesOf(p.id).map((c) => c.name).join(', ');
-  const status = p.devices
+  const child = isChild(p.id); // 025: no link, others look after the list
+  const status = child ? childStatus(p) : p.devices
     ? tn(p.devices, 'auf einem Gerät angemeldet', 'auf {n} Geräten angemeldet')
     : (p.has_link ? t('Link verschickt, noch nicht geöffnet') : t('noch kein Link'));
   return h('li', { class: 'card person-admin' },
@@ -66,7 +69,7 @@ function personRow(p, refresh) {
         h('div', { class: 'muted small' }, status),
         circles ? h('div', { class: 'muted small' }, t('Gruppen: {circles}', { circles })) : null)),
     h('div', { class: 'row wrap' },
-      h('button', { class: 'btn primary small', type: 'button', onClick: () => newLink(p, isMe) },
+      child ? caretakersButton(p, () => people || [], refresh) : h('button', { class: 'btn primary small', type: 'button', onClick: () => newLink(p, isMe) },
         icon('link'), t('Link teilen')),
       h('button', { class: 'btn ghost small', type: 'button', onClick: () => editPerson(p, refresh) }, t('Bearbeiten'))));
 }

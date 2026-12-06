@@ -122,6 +122,10 @@ a.card { display: flex; align-items: center; gap: 14px; }
 .pill.small { font-size: 0.8rem; padding: 2px 9px; margin-top: 4px; }
 .pill.free { background: var(--free-soft); color: var(--free); }
 .pill.mine { background: var(--ok-soft); color: var(--ok); }
+/* a child's list I look after (025) */
+.pill.care { background: color-mix(in srgb, currentColor 12%, transparent); color: inherit; }
+.bento-who .pill.care { display: table; margin-top: 2px; }
+.care-line { margin: -4px 0 10px; }
 .pill.taken { background: var(--taken-soft); color: var(--taken); }
 
 /* ---------- bottom tab bar ---------- */

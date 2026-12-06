@@ -2,7 +2,8 @@
 // A new wish is kept as a draft on this device while it is typed (js/drafts.js), until it is saved or thrown away.
 import { h, icon, sheet, field, busy, toast, confirmSheet, safeUrl } from '../ui.js';
 import { t, tn } from '../i18n.js';
-import { state, actions, loadAll } from '../store.js';
+import { state, actions, loadAll, person } from '../store.js';
+import { takenWarning, deleteText } from './care.js';
 import { uploadImage, removeImages, wishImage, pathsOf, MAX_IMAGES } from '../images.js';
 import { fetchPreview, fetchImageFile, findUrl } from '../preview.js';
 import { formatPrice, detectCurrency, stripCurrency } from '../price.js';
@@ -15,11 +16,14 @@ const draftsChanged = () => dispatchEvent(new Event('wishlist-drafts'));
 
 // wish: existing wish to edit, or null. prefill for a new wish: { url, title } (quick add), { url, title, note, shared }
 // (shared to the app, js/share.js), { orWith } ("+ Oder …": one of the two is enough, js/orview.js) or { draft }.
+// prefill.owner: a new wish for the list of a child I look after (025); without it my own list.
 export function openWishForm(wish = null, prefill = {}) {
   const editing = Boolean(wish);
   const draft = (!editing && prefill.draft) || null;
   const start = draft || prefill;
-  const ownOpen = (id) => state.wishes.find((w) => w.id === id && w.owner_id === state.me?.id && !w.deleted_at && !w.gifted_at);
+  const owner = wish?.owner_id || prefill.owner || state.me?.id; // drafts are kept per list
+  const child = owner !== state.me?.id ? person(owner) : null;
+  const ownOpen = (id) => state.wishes.find((w) => w.id === id && w.owner_id === owner && !w.deleted_at && !w.gifted_at);
   const orWith = editing ? null : ownOpen(prefill.orWith?.id || draft?.orWith); // from a draft only while that wish is there
   // Picture slots: { path } already stored, { file } picked or pasted, { file, shop } fetched from the shop.
   let items = pathsOf(wish).map((path) => ({ path }));
@@ -31,7 +35,6 @@ export function openWishForm(wish = null, prefill = {}) {
   let lastLookup = '';
 
   // ---------- draft of a new wish ----------
-  const owner = state.me?.id;
   const draftId = draft?.id || crypto.randomUUID();
   let ended = false; // saved, thrown away or closed: a late answer from the shop must not write anything any more
   let lookedUp = draft?.looked ? draft.url : null; // the link the shop has already answered for
@@ -52,7 +55,8 @@ export function openWishForm(wish = null, prefill = {}) {
       ? (!isEmpty(current()) && !keep()) || ownPhotos() > 0
       : !isEmpty(current()) || current().favorite || items.length > 0),
     offer: () => (keep() ? {
-      text: t('Als Entwurf bleibt es auf diesem Gerät und liegt oben in „Meine Wünsche“.')
+      text: (child ? t('Als Entwurf bleibt es auf diesem Gerät und liegt oben auf der Liste.')
+        : t('Als Entwurf bleibt es auf diesem Gerät und liegt oben in „Meine Wünsche“.'))
         + (ownPhotos() ? ` ${t('Eigene Fotos kommen nicht mit, die wählst du dann neu.')}` : ''),
       dropLabel: draft ? t('Entwurf löschen') : t('Verwerfen'),
     } : null),
@@ -254,10 +258,11 @@ export function openWishForm(wish = null, prefill = {}) {
     const save = h('button', { class: 'btn primary', type: 'submit' }, editing ? t('Speichern') : t('Hinzufügen'));
     const form = h('form', { class: 'stack', novalidate: true },
       orWith ? h('p', { class: 'or-hint' }, t('Oder statt „{title}“. Die anderen sehen: Eins davon reicht.', { title: orWith.title })) : null,
+      takenWarning(wish) ? h('p', { class: 'warn-text' }, takenWarning(wish)) : null, // a child's wish, being got already
       ownLink,
       field(t('Link (optional)'), url, t('Mit Link füllt die App Name, Preis und Bild selbst aus.')),
       status,
-      field(t('Was wünschst du dir?'), title),
+      field(child ? t('Was wünscht sich {name}?', { name: child.display_name }) : t('Was wünschst du dir?'), title),
       field(t('Ungefährer Preis (optional)'), price),
       h('div', { class: 'choice', role: 'radiogroup', 'aria-label': t('Währung') }, curButtons),
       preview,
@@ -276,7 +281,7 @@ export function openWishForm(wish = null, prefill = {}) {
         fileInput),
       h('div', { class: 'row end' },
         editing ? h('button', { class: 'btn danger-ghost', type: 'button', onClick: async () => {
-          const ok = await confirmSheet(t('Wunsch löschen?'), t('„{title}“ wird von deiner Liste entfernt.', { title: wish.title }), t('Löschen'), true);
+          const ok = await confirmSheet(t('Wunsch löschen?'), deleteText(wish, child), t('Löschen'), true);
           if (!ok) return;
           await busy(null, async () => {
             await actions.deleteWish(wish.id);
@@ -308,7 +313,7 @@ export function openWishForm(wish = null, prefill = {}) {
       }
       attempt = makeAttempt(fields, state.wishes, owner, current());
       keep();
-      await actions.addWish(fields);
+      await actions.addWish(fields, owner);
     };
 
     form.addEventListener('submit', (event) => {
@@ -341,7 +346,7 @@ export function openWishForm(wish = null, prefill = {}) {
       busy(save, async () => {
         const paths = [];
         for (const item of items) {
-          item.path = item.path || await uploadImage(item.file, state.me.id); // not again if saving has to be repeated
+          item.path = item.path || await uploadImage(item.file, owner); // in the folder of the list (025); once only
           paths.push(item.path);
         }
         fields.image_paths = paths;
@@ -350,7 +355,7 @@ export function openWishForm(wish = null, prefill = {}) {
           // The group as it is now (another device may have made one meanwhile); a wish without one gets one first. Is the
           // other wish gone, this one is an ordinary wish. A repeated try finds the group made by the first one.
           const other = ownOpen(orWith.id);
-          if (other) fields.or_group = groupOf(other) || await actions.joinOr([other.id]);
+          if (other) fields.or_group = groupOf(other) || await actions.joinOr([other.id], owner);
         }
         if (editing) await actions.updateWish(wish.id, fields);
         else await addOnce(fields);
@@ -366,7 +371,7 @@ export function openWishForm(wish = null, prefill = {}) {
   }, { draft: keeping }).then((result) => {
     const last = current();
     if (!editing && !ended && !isEmpty(last) && contentOf(last) !== (draft && contentOf(draft))) {
-      toast(t('Als Entwurf behalten. Liegt oben in „Meine Wünsche“.'));
+      toast(child ? t('Als Entwurf behalten. Liegt oben auf der Liste.') : t('Als Entwurf behalten. Liegt oben in „Meine Wünsche“.'));
     }
     ended = true;
     draftsChanged();

@@ -5,7 +5,7 @@ import { wrapping } from '../gift.js';
 import { christmasButton } from '../chrome.js';
 import { desk } from '../desk.js';
 import { renderHomeDesk } from './homedesk.js';
-import { state, openWishesOf, reservationOf, unreadCount, totalUnread } from '../store.js';
+import { state, openWishesOf, reservationOf, unreadCount, totalUnread, caresFor } from '../store.js';
 import { homeGroups, groupBlock } from './homegroups.js';
 import { arrange, tally, wishCount } from '../orview.js';
 import { hasMoney, moneyMeta } from './money.js';
@@ -69,13 +69,14 @@ function personCard(p) {
   else lines.push(tn(total, '{n} Wunsch, {taken} vergeben', '{n} Wünsche, {taken} vergeben', { taken }));
   const pct = total ? Math.round((taken / total) * 100) : 0;
   return h('li', null,
-    h('a', { class: `card person-card package ${toneOf(p.display_name)}`, href: `#/p/${p.id}` },
+    h('a', { class: `card person-card package ${toneOf(p.display_name)}`, href: caresFor(p.id) ? `#/p/${p.id}/pflegen` : `#/p/${p.id}` },
       avatar(p.display_name, '', p.photo_path),
       h('span', { class: 'grow' },
         h('span', { class: 'card-title' }, p.display_name),
         h('span', { class: 'person-meta' }, lines.join(' · ')),
         open.length ? h('span', { class: 'progress', 'aria-hidden': 'true' }, h('span', { style: `--p:${pct}%` })) : null,
-        mineCount ? h('span', { class: 'pill mine small' }, icon('gift'), t('du besorgst {n}', { n: mineCount })) : null),
+        mineCount ? h('span', { class: 'pill mine small' }, icon('gift'), t('du besorgst {n}', { n: mineCount })) : null,
+        caresFor(p.id) ? h('span', { class: 'pill care small' }, icon('pen'), t('du pflegst die Liste')) : null), // 025
       unread ? h('span', { class: 'badge', title: t('neue Nachrichten') }, icon('chat'), String(unread)) : null,
       h('span', { class: 'chev' }, '›'),
       wrapping()));

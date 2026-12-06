@@ -12,6 +12,7 @@ import admin from './en-admin.js';
 import help from './en-help.js';
 import install from './en-install.js';
 import feedback from './en-feedback.js';
+import care from './en-care.js';
 
-export const PARTS = { common, start, lists, ideas, home, dates, chat, import: imports, admin, help, install, feedback };
+export const PARTS = { common, start, lists, ideas, home, dates, chat, import: imports, admin, help, install, feedback, care };
 export const EN = Object.assign({}, ...Object.values(PARTS));
