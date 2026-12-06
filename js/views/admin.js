@@ -249,12 +249,19 @@ function editPerson(p, refresh) {
 
 // What taking someone out of groups means. With 06's migration 024 the database frees what they got for people they no
 // longer see; admin_member_leftovers counts it (only what I may see myself). Before 024 nothing is freed.
+// Each call counts leaving that one group alone: taking someone out of several at once may free more than the sum,
+// never less, so the text lists what becomes free and never says "all".
 async function leaveText(p, circles) {
   const name = p.display_name;
   const counts = { reservations: 0, ideas: 0, shares: 0 };
+  const gone = t('{name} sieht die Listen, Ideen und Chats dieser Gruppe dann nicht mehr.', { name });
   for (const c of circles) {
     const { data, error } = await sb.rpc('admin_member_leftovers', { person: p.id, circle: c.id });
-    if (error || !data) return t('{name} sieht die Listen, Ideen und Chats dieser Gruppe dann nicht mehr. Was {name} dort schon besorgt, bleibt als vergeben stehen.', { name });
+    // no function (before 024): nothing is freed; any other answer: it is, but we do not know how much
+    if (error && (error.code === 'PGRST202' || /could not find the function/i.test(error.message || ''))) {
+      return t('{name} sieht die Listen, Ideen und Chats dieser Gruppe dann nicht mehr. Was {name} dort schon besorgt, bleibt als vergeben stehen.', { name });
+    }
+    if (error || !data) return gone;
     for (const key of Object.keys(counts)) counts[key] += Number(data[key]) || 0;
   }
   const freed = [
@@ -262,7 +269,6 @@ async function leaveText(p, circles) {
     counts.ideas ? tn(counts.ideas, '{n} Idee, die {name} besorgt', '{n} Ideen, die {name} besorgt', { name }) : null,
     counts.shares ? tn(counts.shares, '{n} offener Anteil an geteilten Kosten', '{n} offene Anteile an geteilten Kosten') : null,
   ].filter(Boolean);
-  const gone = t('{name} sieht die Listen, Ideen und Chats dieser Gruppe dann nicht mehr.', { name });
   // one line each (confirmSheet puts this into its paragraph)
   return freed.length ? [gone, h('br'), t('Das wird wieder frei:'), freed.map((line) => [h('br'), `– ${line}`])] : gone;
 }
