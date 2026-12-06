@@ -61,6 +61,7 @@ No personal data lives in this repository. Names, wishes and messages are stored
 | `supabase/tests/feedback_test.sql` | tickets and error reports: nobody reads others' tickets, only admins answer, limits, the mail parts; run the same way |
 | `supabase/tests/chat_circle_test.sql` | one chat per list and circle (migration 023): only members of that circle read, write and get a pulse, never the list owner; replies stay in their chat; run the same way |
 | `supabase/tests/leave_circle_test.sql` | leaving a circle (migration 024): what becomes free (reservations, ideas, unpaid shares), paid shares stay, a reservation pot only for those who know owner and payer, what an admin is told beforehand; run the same way |
+| `supabase/tests/caretakers_test.sql` | a child without a device and its caretakers (migration 025): only an admin sets them, they keep the child's wishes, pictures, order and photo as long as they share a circle with it, nobody else; the child never learns more than an owner; run the same way |
 | `supabase/rollback/` | takes the migration with the same number back |
 | `.github/workflows/keep-alive.yml` | pings the free project every 3 days so it does not pause |
 

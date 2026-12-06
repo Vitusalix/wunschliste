@@ -69,8 +69,8 @@ begin
   select count(*) into n from storage.buckets
   where id = 'person-photos' and not public and file_size_limit = 524288 and allowed_mime_types = array['image/jpeg'];
   perform private.test_check(n = 1, 'no private bucket person-photos for jpeg up to 512 KB');
-  perform private.test_check(not has_function_privilege('anon', 'public.set_my_photo(text)', 'EXECUTE'), 'anon may call set_my_photo');
-  perform private.test_check(has_function_privilege('authenticated', 'public.set_my_photo(text)', 'EXECUTE'), 'app users cannot call set_my_photo');
+  perform private.test_check(not has_function_privilege('anon', 'public.set_my_photo(text, uuid)', 'EXECUTE'), 'anon may call set_my_photo');
+  perform private.test_check(has_function_privilege('authenticated', 'public.set_my_photo(text, uuid)', 'EXECUTE'), 'app users cannot call set_my_photo');
   perform private.test_check(private.test_err(format('update public.persons set photo_path = %L where id = %L', 'x', pA)) like '23514%',
     'a photo path that is no file name');
   perform set_config('storage.allow_delete_query', 'true', true);
