@@ -1,5 +1,9 @@
 // English for the fixed texts: chat. The key is the German text as written in the code (js/i18n.js).
 export default {
+  // views/chat.js, a chat per group
+  'Chat der Gruppe': 'Group chat',
+  '{circle} · {n} neu': '{circle} · {n} new',
+  'Jede Gruppe hat ihren eigenen Chat über {name}. Hier lesen nur Leute aus „{circle}“ mit.': 'Each group has its own chat about {name}. Only people in ‘{circle}’ can read this one.',
   // views/chat.js
   'Nachricht schreiben …': 'Write a message …',
   'Nachricht': 'Message',

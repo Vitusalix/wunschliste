@@ -65,3 +65,9 @@ span.wish-ref { cursor: default; }
 .chat-row-time { flex: none; font-size: 0.8rem; color: var(--muted); }
 .chat-row-line { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-row.has-unread .chat-row-line { color: var(--ink); font-weight: 600; }
+/* One chat per group (js/chatgroups.js): the switch between them, under the head of the chat */
+.chat-groups { display: grid; gap: 6px; margin: 4px 0 12px; }
+.chat-groups:empty { display: none; }
+.chat-groups .choice { flex-wrap: wrap; }
+.chat-groups .choice button { flex: 1 1 120px; min-height: 44px; }
+.chat-groups p { margin: 0; }

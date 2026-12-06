@@ -62,6 +62,19 @@ async function withTr(build, columns, extra) {
   return { ...(await build(columns)), tr: false };
 }
 
+// A chat per group (023, messages.circle_id; js/chatgroups.js): null not known yet, true there, false not yet on the server.
+let circleChat = null;
+export const chatByCircle = () => circleChat === true;
+async function withCircle(load) {
+  if (circleChat !== false) {
+    const res = await load(', circle_id');
+    if (!res.error) { circleChat = true; return res; }
+  }
+  const res = await load('');
+  if (!res.error) circleChat = false;
+  return res;
+}
+
 export async function loadAll() {
   const [persons, circles, members, wishes, reservations, messages, gifts, pots, giftTr] = await Promise.all([
     withTr((cols) => sb.from('persons').select(cols).order('created_at'), 'id, display_name, is_admin, created_at, photo_path', 'lang'),
@@ -69,8 +82,8 @@ export async function loadAll() {
     sb.from('circle_members').select('circle_id, person_id'),
     sb.from('wishes').select('*').order('created_at'),
     sb.from('reservations').select('id, wish_id, reserved_by, created_at'),
-    withTr((cols) => sb.from('messages').select(cols).order('created_at', { ascending: false }).limit(1000),
-      'id, list_owner_id, author_id, body, reply_to, wish_id, created_at', 'tr'),
+    withCircle((more) => withTr((cols) => sb.from('messages').select(cols).order('created_at', { ascending: false }).limit(1000),
+      `id, list_owner_id, author_id, body, reply_to, wish_id, created_at${more}`, 'tr')),
     sb.rpc('gift_list'),
     sb.rpc('pot_list'),
     trReady === false ? { data: [] } : sb.rpc('gift_tr_list'),
@@ -169,8 +182,9 @@ export function markChatSeen(listOwnerId) {
   map[listOwnerId] = new Date().toISOString();
   localStorage.setItem(SEEN_KEY, JSON.stringify(map));
 }
+export const seenAt = (listOwnerId) => seenMap()[listOwnerId] || '1970-01-01';
 export function unreadCount(listOwnerId) {
-  const seen = seenMap()[listOwnerId] || '1970-01-01';
+  const seen = seenAt(listOwnerId);
   return messagesOf(listOwnerId).filter((m) => m.author_id !== state.me?.id && m.created_at > seen).length;
 }
 export function totalUnread() {
