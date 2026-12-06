@@ -4,6 +4,11 @@ export default {
   '{name} aus „{circle}“ nehmen?': 'Take {name} out of ‘{circle}’?',
   '{name} sieht die Listen, Ideen und Chats dieser Gruppe dann nicht mehr. Was {name} dort schon besorgt, bleibt als vergeben stehen.': '{name} will no longer see the lists, ideas and chats of this group. Anything {name} is already getting there stays marked as taken.',
   'Herausnehmen': 'Take out',
+  // views/admin.js, renaming a group
+  'Umbenennen': 'Rename',
+  'Gruppe umbenennen': 'Rename group',
+  'Alle in der Gruppe sehen den neuen Namen.': 'Everyone in the group will see the new name.',
+  'Die Gruppe heißt jetzt „{name}“.': 'The group is now called ‘{name}’.',
   // views/admin.js
   'Nur für die Verwaltung.': 'Admin only.',
   'Konnte die Liste nicht laden.': 'Couldn\'t load the list.',

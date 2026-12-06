@@ -271,9 +271,36 @@ function circlesSection(refresh) {
   } }, icon('plus'), t('Gruppe anlegen'));
   return h('section', { class: 'group' },
     h('h2', null, t('Gruppen')),
-    h('p', { class: 'muted small' }, myCircles.map((c) => c.name).join(', ') || '–'),
+    myCircles.length ? h('ul', { class: 'cards' }, myCircles.map((c) => h('li', { class: 'card person-admin' },
+      h('div', { class: 'card-title' }, c.name),
+      h('div', { class: 'row wrap' },
+        h('button', { class: 'btn ghost small', type: 'button', onClick: () => renameCircle(c, refresh) }, t('Umbenennen')))))) : null,
     h('p', { class: 'muted small' }, t('Wer in mehreren Gruppen ist, wird bei „Bearbeiten“ zugeordnet.')),
     add);
+}
+
+// A name says nothing about who is in it: "Familie" can become "Weihnachten" when friends join (022_rename_circle.sql).
+function renameCircle(circle, refresh) {
+  sheet(t('Gruppe umbenennen'), (close) => {
+    const name = h('input', { maxlength: 60, value: circle.name });
+    const save = h('button', { class: 'btn primary', type: 'submit' }, t('Speichern'));
+    const form = h('form', { class: 'stack' },
+      field(t('Name der Gruppe'), name, t('Alle in der Gruppe sehen den neuen Namen.')),
+      h('div', { class: 'row end' }, save));
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const wanted = name.value.trim();
+      if (!wanted || wanted === circle.name) { if (wanted) close(true); return; }
+      busy(save, async () => {
+        const { error } = await sb.rpc('admin_rename_circle', { circle: circle.id, name: wanted });
+        if (error) throw error;
+        close(true);
+        toast(t('Die Gruppe heißt jetzt „{name}“.', { name: wanted }));
+        await refresh();
+      });
+    });
+    return form;
+  });
 }
 
 export function resetAdminCache() {
