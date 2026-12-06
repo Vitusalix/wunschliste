@@ -249,6 +249,8 @@ export function friendlyError(error) {
   if (msg === 'personal link') return t(OWN_LINK_FIX);
   if (joinError(msg)) return joinError(msg);
   if (/invalid code/i.test(msg)) return t('Dieser Link oder Code ist nicht (mehr) gültig.');
+  if (/pick circle/i.test(msg)) return t('Bitte wähl oben im Chat die Gruppe, dann nochmal senden.'); // chat per group (023)
+  if (/unknown circle/i.test(msg)) return t('Das geht in dieser Gruppe nicht (mehr). Bitte die App neu laden.');
   if (/duplicate key|unique/i.test(msg)) return t('Das hat gerade schon jemand anderes übernommen.');
   if (/row-level security|permission/i.test(msg)) return t('Das ist leider nicht erlaubt.');
   if (/anonymous/i.test(msg)) return t('Anmeldung ist gerade nicht möglich (Einstellung im Server fehlt).');

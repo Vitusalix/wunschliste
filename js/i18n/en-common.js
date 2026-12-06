@@ -22,6 +22,8 @@ export default {
   'Dieser Link oder Code ist nicht (mehr) gültig.': 'This link or code isn’t valid (or has expired).',
   'Das hat gerade schon jemand anderes übernommen.': 'Someone else has just taken that.',
   'Das ist leider nicht erlaubt.': 'Sorry, that isn’t allowed.',
+  'Bitte wähl oben im Chat die Gruppe, dann nochmal senden.': 'Please pick the group at the top of the chat, then send again.',
+  'Das geht in dieser Gruppe nicht (mehr). Bitte die App neu laden.': 'That isn’t possible in this group (any more). Please reload the app.',
   'Anmeldung ist gerade nicht möglich (Einstellung im Server fehlt).': 'Signing in isn’t possible right now (a server setting is missing).',
   'Das hat nicht geklappt. Bitte nochmal versuchen.': 'That didn’t work. Please try again.',
   // store.js

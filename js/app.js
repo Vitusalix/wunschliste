@@ -16,6 +16,7 @@ import { openImport } from './views/import.js';
 import { renderList } from './views/list.js';
 import { mountChat } from './views/chat.js';
 import { renderChats } from './views/chats.js';
+import { rememberGroup } from './chatgroups.js';
 import { startWorker } from './push.js';
 import { renderAdmin } from './views/admin.js';
 import { renderHelp } from './views/help.js';
@@ -37,7 +38,8 @@ function route() {
   const parts = hash.split('/').filter(Boolean);
   if (parts[0] === 'me') return { key: 'me' };
   if (parts[0] === 'p' && parts[1] === state.me?.id) return { key: 'me' };
-  if (parts[0] === 'p' && parts[1]) return { key: parts[2] === 'chat' ? `chat:${parts[1]}` : `list:${parts[1]}` };
+  // #/p/<id>/chat/<circle>: the chat of that group (a push notice links there, 023); without the group the one picked last
+  if (parts[0] === 'p' && parts[1]) return { key: parts[2] === 'chat' ? `chat:${parts[1]}` : `list:${parts[1]}`, circle: parts[2] === 'chat' ? parts[3] : null };
   if (parts[0] === 'chats') return { key: 'chats' };
   if (parts[0] === 'admin') return { key: 'admin' };
   if (parts[0] === 'hilfe') return { key: 'help' };
@@ -61,7 +63,7 @@ function markEntrance(main) {
 
 function render(force = false) {
   if (!state.me) return;
-  const { key } = route();
+  const { key, circle } = route();
   if (!state.loaded) {
     root.replaceChildren(topBar(), h('div', { class: 'page' }, h('p', { class: 'muted' }, t('Lädt …'))));
     return;
@@ -80,7 +82,13 @@ function render(force = false) {
     view = renderMyList();
     update = view.refresh || null;
   } else if (key.startsWith('list:')) view = renderList(key.slice(5));
-  else if (key.startsWith('chat:')) ({ node: view, update } = mountChat(key.slice(5)));
+  else if (key.startsWith('chat:')) {
+    if (circle) { // checked against my groups when the chat opens; the address loses it, so a switch in the chat stays
+      rememberGroup(key.slice(5), circle);
+      history.replaceState(null, '', `${location.pathname}${location.search}#/p/${key.slice(5)}/chat`);
+    }
+    ({ node: view, update } = mountChat(key.slice(5)));
+  }
   else if (key === 'chats') view = renderChats();
   else if (key === 'admin') view = renderAdmin(() => render(true));
   else if (key === 'help') view = renderHelp();
