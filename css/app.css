@@ -137,8 +137,8 @@ a.card { display: flex; align-items: center; gap: 14px; }
 }
 .tabbar-inner { display: flex; width: 100%; max-width: 560px; }
 .tabbar-item {
-  position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px;
-  color: var(--tab-ink); text-decoration: none; font: 650 0.76rem/1 var(--font-body);
+  position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 1px;
+  color: var(--tab-ink); text-decoration: none; font: 650 0.76rem/1 var(--font-body); text-align: center; /* four tabs */
 }
 .tabbar-item .icon { width: 24px; height: 24px; transition: transform var(--t) var(--spring); }
 .tabbar-item[aria-current="page"] { color: var(--tab-active); }

@@ -10,7 +10,7 @@ export function pageKind(hash, meId) {
   const [first, second, third] = bare.split('/');
   if (!first) return 'home';
   if (first === 'p') return second && second === meId ? 'me' : third === 'chat' ? 'chat' : 'list';
-  const known = { me: 'me', chats: 'chats', admin: 'admin', hilfe: 'help', neuigkeiten: 'news', termine: 'dates', geld: 'money', installieren: 'install', setup: 'start' };
+  const known = { me: 'me', chats: 'chats', admin: 'admin', hilfe: 'help', neuigkeiten: 'news', termine: 'dates', geld: 'money', einkauf: 'shopping', installieren: 'install', setup: 'start' };
   return known[first] || 'other';
 }
 

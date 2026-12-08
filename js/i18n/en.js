@@ -14,6 +14,7 @@ import install from './en-install.js';
 import feedback from './en-feedback.js';
 import care from './en-care.js';
 import news from './en-news.js';
+import shopping from './en-shopping.js';
 
-export const PARTS = { common, start, lists, ideas, home, dates, chat, import: imports, admin, help, install, feedback, care, news };
+export const PARTS = { common, start, lists, ideas, home, dates, chat, import: imports, admin, help, install, feedback, care, news, shopping };
 export const EN = Object.assign({}, ...Object.values(PARTS));

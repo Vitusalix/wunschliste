@@ -1,0 +1,22 @@
+/* The shopping list (#/einkauf, js/views/shopping.js): what I get for whom, ticked off as bought (027) */
+.shop-progress { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; font-weight: 650; }
+.shop-progress .progress { flex: 1; margin: 0; }
+.shop-group { margin-bottom: 18px; }
+.shop-head { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+.shop-head h2 { flex: 1; min-width: 0; margin: 0; font: 700 1.35rem/1.15 var(--font-display); overflow-wrap: anywhere; }
+.shop-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; color: var(--accent); text-decoration: none; }
+.card.shop-item { padding: 4px 14px; }
+.shop-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; }
+.shop-row input { flex: none; margin: 1px 0 0; }
+.shop-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.shop-title { font-weight: 650; overflow-wrap: anywhere; }
+.shop-meta, .shop-pot { font-size: 0.88rem; font-weight: 500; color: var(--muted); }
+.shop-pot { color: var(--ink); }
+.shop-url { margin: 0 0 10px 34px; max-width: calc(100% - 34px); }
+.card.shop-item.done { background: transparent; box-shadow: none; border-style: dashed; }
+.shop-item.done .shop-title { text-decoration: line-through; color: var(--muted); }
+.shop-chip { min-height: 44px; align-items: center; color: inherit; text-decoration: none; }
+.shop-chip .shop-body { flex: 1; }
+.shop-arrow { color: var(--accent); font-size: 1.4rem; line-height: 1; }
+.shop-given-list { margin: 6px 0 0; padding-left: 20px; color: var(--muted); }
+.shop-given-list li { padding: 3px 0; }

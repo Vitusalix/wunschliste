@@ -41,6 +41,7 @@ export function icon(name) {
     look: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M12 8h6M12 12h9M12 16h6',
     calendar: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
     euro: 'M18 6.5A7 7 0 1 0 18 17.5M4 10h10M4 14h10',
+    cart: 'M3 4h2l2.4 11h11L21 7H6.2M9 19.5h.01M18 19.5h.01',
   };
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
@@ -262,6 +263,8 @@ export function friendlyError(error) {
   if (/empty news/i.test(msg)) return t('Bitte zuerst etwas schreiben.');
   if (/news too long/i.test(msg)) return t('Das ist zu lang: höchstens 2000 Zeichen.');
   if (/unknown news/i.test(msg)) return t('Diese Neuigkeit gibt es nicht mehr. Bitte die App neu laden.');
+  // the tick "gekauft" on the shopping list (027)
+  if (/not your reservation|not yours/i.test(msg)) return t('Das besorgst du nicht (mehr). Bitte die App neu laden.');
   if (/duplicate key|unique/i.test(msg)) return t('Das hat gerade schon jemand anderes übernommen.');
   if (/row-level security|permission/i.test(msg)) return t('Das ist leider nicht erlaubt.');
   if (/anonymous/i.test(msg)) return t('Anmeldung ist gerade nicht möglich (Einstellung im Server fehlt).');

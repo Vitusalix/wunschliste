@@ -1,7 +1,7 @@
 // The frame around every screen: top bar, bottom tab bar, the bauble button and the "Darstellung" sheet.
 // The look itself (colors, light/dark, Christmas) is handled by js/look.js (window.wishlistLook).
 import { h, icon, avatar, sheet, toast } from './ui.js';
-import { state, others, totalUnread, onChange, actions, canTranslate } from './store.js';
+import { state, others, totalUnread, onChange, actions, canTranslate, canBuy, myShopping } from './store.js';
 import { langOf } from './trtext.js';
 import { t, tn, mark } from './i18n.js';
 import { celebrate } from './fx.js';
@@ -45,16 +45,19 @@ onChange(() => document.querySelectorAll('.desk-unread').forEach((badge) => {
 const TABS = [
   { key: 'home', href: '#/', icon: 'home', label: mark('Übersicht') },
   { key: 'me', href: '#/me', icon: 'star', label: mark('Meine Wünsche') },
+  { key: 'shopping', href: '#/einkauf', icon: 'cart', label: mark('Einkauf') }, // the shopping list (Vitus 08.12.: own tab)
   { key: 'chats', href: '#/chats', icon: 'chat', label: mark('Chats') },
 ];
 
 export function tabBar(active) {
   const unread = totalUnread();
+  const toBuy = canBuy() ? myShopping().open : 0; // only with ticks (027), or the number could never go down
   return h('nav', { class: 'tabbar', 'aria-label': t('Bereiche') },
     h('div', { class: 'tabbar-inner' }, TABS.map((tab) => h('a', {
       class: 'tabbar-item', href: tab.href, 'aria-current': tab.key === active ? 'page' : null,
     }, icon(tab.icon), t(tab.label),
-    tab.key === 'chats' && unread ? h('span', { class: 'badge', 'aria-label': tn(unread, '{n} neue Nachricht', '{n} neue Nachrichten') }, String(unread)) : null))));
+    tab.key === 'chats' && unread ? h('span', { class: 'badge', 'aria-label': tn(unread, '{n} neue Nachricht', '{n} neue Nachrichten') }, String(unread)) : null,
+    tab.key === 'shopping' && toBuy ? h('span', { class: 'badge', 'aria-label': tn(toBuy, 'noch {n} zu kaufen', 'noch {n} zu kaufen') }, String(toBuy)) : null))));
 }
 
 // Bauble in the home header: switches the Christmas look on and off on this device.

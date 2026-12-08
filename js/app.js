@@ -30,6 +30,7 @@ import { groupCodeIn } from './joinrules.js';
 import { startReports } from './errors.js';
 import { loadNews } from './feedback.js';
 import { renderNews } from './views/news.js';
+import { renderShopping } from './views/shopping.js';
 
 const root = document.getElementById('app');
 let current = { key: null, update: null };
@@ -49,6 +50,7 @@ function route() {
   if (parts[0] === 'neuigkeiten') return { key: 'news' }; // news to everyone (026), also from a push
   if (parts[0] === 'termine') return { key: 'termine' };
   if (parts[0] === 'geld') return { key: 'money' };
+  if (parts[0] === 'einkauf') return { key: 'shopping' };
   if (parts[0] === 'installieren') return { key: 'install' };
   return { key: 'home' };
 }
@@ -56,7 +58,7 @@ function route() {
 // Which tab of the bottom bar is lit for a screen (none for help and admin).
 function tabOf(key) {
   if (key === 'home' || key.startsWith('list:') || key.startsWith('care:')) return 'home';
-  return key === 'me' || key === 'chats' ? key : null;
+  return key === 'me' || key === 'chats' || key === 'shopping' ? key : null;
 }
 
 // New screen: its cards and tiles get a running number so they can appear one after another.
@@ -102,6 +104,7 @@ function render(force = false) {
   else if (key === 'news') view = renderNews();
   else if (key === 'termine') view = renderTermine(() => render(true));
   else if (key === 'money') view = renderMoney();
+  else if (key === 'shopping') view = renderShopping();
   else if (key === 'install') {
     view = renderInstall();
     update = () => {}; // it redraws itself
