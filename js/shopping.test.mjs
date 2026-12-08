@@ -1,7 +1,7 @@
 // node js/shopping.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shoppingList, boughtKey } from './shopping.js';
+import { shoppingList, boughtKey, estimateCents } from './shopping.js';
 
 const at = (min) => `2026-12-08T12:${String(min).padStart(2, '0')}:00.000+00:00`;
 const base = () => ({
@@ -38,7 +38,7 @@ test('what is already given leaves the list', () => {
   const list = shoppingList(base());
   assert.deepEqual(list.given.map((i) => i.title), ['Buch']);
 });
-test('ticked off goes down in its group, and a group with nothing left to buy goes last', () => {
+test('ticking off moves nothing: neither the item nor its person (Vitus 08.12.)', () => {
   const s = base();
   s.bought = [{ reservation_id: 'r1', gift_id: null }, { reservation_id: 'r2', gift_id: null }, { reservation_id: null, gift_id: 'g1' }];
   const list = shoppingList(s);
@@ -46,9 +46,41 @@ test('ticked off goes down in its group, and a group with nothing left to buy go
   assert.equal(list.done, 3);
   s.bought = [{ reservation_id: 'r1', gift_id: null }];
   const half = shoppingList(s);
-  assert.deepEqual(half.groups[0].items.map((i) => [i.title, i.bought]), [['Sternenkarte', false], ['Jacke', true]]);
+  assert.deepEqual(half.groups[0].items.map((i) => [i.title, i.bought]), [['Jacke', true], ['Sternenkarte', false]]);
   s.bought = [{ reservation_id: 'r1', gift_id: null }, { reservation_id: null, gift_id: 'g1' }];
-  assert.deepEqual(shoppingList(s).groups.map((g) => g.personId), ['ben', 'anna']);
+  assert.deepEqual(shoppingList(s).groups.map((g) => g.personId), ['anna', 'ben']);
+});
+test('a price as typed becomes cents to plan with; a span counts with its upper end', () => {
+  assert.equal(estimateCents('80 €'), 8000);
+  assert.equal(estimateCents('ca. 24,90 €'), 2490);
+  assert.equal(estimateCents('20-30 €'), 3000);
+  assert.equal(estimateCents('20 bis 30'), 3000);
+  assert.equal(estimateCents('ab 15 €'), 1500);
+  assert.equal(estimateCents('1.234,50 €'), 123450);
+  assert.equal(estimateCents('5 $'), null);
+  assert.equal(estimateCents('günstig'), null);
+  assert.equal(estimateCents(null), null);
+});
+test('what it costs me: my share of shared costs, else my own price, else the price on the wish', () => {
+  const s = base();
+  s.wishes[1].price = '79 €';
+  s.myPrices = [{ reservation_id: 'r2', gift_id: null, cents: 4999 }, { reservation_id: 'r3', gift_id: null, cents: 100 }];
+  s.pots = [{ id: 'p1', wish_id: 'w1', payer_id: 'me', payer_in: true, total_cents: 9000, shares: [{ person_id: 'cara', cents: null }] }];
+  s.bought = [{ reservation_id: 'r2', gift_id: null }];
+  const list = shoppingList(s);
+  const [jacke, karte] = list.groups[0].items;
+  const kopfh = list.groups[1].items[0];
+  assert.deepEqual([jacke.cents, jacke.source], [4500, 'pot']);
+  assert.deepEqual([kopfh.cents, kopfh.source], [4999, 'mine']);
+  assert.deepEqual([karte.cents, karte.source], [null, null]);
+  assert.equal(list.groups[0].cents, 4500);
+  assert.deepEqual(list.cost, { planned: 4500 + 4999, spent: 4999, unpriced: 1 });
+});
+test('given away counts as bought; what I give to others counts once it is planned, as spent once paid', () => {
+  const s = base();
+  s.wishes[3].price = '12 €';
+  s.pots = [{ id: 'p2', gift_id: 'g2', payer_id: 'cara', total_cents: 3000, shares: [{ person_id: 'me', cents: null, settled_at: at(30) }, { person_id: 'dora', cents: null }] }];
+  assert.deepEqual(shoppingList(s).cost, { planned: 8000 + 1200 + 1500, spent: 1200 + 1500, unpriced: 2 });
 });
 test('a tick belongs to the reservation or the idea, not to the wish', () => {
   assert.equal(boughtKey({ reservation_id: 'r1', gift_id: null }), 'r:r1');
@@ -76,5 +108,5 @@ test('shared costs: my own presents carry their pot, others\' presents I give to
 });
 test('nothing taken on: an empty list', () => {
   const list = shoppingList({ me: 'me', wishes: [], reservations: [], gifts: [], pots: [], bought: [] });
-  assert.deepEqual(list, { groups: [], chipIn: [], given: [], open: 0, done: 0 });
+  assert.deepEqual(list, { groups: [], chipIn: [], given: [], open: 0, done: 0, cost: { planned: 0, spent: 0, unpriced: 0 } });
 });

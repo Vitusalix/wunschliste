@@ -23,6 +23,9 @@ export const state = {
   caretakers: [], // { child_id, person_id }: who looks after the list of someone without a phone (025)
   news: [], // notes from the admins to everyone, newest first (026, js/views/news.js)
   bought: [], // { reservation_id, gift_id, bought_at }: what I ticked off as bought, mine alone (027, js/shopping.js)
+  myPrices: [], // { reservation_id, gift_id, cents }: what a present really costs me, mine alone (029)
+  myBudget: null, // cents I want to spend on Christmas, mine alone (029); null: none set
+  personBudgets: {}, // { [recipient id]: cents } what I want to spend on one person (029, Vitus 08.12.)
   loaded: false,
 };
 
@@ -93,8 +96,12 @@ export const canNews = () => newsReady;
 let boughtReady = false;
 export const canBuy = () => boughtReady;
 
+// Whether the server knows my own prices and budget (029): without it the shopping list estimates from the wishes only.
+let pricesReady = false;
+export const canPrice = () => pricesReady;
+
 export async function loadAll() {
-  const [persons, circles, members, wishes, reservations, messages, gifts, pots, giftTr, caretakers, news, bought] = await Promise.all([
+  const [persons, circles, members, wishes, reservations, messages, gifts, pots, giftTr, caretakers, news, bought, myPrices, myBudget] = await Promise.all([
     withTr((cols) => sb.from('persons').select(cols).order('created_at'), 'id, display_name, is_admin, created_at, photo_path', 'lang'),
     sb.from('circles').select('id, name, created_at').order('created_at'),
     sb.from('circle_members').select('circle_id, person_id'),
@@ -108,6 +115,8 @@ export async function loadAll() {
     sb.from('caretakers').select('child_id, person_id'),
     sb.from('news').select('id, author_id, body, tr, created_at, updated_at').order('created_at', { ascending: false }),
     sb.from('bought').select('reservation_id, gift_id, bought_at'),
+    sb.from('my_prices').select('reservation_id, gift_id, cents'),
+    sb.from('my_budget').select('recipient_id, cents'),
   ]);
   state.persons = must(persons);
   trReady = persons.tr;
@@ -126,6 +135,11 @@ export async function loadAll() {
   newsReady = !news.error;
   state.bought = bought.error ? [] : bought.data || []; // and for 027: a shopping list without ticks
   boughtReady = !bought.error;
+  state.myPrices = myPrices.error ? [] : myPrices.data || []; // and for 029: prices only as typed on the wishes
+  const budgets = myBudget.error ? [] : myBudget.data || [];
+  state.myBudget = budgets.find((b) => !b.recipient_id)?.cents ?? null;
+  state.personBudgets = Object.fromEntries(budgets.filter((b) => b.recipient_id).map((b) => [b.recipient_id, b.cents]));
+  pricesReady = !myPrices.error && !myBudget.error;
   const me = state.persons.find((p) => p.id === state.me?.id);
   if (me) state.me = me;
   showAll();

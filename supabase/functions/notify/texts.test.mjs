@@ -1,6 +1,6 @@
 // Unit test for texts.ts. Run: node supabase/functions/notify/texts.test.mjs   (Node 24 runs the .ts file directly)
 import assert from 'node:assert/strict';
-import { langOf, chatNotice, newsNotice } from './texts.ts';
+import { langOf, chatNotice, newsNotice, feedbackNotice } from './texts.ts';
 
 let passed = 0;
 function test(name, fn) {
@@ -33,6 +33,15 @@ test('news, never with its text', () => {
   assert.deepEqual(newsNotice('en', 'Anna'), { title: 'News from Anna', body: 'Tap to read it.' });
   assert.deepEqual(newsNotice('de', undefined), { title: 'Neuigkeit', body: 'Tippe, um sie zu lesen.' });
   assert.deepEqual(newsNotice('en', undefined), { title: 'News', body: 'Tap to read it.' });
+});
+
+test('feedback, only its kind', () => {
+  assert.deepEqual(feedbackNotice('de', 'idea'),
+    { title: 'Neue Rückmeldung: Wunsch oder Idee', body: 'Tippe, um sie in der Verwaltung zu lesen.' });
+  assert.deepEqual(feedbackNotice('de', 'bug').title, 'Neue Rückmeldung: Fehler');
+  assert.deepEqual(feedbackNotice('en', 'annoy'), { title: 'New feedback: Annoys me', body: 'Tap to read it under admin.' });
+  assert.deepEqual(feedbackNotice('de', 'toString').title, 'Neue Rückmeldung');
+  assert.deepEqual(feedbackNotice('en', undefined).title, 'New feedback');
 });
 
 console.log(`${passed} passed`);
