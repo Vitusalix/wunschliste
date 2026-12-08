@@ -63,6 +63,7 @@ No personal data lives in this repository. Names, wishes and messages are stored
 | `supabase/tests/leave_circle_test.sql` | leaving a circle (migration 024): what becomes free (reservations, ideas, unpaid shares), paid shares stay, a reservation pot only for those who know owner and payer, what an admin is told beforehand; run the same way |
 | `supabase/tests/caretakers_test.sql` | a child without a device and its caretakers (migration 025): only an admin sets them, they keep the child's wishes, pictures, order and photo as long as they share a circle with it, nobody else; the child never learns more than an owner; run the same way |
 | `supabase/tests/news_test.sql` | news from an admin (migration 026): only admins write, change, translate and delete, everyone with a device reads them across all circles, everybody gets a pulse; run the same way |
+| `supabase/tests/bought_test.sql` | "bought" for the shopping list (migration 027): only who reserved a wish or gets an idea ticks it and reads it, never other givers or the gifted person; only their own devices get a pulse; the tick goes when the reservation is released or the idea changes hands; run the same way |
 | `supabase/functions/notify/texts.ts` | the words of a push notice in the reader's language, never the text itself; test: `node supabase/functions/notify/texts.test.mjs` |
 | `supabase/rollback/` | takes the migration with the same number back |
 | `.github/workflows/keep-alive.yml` | pings the free project every 3 days so it does not pause |
