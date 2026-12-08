@@ -22,6 +22,7 @@ export const state = {
   pots: [], // shared costs of ideas and reserved wishes (017_costs.sql); never one for a present for me
   caretakers: [], // { child_id, person_id }: who looks after the list of someone without a phone (025)
   news: [], // notes from the admins to everyone, newest first (026, js/views/news.js)
+  bought: [], // { reservation_id, gift_id, bought_at }: what I ticked off as bought, mine alone (027, js/shopping.js)
   loaded: false,
 };
 
@@ -88,8 +89,12 @@ export const canCare = () => careReady;
 let newsReady = false;
 export const canNews = () => newsReady;
 
+// Whether the server knows "bought" (027): without it the shopping list shows no ticks.
+let boughtReady = false;
+export const canBuy = () => boughtReady;
+
 export async function loadAll() {
-  const [persons, circles, members, wishes, reservations, messages, gifts, pots, giftTr, caretakers, news] = await Promise.all([
+  const [persons, circles, members, wishes, reservations, messages, gifts, pots, giftTr, caretakers, news, bought] = await Promise.all([
     withTr((cols) => sb.from('persons').select(cols).order('created_at'), 'id, display_name, is_admin, created_at, photo_path', 'lang'),
     sb.from('circles').select('id, name, created_at').order('created_at'),
     sb.from('circle_members').select('circle_id, person_id'),
@@ -102,6 +107,7 @@ export async function loadAll() {
     trReady === false ? { data: [] } : sb.rpc('gift_tr_list'),
     sb.from('caretakers').select('child_id, person_id'),
     sb.from('news').select('id, author_id, body, tr, created_at, updated_at').order('created_at', { ascending: false }),
+    sb.from('bought').select('reservation_id, gift_id, bought_at'),
   ]);
   state.persons = must(persons);
   trReady = persons.tr;
@@ -118,6 +124,8 @@ export async function loadAll() {
   careReady = !caretakers.error;
   raw.news = news.error ? [] : news.data || []; // without 026: no news, no banner, no way to write one
   newsReady = !news.error;
+  state.bought = bought.error ? [] : bought.data || []; // and for 027: a shopping list without ticks
+  boughtReady = !bought.error;
   const me = state.persons.find((p) => p.id === state.me?.id);
   if (me) state.me = me;
   showAll();

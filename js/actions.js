@@ -184,6 +184,9 @@ export const actions = {
   deletePot: (pot) => act(sb.rpc('pot_delete', { pot })),
   joinPot: (pot, takePart) => act(sb.rpc('share_join', { pot, person: state.me.id, take_part: takePart })),
   settleShare: (pot, person, settled) => act(sb.rpc('share_settled', { pot, person, settled })),
+  // Shopping list (027): a reserved wish or an idea I took on, ticked off as bought or not. Only I see the tick.
+  setBought: (item, bought) => act(sb.rpc('set_bought', item.kind === 'wish'
+    ? { reservation: item.reservation, bought } : { gift: item.id, bought })),
   // Admin (026): a note to everyone, new (id null) or changed. Resolves with its id; the translation follows.
   saveNews: async (body, id = null) => {
     refusePersonal(body);

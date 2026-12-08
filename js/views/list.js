@@ -1,7 +1,7 @@
 // Someone else's list: reserve wishes, see who gets what. The owner never receives any of this.
 import { h, icon, busy, toast, confirmSheet, safeUrl, hostOf, avatar, toneOf } from '../ui.js';
 import { bow, wrapping, markWrapped, justWrapped } from '../gift.js';
-import { state, person, nameOf, reservationOf, unreadCount, messagesOf, actions, potOfWish, caresFor } from '../store.js';
+import { state, person, nameOf, reservationOf, unreadCount, messagesOf, actions, potOfWish, caresFor, isBought } from '../store.js';
 import { careLine } from './care.js';
 import { wishCover } from '../images.js';
 import { openGallery } from '../gallery.js';
@@ -100,7 +100,7 @@ async function giveBack(wish, res, button) {
   askedFor.add(res.id);
   try {
     const ok = await confirmSheet(t('Doch nicht besorgen?'),
-      t('Der Wunsch „{title}“ ist dann wieder frei, und andere können ihn besorgen.', { title: wish.title }) + potLoss(potOfWish(wish.id)),
+      t('Der Wunsch „{title}“ ist dann wieder frei, und andere können ihn besorgen.', { title: wish.title }) + potLoss(potOfWish(wish.id)) + boughtNote(res),
       t('Ja, wieder freigeben'), false, true);
     focusAfterQuestion(wish, button);
     if (!ok) return;
@@ -115,6 +115,9 @@ async function giveBack(wish, res, button) {
     askedFor.delete(res.id);
   }
 }
+
+// On my shopping list already ticked off as bought (027): say so before it is given back, the tick goes with it.
+const boughtNote = (res) => (isBought({ reservation_id: res.id }) ? t(' Auf deiner Einkaufsliste ist es schon als gekauft abgehakt.') : '');
 
 // Back to the button that asked, or, if the list is a new one by now, to its successor or the row of the wish.
 function focusAfterQuestion(wish, button) {
@@ -192,7 +195,7 @@ function deletedCard(wish, owner) {
   const res = reservationOf(wish.id);
   const release = h('button', { class: 'btn ghost small', type: 'button' }, t('Freigeben'));
   release.addEventListener('click', async () => {
-    const loss = potLoss(potOfWish(wish.id)); // only ask when shared costs would go with it
+    const loss = potLoss(potOfWish(wish.id)) + boughtNote(res); // only ask when shared costs or the tick would go with it
     if (loss && !(await confirmSheet(t('Freigeben?'), loss.trim(), t('Ja, freigeben'), false, true))) return;
     busy(release, () => actions.release(res.id));
   });

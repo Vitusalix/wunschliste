@@ -1,7 +1,7 @@
 // Gift ideas on someone else's list, below their wishes: noted by the others of a circle, never shown to the
 // person themselves (016_gifts.sql). Who noted an idea changes or deletes it; anyone else of the circle can get it.
 import { h, icon, busy, toast, confirmSheet, safeUrl, hostOf } from '../ui.js';
-import { state, nameOf, giftsFor, sharedCircles, actions, potOfGift } from '../store.js';
+import { state, nameOf, giftsFor, sharedCircles, actions, potOfGift, isBought } from '../store.js';
 import { wishCover } from '../images.js';
 import { openGallery } from '../gallery.js';
 import { shownPrice } from '../price.js';
@@ -45,7 +45,8 @@ function ideaCard(gift, owner, circle) {
   } else if (mine) {
     const back = h('button', { class: 'btn ghost small', type: 'button' }, t('Doch nicht'));
     back.addEventListener('click', async () => {
-      const ok = await confirmSheet(t('Doch nicht besorgen?'), t('Die Idee „{title}“ ist dann wieder frei.', { title: gift.title }) + potLoss(potOfGift(gift.id)),
+      const ok = await confirmSheet(t('Doch nicht besorgen?'), t('Die Idee „{title}“ ist dann wieder frei.', { title: gift.title }) + potLoss(potOfGift(gift.id))
+        + (isBought({ gift_id: gift.id }) ? t(' Auf deiner Einkaufsliste ist es schon als gekauft abgehakt.') : ''),
         t('Ja, wieder freigeben'), false, true);
       if (ok) busy(back, () => actions.buyGift(gift.id, false));
     });

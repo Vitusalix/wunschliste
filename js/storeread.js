@@ -2,6 +2,7 @@
 import { suffix } from './supa.js';
 import { t } from './i18n.js';
 import { state } from './store.js';
+import { shoppingList, boughtKey } from './shopping.js';
 
 export function person(id) {
   return state.persons.find((p) => p.id === id);
@@ -74,6 +75,10 @@ export function potOfGift(giftId) {
 export function potOfWish(wishId) {
   return state.pots.find((p) => p.wish_id === wishId);
 }
+
+// My shopping list (js/shopping.js), and whether something is ticked off on it: asked before giving it back.
+export const myShopping = () => shoppingList({ ...state, me: state.me?.id });
+export const isBought = (row) => state.bought.some((b) => boughtKey(b) === boughtKey(row));
 
 export function messageById(id) {
   return state.messages.find((m) => m.id === id);

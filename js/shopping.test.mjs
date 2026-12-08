@@ -1,0 +1,80 @@
+// node js/shopping.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { shoppingList, boughtKey } from './shopping.js';
+
+const at = (min) => `2026-12-08T12:${String(min).padStart(2, '0')}:00.000+00:00`;
+const base = () => ({
+  me: 'me',
+  wishes: [
+    { id: 'w1', owner_id: 'anna', title: 'Jacke', price: '80 €', created_at: at(1) },
+    { id: 'w2', owner_id: 'ben', title: 'Kopfhörer', created_at: at(2) },
+    { id: 'w3', owner_id: 'anna', title: 'Schal', created_at: at(3) },
+    { id: 'w4', owner_id: 'ben', title: 'Buch', gifted_at: at(9), created_at: at(4) },
+  ],
+  reservations: [
+    { id: 'r1', wish_id: 'w1', reserved_by: 'me', created_at: at(10) },
+    { id: 'r2', wish_id: 'w2', reserved_by: 'me', created_at: at(11) },
+    { id: 'r3', wish_id: 'w3', reserved_by: 'cara', created_at: at(12) },
+    { id: 'r4', wish_id: 'w4', reserved_by: 'me', created_at: at(13) },
+  ],
+  gifts: [
+    { id: 'g1', recipient_id: 'anna', title: 'Sternenkarte', buyer_id: 'me', created_at: at(14) },
+    { id: 'g2', recipient_id: 'ben', title: 'Tasse', buyer_id: 'cara', created_at: at(15) },
+  ],
+  pots: [],
+  bought: [],
+});
+
+test('only what I took on, grouped by the person it is for', () => {
+  const list = shoppingList(base());
+  assert.deepEqual(list.groups.map((g) => g.personId), ['anna', 'ben']);
+  assert.deepEqual(list.groups[0].items.map((i) => i.title), ['Jacke', 'Sternenkarte']);
+  assert.deepEqual(list.groups[1].items.map((i) => i.title), ['Kopfhörer']);
+  assert.equal(list.open, 3);
+  assert.equal(list.done, 0);
+});
+test('what is already given leaves the list', () => {
+  const list = shoppingList(base());
+  assert.deepEqual(list.given.map((i) => i.title), ['Buch']);
+});
+test('ticked off goes down in its group, and a group with nothing left to buy goes last', () => {
+  const s = base();
+  s.bought = [{ reservation_id: 'r1', gift_id: null }, { reservation_id: 'r2', gift_id: null }, { reservation_id: null, gift_id: 'g1' }];
+  const list = shoppingList(s);
+  assert.equal(list.open, 0);
+  assert.equal(list.done, 3);
+  s.bought = [{ reservation_id: 'r1', gift_id: null }];
+  const half = shoppingList(s);
+  assert.deepEqual(half.groups[0].items.map((i) => [i.title, i.bought]), [['Sternenkarte', false], ['Jacke', true]]);
+  s.bought = [{ reservation_id: 'r1', gift_id: null }, { reservation_id: null, gift_id: 'g1' }];
+  assert.deepEqual(shoppingList(s).groups.map((g) => g.personId), ['ben', 'anna']);
+});
+test('a tick belongs to the reservation or the idea, not to the wish', () => {
+  assert.equal(boughtKey({ reservation_id: 'r1', gift_id: null }), 'r:r1');
+  assert.equal(boughtKey({ reservation_id: null, gift_id: 'g1' }), 'g:g1');
+  const s = base();
+  s.bought = [{ reservation_id: 'r3', gift_id: null }]; // not mine: never shown
+  assert.equal(shoppingList(s).done, 0);
+});
+test('a wish the owner deleted stays, marked, so I can decide what to do with it', () => {
+  const s = base();
+  s.wishes[0].deleted_at = at(20);
+  const item = shoppingList(s).groups[0].items.find((i) => i.title === 'Jacke');
+  assert.equal(item.gone, true);
+});
+test('shared costs: my own presents carry their pot, others\' presents I give to are listed apart', () => {
+  const s = base();
+  s.pots = [
+    { id: 'p1', wish_id: 'w1', payer_id: 'me', total_cents: 9000, shares: [{ person_id: 'cara', cents: null }] },
+    { id: 'p2', gift_id: 'g2', payer_id: 'cara', total_cents: 3000, shares: [{ person_id: 'me', cents: null, settled_at: null }, { person_id: 'dora', cents: null }] },
+    { id: 'p3', wish_id: 'w3', payer_id: 'cara', total_cents: 1000, shares: [{ person_id: 'dora', cents: null }] },
+  ];
+  const list = shoppingList(s);
+  assert.equal(list.groups[0].items[0].pot.id, 'p1');
+  assert.deepEqual(list.chipIn.map((c) => [c.pot.id, c.recipient, c.title, c.cents, c.settled]), [['p2', 'ben', 'Tasse', 1500, false]]);
+});
+test('nothing taken on: an empty list', () => {
+  const list = shoppingList({ me: 'me', wishes: [], reservations: [], gifts: [], pots: [], bought: [] });
+  assert.deepEqual(list, { groups: [], chipIn: [], given: [], open: 0, done: 0 });
+});
