@@ -7,7 +7,7 @@ import { t, tn, mark } from './i18n.js';
 import { celebrate } from './fx.js';
 import { logo } from './logo.js';
 import { waiting } from './join.js';
-import { feedbackNews } from './feedback.js';
+import { feedbackNews, newTickets, adminDotLabel } from './feedback.js';
 
 const look = () => window.wishlistLook;
 
@@ -17,7 +17,8 @@ export function topBar() {
     deskNav(),
     h('nav', { class: 'top-actions' },
       state.me.is_admin ? h('a', { class: 'btn ghost small', href: '#/admin' }, t('Verwaltung'), waiting().length
-        ? h('span', { class: 'badge', 'aria-label': tn(waiting().length, '{n} wartet auf Freigabe', '{n} warten auf Freigabe') }, String(waiting().length)) : null) : null,
+        ? h('span', { class: 'badge', 'aria-label': tn(waiting().length, '{n} wartet auf Freigabe', '{n} warten auf Freigabe') }, String(waiting().length)) : null,
+        h('span', { class: 'badge dot admin-dot', hidden: !newTickets() }, h('span', { class: 'visually-hidden' }, adminDotLabel()))) : null,
       h('a', { class: 'btn ghost small icon-only', href: '#/termine', 'aria-label': t('Termine'), title: t('Termine') }, icon('calendar')),
       h('button', { class: 'btn ghost small icon-only', type: 'button', 'aria-label': t('Darstellung'), title: t('Darstellung'),
         onClick: openLookSheet }, icon('look')),

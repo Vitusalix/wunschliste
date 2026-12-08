@@ -10,7 +10,7 @@ import { inviteText } from '../invitetext.js';
 import { makeLinkFlow } from '../linkflow.js';
 import { pushStatus, enablePush } from '../push.js';
 import { joinSection } from './joinadmin.js';
-import { ticketsSection } from './tickets.js';
+import { ticketsSection, ticketsHint } from './tickets.js';
 
 let people = null;
 let reloadAdmin = async () => {}; // of the screen that was drawn last
@@ -42,6 +42,7 @@ export function renderAdmin(rerender) {
     h('header', { class: 'page-head' },
       h('a', { class: 'back', href: '#/' }, icon('back'), t('Übersicht')),
       h('h1', null, t('Verwaltung'))),
+    ticketsHint(),
     joinSection(async () => {
       await loadPeople();
       return people;

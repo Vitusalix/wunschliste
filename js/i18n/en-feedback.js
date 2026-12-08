@@ -45,5 +45,9 @@ export default {
   'Rückmeldungen': 'Feedback',
   'Was die anderen unter „So funktioniert’s“ schreiben. Status und Antwort sehen sie dort.': 'What the others write under ‘How it works’. They see the status and reply there.',
   'Automatische Fehlermeldungen': 'Automatic error reports',
+  // the red dot at "Verwaltung" (feedback.js, views/tickets.js)
+  'neue Rückmeldungen': 'new feedback',
+  '{n} neue Rückmeldung': '{n} new piece of feedback',
+  '{n} neue Rückmeldungen': '{n} new pieces of feedback',
   'Fehler, die die App von selbst meldet, ohne Inhalte. Gleiche Fehler sind zusammengefasst.': 'Errors the app reports by itself, without any content. Identical errors are grouped.',
 };

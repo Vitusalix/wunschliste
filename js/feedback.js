@@ -1,6 +1,6 @@
 // Feedback (021): send it, read the own tickets, the dot at the "?" for an answer or a new status, and for admins the
 // ticket list. What goes along by itself: the kind of page the person came from (never whose list), device, version, language.
-import { mark, lang } from './i18n.js';
+import { mark, lang, t, tn } from './i18n.js';
 import { sb } from './supa.js';
 import { state } from './store.js';
 import { VERSION } from './version.js';
@@ -31,10 +31,12 @@ async function call(name, args) {
   return data;
 }
 
-// Sends it, then asks the mail function to tell the admins (once; a failed mail does not undo the feedback).
+// Sends it, then asks the mail and push functions to tell the admins (once; a failed one does not undo the feedback).
+// The push (028, tag 'feedback') leads to #/admin/rueckmeldungen and goes to every admin device but the writer's.
 export async function sendFeedback(kind, body) {
   const id = await call('feedback_send', { kind, body, ...feedbackContext() });
   sb.functions.invoke('mail', { body: { action: 'feedback', ticket: id } }).catch((e) => console.warn('feedback mail', e));
+  sb.functions.invoke('notify', { body: { feedback: id } }).catch((e) => console.warn('feedback push', e));
   return id;
 }
 
@@ -64,3 +66,26 @@ export const adminTickets = () => call('admin_feedback_list');
 export const adminErrors = () => call('admin_errors_list');
 export const setTicket = (ticket, status, answer) => call('admin_feedback_set', { ticket, new_status: status, new_answer: answer });
 export const setError = (error, status) => call('admin_error_set', { error, new_status: status });
+
+// ---------- the red dot at "Verwaltung" (Vitus 08.12.): feedback nobody has looked at yet, status "new" ----------
+// Asked at start and then at most every 30 s while something changes; the ticket list itself counts again after a change.
+let fresh = 0;
+let lookedAt = 0;
+const LOOK_MS = 30_000;
+export const newTickets = () => fresh;
+export const countNew = (tickets) => (tickets || []).filter((x) => x.status === 'new').length;
+export const newTicketsText = (n) => tn(n, '{n} neue Rückmeldung', '{n} neue Rückmeldungen');
+export function showNewTickets(n) {
+  fresh = n || 0;
+  document.querySelectorAll('.admin-dot').forEach((dot) => { dot.hidden = !fresh; });
+  document.querySelectorAll('.tickets-hint').forEach((hint) => {
+    hint.hidden = !fresh;
+    hint.querySelector('.tickets-hint-text').textContent = newTicketsText(fresh);
+  });
+}
+export async function lookForNewTickets(force = false) {
+  if (!state.me?.is_admin || (!force && Date.now() - lookedAt < LOOK_MS)) return;
+  lookedAt = Date.now();
+  try { showNewTickets(countNew(await adminTickets())); } catch (e) { console.warn('new tickets', e); } // without 021: no dot
+}
+export const adminDotLabel = () => t('neue Rückmeldungen');

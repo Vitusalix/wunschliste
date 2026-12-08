@@ -2,7 +2,8 @@
 // Tickets show who wrote them, so that an answer can reach the person; errors show nobody.
 import { t, tn, locale } from '../i18n.js';
 import { h, sheet, field, busy, toast, relTime } from '../ui.js';
-import { KINDS, STATUS, PAGES, adminTickets, adminErrors, setTicket, setError } from '../feedback.js';
+import { KINDS, STATUS, PAGES, adminTickets, adminErrors, setTicket, setError, newTickets, countNew, showNewTickets, newTicketsText,
+  adminDotLabel } from '../feedback.js';
 
 const OPEN = new Set(['new', 'doing']);
 const day = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
@@ -74,6 +75,16 @@ function split(items, row) {
   ];
 }
 
+// At the top of "Verwaltung": how many are new, and a jump down to them (the section is the last one).
+export function ticketsHint() {
+  return h('button', { class: 'card tickets-hint', type: 'button', hidden: !newTickets(), onClick: jumpToTickets },
+    h('span', { class: 'badge dot', 'aria-hidden': 'true' }), h('span', { class: 'tickets-hint-text' }, newTicketsText(newTickets())),
+    h('span', { class: 'tickets-hint-arrow', 'aria-hidden': 'true' }, '↓'));
+}
+export function jumpToTickets() {
+  document.getElementById('tickets')?.scrollIntoView({ block: 'start' });
+}
+
 export function ticketsSection() {
   const tickets = h('div', { class: 'stack' }, h('p', { class: 'muted' }, t('Lädt …')));
   const errors = h('div', { class: 'stack' });
@@ -81,6 +92,7 @@ export function ticketsSection() {
     try {
       const [list, errs] = await Promise.all([adminTickets(), adminErrors()]);
       tickets.replaceChildren(...split(list, (x) => ticketRow(x, reload)));
+      showNewTickets(countNew(list)); // the red dot at "Verwaltung" follows a changed status at once
       errors.replaceChildren(...split(errs, errorRow));
     } catch (e) {
       console.warn('tickets', e);
@@ -89,7 +101,7 @@ export function ticketsSection() {
   };
   reload();
   return h('section', { class: 'group stack', id: 'tickets' },
-    h('h2', null, t('Rückmeldungen')),
+    h('h2', null, t('Rückmeldungen'), ' ', h('span', { class: 'badge dot admin-dot', hidden: !newTickets() }, h('span', { class: 'visually-hidden' }, adminDotLabel()))),
     h('p', { class: 'muted' }, t('Was die anderen unter „So funktioniert’s“ schreiben. Status und Antwort sehen sie dort.')),
     tickets,
     h('h2', null, t('Automatische Fehlermeldungen')),

@@ -23,3 +23,16 @@
 .ticket-news { box-shadow: 0 0 0 2px var(--gold), var(--card-shadow); }
 .ticket select { align-self: flex-start; }
 .ticket .btn.small { align-self: flex-start; }
+
+/* The red dot for the admins while feedback is "new" (js/feedback.js): at "Verwaltung" (top left, the number of
+   people waiting stays top right), at the heading "Rückmeldungen" and in the hint at the top of the admin page. */
+.badge.dot, [data-look] .badge.dot {
+  min-width: 0; width: 12px; height: 12px; padding: 0; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--surface);
+}
+.topbar .btn > .badge.dot { top: -5px; left: -5px; right: auto; min-width: 0; width: 12px; height: 12px; padding: 0; }
+h2 > .badge.dot { vertical-align: middle; }
+.tickets-hint { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 14px; font: inherit; font-weight: 650; text-align: left; cursor: pointer; }
+.tickets-hint[hidden] { display: none; }
+.tickets-hint-text { flex: 1; }
+.tickets-hint-arrow { color: var(--accent); font-size: 1.2rem; }
+#tickets { scroll-margin-top: 76px; } /* below the sticky top bar after the jump */

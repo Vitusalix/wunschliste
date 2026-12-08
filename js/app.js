@@ -28,7 +28,8 @@ import { joinBanner, placeBanner, watchJoins } from './views/joinadmin.js';
 import { joinStatus, askedCode, settle } from './join.js';
 import { groupCodeIn } from './joinrules.js';
 import { startReports } from './errors.js';
-import { loadNews } from './feedback.js';
+import { loadNews, lookForNewTickets } from './feedback.js';
+import { jumpToTickets } from './views/tickets.js';
 import { renderNews } from './views/news.js';
 import { renderShopping } from './views/shopping.js';
 
@@ -45,7 +46,7 @@ function route() {
   // #/p/<id>/chat/<circle>: the chat of that group (a push notice links there, 023); without the group the one picked last
   if (parts[0] === 'p' && parts[1]) return { key: parts[2] === 'chat' ? `chat:${parts[1]}` : `list:${parts[1]}`, circle: parts[2] === 'chat' ? parts[3] : null };
   if (parts[0] === 'chats') return { key: 'chats' };
-  if (parts[0] === 'admin') return { key: 'admin' };
+  if (parts[0] === 'admin') return { key: 'admin', tickets: parts[1] === 'rueckmeldungen' }; // a push about new feedback
   if (parts[0] === 'hilfe') return { key: 'help' };
   if (parts[0] === 'neuigkeiten') return { key: 'news' }; // news to everyone (026), also from a push
   if (parts[0] === 'termine') return { key: 'termine' };
@@ -69,7 +70,7 @@ function markEntrance(main) {
 
 function render(force = false) {
   if (!state.me) return;
-  const { key, circle } = route();
+  const { key, circle, tickets } = route();
   if (!state.loaded) {
     root.replaceChildren(topBar(), h('div', { class: 'page' }, h('p', { class: 'muted' }, t('Lädt …'))));
     return;
@@ -99,7 +100,14 @@ function render(force = false) {
     ({ node: view, update } = mountChat(key.slice(5)));
   }
   else if (key === 'chats') view = renderChats();
-  else if (key === 'admin') view = renderAdmin(() => render(true));
+  else if (key === 'admin') {
+    view = renderAdmin(() => render(true));
+    if (tickets) { // once: the address loses it, the list of people still loading must not pull the page back down
+      history.replaceState(null, '', `${location.pathname}${location.search}#/admin`);
+      setTimeout(jumpToTickets, 0);
+      setTimeout(jumpToTickets, 900);
+    }
+  }
   else if (key === 'help') view = renderHelp();
   else if (key === 'news') view = renderNews();
   else if (key === 'termine') view = renderTermine(() => render(true));
@@ -153,6 +161,8 @@ async function enter() {
   startRealtime();
   startReports((name, args) => sb.rpc(name, args), () => state.me?.id); // errors without content (js/errors.js)
   loadNews();
+  lookForNewTickets(true); // admins: the red dot at "Verwaltung"
+  onChange(() => lookForNewTickets());
   // Tapping a chat notice while the app is open jumps to that chat.
   startWorker((hash) => { location.hash = hash; });
   if (pendingShare) goTo('#/me');
