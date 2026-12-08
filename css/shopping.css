@@ -1,17 +1,51 @@
-/* The shopping list (#/einkauf, js/views/shopping.js): what I get for whom, ticked off as bought (027) */
-.shop-progress { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; font-weight: 650; }
-.shop-progress .progress { flex: 1; margin: 0; }
+/* The shopping list (#/einkauf, js/views/shopping.js, shopcost.js): what I get for whom, ticked off as bought (027),
+   and what it costs me with my own prices and budget (029). Ticking off only makes a row quieter, nothing moves. */
+.shop-cost { display: flex; flex-direction: column; gap: 10px; padding: 14px; margin: 0 0 18px; }
+.shop-cost-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.shop-cost-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.shop-cost-label { font-size: 0.8rem; font-weight: 500; color: var(--muted); }
+.shop-cost-value { font-size: 1.25rem; font-weight: 700; overflow-wrap: anywhere; }
+.shop-cost-value.is-spent { color: var(--accent); }
+.shop-cost .progress { margin: 0; }
+.shop-cost-note { margin: 0; font-size: 0.86rem; color: var(--muted); }
+.shop-cost > .shop-budget, .shop-budget-box { border-top: 1px solid var(--line); padding-top: 10px; }
+.shop-budget-box { display: flex; flex-direction: column; gap: 8px; }
+.shop-budget { display: flex; align-items: center; gap: 10px; }
+.shop-budget .grow { flex: 1; min-width: 0; }
+.shop-budget-bar.is-over > span { background: var(--danger); }
+.shop-budget-text { margin: 0; font-weight: 650; }
+.shop-budget-text.is-over { color: var(--warn-ink); }
+
 .shop-group { margin-bottom: 18px; }
-.shop-head { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
-.shop-head h2 { flex: 1; min-width: 0; margin: 0; font: 700 1.35rem/1.15 var(--font-display); overflow-wrap: anywhere; }
+.shop-head { margin: 0 0 10px; }
+.shop-head h2 { margin: 0; }
+.shop-fold {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0; border: 0; background: none;
+  color: inherit; font: 500 1rem/1.3 var(--font-body); text-align: left; cursor: pointer;
+}
+.shop-head-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.shop-head-name { font: 700 1.35rem/1.15 var(--font-display); overflow-wrap: anywhere; }
+.shop-head-sum { font-weight: 700; white-space: nowrap; }
+.shop-fold-arrow { width: 18px; text-align: center; color: var(--accent); }
 .shop-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; color: var(--accent); text-decoration: none; }
+.shop-to-list { list-style: none; }
+
 .card.shop-item { padding: 4px 14px; }
-.shop-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; }
+.shop-line { display: flex; align-items: center; gap: 6px; }
+.shop-line > .shop-row { flex: 1; min-width: 0; }
+.shop-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; min-height: 44px; cursor: pointer; }
 .shop-row input { flex: none; margin: 1px 0 0; }
 .shop-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .shop-title { font-weight: 650; overflow-wrap: anywhere; }
 .shop-meta, .shop-pot { font-size: 0.88rem; font-weight: 500; color: var(--muted); }
 .shop-pot { color: var(--ink); }
+.shop-price { flex: none; font-size: 0.92rem; font-weight: 650; color: var(--muted); white-space: nowrap; }
+.shop-price.is-edit {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 2px 0 6px; border: 0; background: none;
+  font-family: inherit; color: var(--accent); cursor: pointer;
+}
+.shop-price .icon { width: 14px; height: 14px; }
+.shop-price.is-missing { text-decoration: underline dotted; text-underline-offset: 3px; }
 .shop-url { margin: 0 0 10px 34px; max-width: calc(100% - 34px); }
 .card.shop-item.done { background: transparent; box-shadow: none; border-style: dashed; }
 .shop-item.done .shop-title { text-decoration: line-through; color: var(--muted); }
@@ -20,3 +54,10 @@
 .shop-arrow { color: var(--accent); font-size: 1.4rem; line-height: 1; }
 .shop-given-list { margin: 6px 0 0; padding-left: 20px; color: var(--muted); }
 .shop-given-list li { padding: 3px 0; }
+
+/* "Rückgängig" in a toast (ui.js): the toast is otherwise not tappable */
+.toast.has-action { pointer-events: auto; display: flex; align-items: center; gap: 12px; text-align: left; }
+.toast-action {
+  flex: none; min-height: 40px; padding: 0 12px; border: 1px solid currentColor; border-radius: 8px; background: none;
+  color: inherit; font: inherit; font-weight: 700; cursor: pointer;
+}

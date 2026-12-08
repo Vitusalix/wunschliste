@@ -1,4 +1,5 @@
-// English: the shopping list (027; views/shopping.js, chrome.js, and the questions in views/list.js, views/ideas.js).
+// English: the shopping list (027, 029; views/shopping.js, views/shopcost.js, chrome.js, and the questions in
+// views/list.js, views/ideas.js).
 export default {
   // chrome.js
   'Einkauf': 'Shopping',
@@ -6,20 +7,46 @@ export default {
   // views/shopping.js
   'Einkaufsliste': 'Shopping list',
   'Alles, was du besorgst. Wer beschenkt wird, sieht nichts davon.': 'Everything you’re getting for others. The people they are for never see any of it.',
-  '{done} von {total} gekauft': '{done} of {total} bought',
   'Noch nichts zu besorgen': 'Nothing to get yet',
   'Tippe auf der Liste von jemandem auf „Ich besorge das“. Dann steht es hier.': 'Tap ‘I’ll get this’ on someone’s list, and it shows up here.',
   'Du gibst dazu': 'You chip in',
   'Schon verschenkt ({n})': 'Already given ({n})',
   'Für {name}': 'For {name}',
-  'Zur Liste': 'To the list',
+  '{open} von {n} noch offen': '{open} of {n} still to get',
+  'alles gekauft': 'all bought',
+  'Zur Liste von {name}': 'To {name}’s list',
   'Geschenkidee': 'Gift idea',
+  'dein Preis': 'your price',
+  'dein Anteil': 'your share',
   '{name} hat diesen Wunsch gelöscht.': '{name} deleted this wish.',
-  'gekauft': 'bought',
   'gekauft: {title}': 'bought: {title}',
+  '„{title}“ gekauft': '‘{title}’ bought',
+  '„{title}“ wieder offen': '‘{title}’ open again',
   'bezahlt': 'paid',
   'noch nicht bezahlt': 'not paid yet',
   '{name} kauft es · du gibst {amount} dazu · {paid}': '{name} buys it · you chip in {amount} · {paid}',
+  // views/shopcost.js
+  'Kosten': 'Costs',
+  'Geplant': 'Planned',
+  'Gekauft': 'Bought',
+  'Noch offen': 'Still to buy',
+  '{done} von {total} gekauft': '{done} of {total} bought',
+  '{n} ohne Preis': '{n} without a price',
+  'Bei geteilten Kosten zählt nur dein Anteil.': 'For shared costs only your share counts.',
+  'Kein Budget': 'No budget',
+  'Dein Budget': 'Your budget',
+  'Budget festlegen': 'Set a budget',
+  '{amount} über dem Budget': '{amount} over budget',
+  'Noch {amount} Luft': '{amount} left in your budget',
+  'Bitte einen Betrag zwischen 0 und 100.000 € eingeben.': 'Please enter an amount between 0 and €100,000.',
+  'Wie viel willst du insgesamt ausgeben? (€)': 'How much do you want to spend in total? (€)',
+  'Nur du siehst es. Es zählt alles auf dieser Liste, auch was du bei anderen dazugibst.': 'Only you see it. Everything on this list counts, including what you chip in for others.',
+  'Preis?': 'Price?',
+  'Preis von „{title}“ ändern: {price}': 'Change the price of ‘{title}’: {price}',
+  'Was kostet es dich? (€)': 'What does it cost you? (€)',
+  'Auf dem Wunsch steht: {price}. Nur du siehst deinen Preis, der Wunsch bleibt, wie er ist.': 'The wish says: {price}. Only you see your price; the wish stays as it is.',
+  'Nur du siehst deinen Preis, der Wunsch bleibt, wie er ist.': 'Only you see your price; the wish stays as it is.',
+  'Preis vom Wunsch nehmen': 'Use the price on the wish',
   // views/list.js, views/ideas.js
   ' Auf deiner Einkaufsliste ist es schon als gekauft abgehakt.': ' It is already ticked off as bought on your shopping list.',
   // ui.js

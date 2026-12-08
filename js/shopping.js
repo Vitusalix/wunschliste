@@ -1,56 +1,75 @@
-// "Einkaufsliste" (#/einkauf): everything I take care of, by the person it is for. Pure, so it can be tested
-// (js/shopping.test.mjs); the page is js/views/shopping.js. Only ever built from what I may see: the person a
-// present is for never gets reservations, ideas or costs for themselves (RLS), and "bought" (027) is mine alone.
-import { splitPot } from './split.js';
+// "Einkaufsliste" (#/einkauf): everything I take care of, by the person it is for, and what it costs me. Pure, so it
+// can be tested (js/shopping.test.mjs); the page is js/views/shopping.js. Only ever built from what I may see: the
+// person a present is for never gets reservations, ideas or costs for themselves (RLS); "bought" (027) and my own
+// prices and budget (029) are mine alone.
+// The order never changes when something is ticked off (Vitus 08.12.): items as I took them on, people likewise.
+import { splitPot, parseCents } from './split.js';
 
-// What a "bought" row ticks off: a reservation of a wish, or an idea I took on.
+// What a "bought" or "my price" row belongs to: a reservation of a wish, or an idea I took on.
 export const boughtKey = (row) => (row.reservation_id ? `r:${row.reservation_id}` : `g:${row.gift_id}`);
 
+// A price as typed on a wish ("ca. 25 €", "20-30 €", "ab 15 €") as cents to plan with. A span counts with its upper
+// end, which is the safe side for a budget. Another currency or no number: null ("ohne Preis").
+export function estimateCents(text) {
+  const typed = String(text ?? '').trim();
+  if (!typed || /\$|usd|dollar|£|chf/i.test(typed)) return null;
+  const amounts = [...typed.matchAll(/\d[\d.,]*/g)].map((m) => parseCents(m[0])).filter((n) => Number.isFinite(n) && n > 0);
+  return amounts.length ? Math.max(...amounts) : null;
+}
+
 /**
- * @param {{ me: string, wishes: object[], reservations: object[], gifts: object[], pots: object[], bought: object[] }} s
- * @returns {{ groups: { personId: string, items: object[] }[], chipIn: object[], given: object[], open: number, done: number }}
- *   items: { kind: 'wish'|'gift', id, key, title, price, url, recipient, bought, gone, pot }
+ * @param {{ me: string, wishes: object[], reservations: object[], gifts: object[], pots: object[], bought: object[],
+ *   myPrices?: object[] }} s
+ * @returns {{ groups: { personId, items, cents }[], chipIn: object[], given: object[], open: number, done: number,
+ *   cost: { planned, spent, unpriced } }}
+ *   items: { kind, id, key, title, price, url, recipient, bought, gone, pot, cents, source }
+ *     cents: what it costs me (null: not known); source: 'pot' (my share), 'mine' (my own price), 'wish' (estimated)
  *   chipIn: shared presents someone else buys and I give money to: { pot, recipient, title, cents, settled }
  */
-export function shoppingList({ me, wishes, reservations, gifts, pots, bought }) {
+export function shoppingList({ me, wishes, reservations, gifts, pots, bought, myPrices = [] }) {
   const ticked = new Set(bought.map(boughtKey));
+  const own = new Map(myPrices.filter((p) => p.cents != null).map((p) => [boughtKey(p), p.cents]));
   const wishOf = new Map(wishes.map((w) => [w.id, w]));
   const items = [];
   const given = [];
+  const costOf = (key, price, pot) => {
+    if (pot) return { cents: splitPot(pot).payer_cents, source: 'pot' }; // I lay out the whole, the others give back
+    if (own.has(key)) return { cents: own.get(key), source: 'mine' };
+    const cents = estimateCents(price);
+    return { cents, source: cents == null ? null : 'wish' };
+  };
 
   for (const res of reservations) {
     if (res.reserved_by !== me) continue;
     const wish = wishOf.get(res.wish_id);
     if (!wish) continue; // not mine to see (any more)
+    const key = `r:${res.id}`;
+    const pot = pots.find((p) => p.wish_id === wish.id) || null;
     const item = {
-      kind: 'wish', id: wish.id, key: `r:${res.id}`, reservation: res.id, title: wish.title, price: wish.price || null,
-      url: wish.url || null, recipient: wish.owner_id, bought: ticked.has(`r:${res.id}`), gone: Boolean(wish.deleted_at),
-      pot: pots.find((p) => p.wish_id === wish.id) || null, at: res.created_at,
+      kind: 'wish', id: wish.id, key, reservation: res.id, title: wish.title, price: wish.price || null, url: wish.url || null,
+      recipient: wish.owner_id, bought: ticked.has(key), gone: Boolean(wish.deleted_at), pot, at: res.created_at, ...costOf(key, wish.price, pot),
     };
     (wish.gifted_at ? given : items).push(item);
   }
   for (const gift of gifts) {
     if (gift.buyer_id !== me) continue;
+    const key = `g:${gift.id}`;
+    const pot = pots.find((p) => p.gift_id === gift.id) || null;
     const item = {
-      kind: 'gift', id: gift.id, key: `g:${gift.id}`, title: gift.title, price: gift.price || null, url: gift.url || null,
-      recipient: gift.recipient_id, bought: ticked.has(`g:${gift.id}`), gone: false,
-      pot: pots.find((p) => p.gift_id === gift.id) || null, at: gift.created_at,
+      kind: 'gift', id: gift.id, key, title: gift.title, price: gift.price || null, url: gift.url || null,
+      recipient: gift.recipient_id, bought: ticked.has(key), gone: false, pot, at: gift.created_at, ...costOf(key, gift.price, pot),
     };
     (gift.gifted_at ? given : items).push(item);
   }
 
-  // Still to buy first, then what is bought; inside each in the order I took them on.
-  const order = (a, b) => Number(a.bought) - Number(b.bought) || String(a.at || '').localeCompare(String(b.at || ''));
+  const when = (a, b) => String(a.at || '').localeCompare(String(b.at || ''));
   const byPerson = new Map();
-  for (const item of items) {
+  for (const item of [...items].sort(when)) {
     if (!byPerson.has(item.recipient)) byPerson.set(item.recipient, []);
     byPerson.get(item.recipient).push(item);
   }
-  const groups = [...byPerson].map(([personId, list]) => ({ personId, items: list.sort(order) }));
-  // People with something still to buy first, then by the oldest thing I took on for them.
-  const allBought = (g) => Number(g.items.every((i) => i.bought));
-  const first = (g) => g.items.map((i) => String(i.at || '')).sort()[0];
-  groups.sort((a, b) => allBought(a) - allBought(b) || first(a).localeCompare(first(b)));
+  const sum = (list) => list.reduce((s, i) => s + (i.cents || 0), 0);
+  const groups = [...byPerson].map(([personId, list]) => ({ personId, items: list, cents: sum(list) }));
 
   const chipIn = [];
   for (const pot of pots) {
@@ -64,5 +83,12 @@ export function shoppingList({ me, wishes, reservations, gifts, pots, bought }) 
       cents: line.cents, settled: Boolean(line.settled_at) });
   }
 
-  return { groups, chipIn, given, open: items.filter((i) => !i.bought).length, done: items.filter((i) => i.bought).length };
+  // What Christmas costs me: what I buy (given away already counts as bought) and what I give to others' presents.
+  const mine = [...items, ...given];
+  const cost = {
+    planned: sum(mine) + chipIn.reduce((s, c) => s + c.cents, 0),
+    spent: sum(mine.filter((i) => i.bought || given.includes(i))) + chipIn.filter((c) => c.settled).reduce((s, c) => s + c.cents, 0),
+    unpriced: items.filter((i) => i.cents == null).length,
+  };
+  return { groups, chipIn, given, open: items.filter((i) => !i.bought).length, done: items.filter((i) => i.bought).length, cost };
 }

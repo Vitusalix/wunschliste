@@ -104,16 +104,20 @@ export function plural(n, one, many) {
 }
 
 let toastTimer;
-export function toast(message, kind = 'info') {
+// action: { label, run } adds a button, e.g. "Rückgängig"; such a toast stays a little longer.
+export function toast(message, kind = 'info', action = null) {
   let box = document.getElementById('toast');
   if (!box) {
     box = h('div', { id: 'toast', role: 'status', 'aria-live': 'polite' });
     document.body.append(box);
   }
   box.textContent = message;
-  box.className = `toast show ${kind}`;
+  if (action) {
+    box.append(' ', h('button', { class: 'toast-action', type: 'button', onClick: () => { box.className = 'toast'; action.run(); } }, action.label));
+  }
+  box.className = `toast show ${kind}${action ? ' has-action' : ''}`;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { box.className = 'toast'; }, kind === 'error' ? 5000 : 2600);
+  toastTimer = setTimeout(() => { box.className = 'toast'; }, kind === 'error' || action ? 5000 : 2600);
 }
 
 // Everything filled in inside a sheet, as one comparable text (fields, ticks, pictures).
@@ -264,6 +268,7 @@ export function friendlyError(error) {
   if (/news too long/i.test(msg)) return t('Das ist zu lang: höchstens 2000 Zeichen.');
   if (/unknown news/i.test(msg)) return t('Diese Neuigkeit gibt es nicht mehr. Bitte die App neu laden.');
   // the tick "gekauft" on the shopping list (027)
+  if (/bad amount/i.test(msg)) return t('Bitte einen Betrag zwischen 0 und 100.000 € eingeben.');
   if (/not your reservation|not yours/i.test(msg)) return t('Das besorgst du nicht (mehr). Bitte die App neu laden.');
   if (/duplicate key|unique/i.test(msg)) return t('Das hat gerade schon jemand anderes übernommen.');
   if (/row-level security|permission/i.test(msg)) return t('Das ist leider nicht erlaubt.');
