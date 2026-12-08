@@ -28,7 +28,8 @@
 .shop-head-sum { font-weight: 700; white-space: nowrap; }
 .shop-fold-arrow { width: 18px; text-align: center; color: var(--accent); }
 .shop-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; color: var(--accent); text-decoration: none; }
-.shop-to-list { list-style: none; }
+.shop-to-list { list-style: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.shop-head-sum.is-over { color: var(--warn-ink); }
 
 .card.shop-item { padding: 4px 14px; }
 .shop-line { display: flex; align-items: center; gap: 6px; }

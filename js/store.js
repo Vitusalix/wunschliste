@@ -25,6 +25,7 @@ export const state = {
   bought: [], // { reservation_id, gift_id, bought_at }: what I ticked off as bought, mine alone (027, js/shopping.js)
   myPrices: [], // { reservation_id, gift_id, cents }: what a present really costs me, mine alone (029)
   myBudget: null, // cents I want to spend on Christmas, mine alone (029); null: none set
+  personBudgets: {}, // { [recipient id]: cents } what I want to spend on one person (029, Vitus 08.12.)
   loaded: false,
 };
 
@@ -115,7 +116,7 @@ export async function loadAll() {
     sb.from('news').select('id, author_id, body, tr, created_at, updated_at').order('created_at', { ascending: false }),
     sb.from('bought').select('reservation_id, gift_id, bought_at'),
     sb.from('my_prices').select('reservation_id, gift_id, cents'),
-    sb.from('my_budget').select('cents'),
+    sb.from('my_budget').select('recipient_id, cents'),
   ]);
   state.persons = must(persons);
   trReady = persons.tr;
@@ -135,7 +136,9 @@ export async function loadAll() {
   state.bought = bought.error ? [] : bought.data || []; // and for 027: a shopping list without ticks
   boughtReady = !bought.error;
   state.myPrices = myPrices.error ? [] : myPrices.data || []; // and for 029: prices only as typed on the wishes
-  state.myBudget = myBudget.error ? null : myBudget.data?.[0]?.cents ?? null;
+  const budgets = myBudget.error ? [] : myBudget.data || [];
+  state.myBudget = budgets.find((b) => !b.recipient_id)?.cents ?? null;
+  state.personBudgets = Object.fromEntries(budgets.filter((b) => b.recipient_id).map((b) => [b.recipient_id, b.cents]));
   pricesReady = !myPrices.error && !myBudget.error;
   const me = state.persons.find((p) => p.id === state.me?.id);
   if (me) state.me = me;

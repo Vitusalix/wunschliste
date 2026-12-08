@@ -5,10 +5,10 @@
 // when the page opens, never while ticking.
 import { h, icon, avatar, busy, safeUrl, hostOf, toast, friendlyError } from '../ui.js';
 import { t } from '../i18n.js';
-import { nameOf, person, actions, canBuy, myShopping } from '../store.js';
+import { nameOf, person, actions, canBuy, canPrice, myShopping, state } from '../store.js';
 import { potSummary } from './pot.js';
 import { euro } from '../split.js';
-import { costCard, priceButton } from './shopcost.js';
+import { costCard, priceButton, personBudgetButton } from './shopcost.js';
 
 const folded = new Set(); // person ids folded on this visit of the page
 
@@ -51,13 +51,21 @@ function group({ personId, items, cents }) {
   h('span', { 'aria-hidden': 'true' }, avatar(who?.display_name || '?', 'small', who?.photo_path)),
   h('span', { class: 'shop-head-text' }, h('span', { class: 'shop-head-name' }, t('Für {name}', { name: nameOf(personId) })),
     status ? h('span', { class: 'shop-meta' }, status) : null),
-  cents ? h('span', { class: 'shop-head-sum' }, euro(cents)) : null,
+  headSum(personId, cents),
   h('span', { class: 'shop-fold-arrow', 'aria-hidden': 'true' }, isFolded ? '▸' : '▾'));
   return h('section', { class: 'group shop-group' },
     h('div', { class: 'shop-head' }, h('h2', null, fold)), // not straight in .group: no ornaments around a button
     h('ul', { class: 'cards', id: listId, hidden: isFolded }, items.map(itemCard),
       who ? h('li', { class: 'shop-to-list' }, h('a', { class: 'shop-link', href: `#/p/${personId}` },
-        t('Zur Liste von {name}', { name: who.display_name }), ' ›')) : null));
+        t('Zur Liste von {name}', { name: who.display_name }), ' ›'), personBudgetButton(personId, who.display_name)) : null));
+}
+
+// "49,99 €", or with a budget for this person "49,99 € von 60 €" (red when it is more).
+function headSum(personId, cents) {
+  const budget = canPrice() ? state.personBudgets[personId] ?? null : null;
+  if (budget == null) return cents ? h('span', { class: 'shop-head-sum' }, euro(cents)) : null;
+  return h('span', { class: `shop-head-sum${cents > budget ? ' is-over' : ''}` },
+    t('{amount} von {budget}', { amount: euro(cents), budget: euro(budget) }));
 }
 
 function itemCard(item) {

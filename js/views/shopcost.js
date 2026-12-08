@@ -73,6 +73,17 @@ function openBudget() {
   });
 }
 
+// A budget for one person, at the end of their presents; the head of the group shows how far it goes.
+export function personBudgetButton(personId, name) {
+  if (!canPrice()) return null;
+  const cents = state.personBudgets[personId] ?? null;
+  return h('button', { class: 'btn ghost small shop-person-budget', type: 'button', onClick: () => amountSheet({
+    title: t('Budget für {name}', { name }), label: t('Wie viel willst du für {name} ausgeben? (€)', { name }), value: cents,
+    hint: t('Nur du siehst es. Es zählt, was du für {name} besorgst, mit deinem Anteil bei geteilten Kosten.', { name }),
+    clearLabel: t('Kein Budget'), save: (value) => actions.setMyBudget(value, personId),
+  }) }, icon('pen'), cents == null ? t('Budget für {name} festlegen', { name }) : t('Budget für {name}: {amount}', { name, amount: euro(cents) }));
+}
+
 // The price at the right of a present: tap to say what it really costs me. Shared costs are changed under "Kosten teilen".
 export function priceButton(item) {
   const text = item.cents == null ? t('Preis?') : item.source === 'wish' ? t('ca. {price}', { price: euro(item.cents) }) : euro(item.cents);

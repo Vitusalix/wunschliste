@@ -47,6 +47,12 @@ export default {
   'Auf dem Wunsch steht: {price}. Nur du siehst deinen Preis, der Wunsch bleibt, wie er ist.': 'The wish says: {price}. Only you see your price; the wish stays as it is.',
   'Nur du siehst deinen Preis, der Wunsch bleibt, wie er ist.': 'Only you see your price; the wish stays as it is.',
   'Preis vom Wunsch nehmen': 'Use the price on the wish',
+  'Budget für {name}': 'Budget for {name}',
+  'Wie viel willst du für {name} ausgeben? (€)': 'How much do you want to spend on {name}? (€)',
+  'Nur du siehst es. Es zählt, was du für {name} besorgst, mit deinem Anteil bei geteilten Kosten.': 'Only you see it. What you get for {name} counts, with your share of shared costs.',
+  'Budget für {name} festlegen': 'Set a budget for {name}',
+  'Budget für {name}: {amount}': 'Budget for {name}: {amount}',
+  '{amount} von {budget}': '{amount} of {budget}',
   // views/list.js, views/ideas.js
   ' Auf deiner Einkaufsliste ist es schon als gekauft abgehakt.': ' It is already ticked off as bought on your shopping list.',
   // ui.js

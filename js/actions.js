@@ -190,7 +190,7 @@ export const actions = {
   // Shopping list (029): what a present really costs me (null: the price on the wish again), and my budget. Only I see them.
   setMyPrice: (item, cents) => act(sb.rpc('set_my_price', item.kind === 'wish'
     ? { reservation: item.reservation, cents } : { gift: item.id, cents })),
-  setMyBudget: (cents) => act(sb.rpc('set_my_budget', { cents })),
+  setMyBudget: (cents, recipient = null) => act(sb.rpc('set_my_budget', recipient ? { cents, recipient } : { cents })),
   // Admin (026): a note to everyone, new (id null) or changed. Resolves with its id; the translation follows.
   saveNews: async (body, id = null) => {
     refusePersonal(body);
