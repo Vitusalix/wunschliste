@@ -7,8 +7,9 @@ export const VOICE_BODY = '🎤'; // the text of a message that is only a record
 export const MAX_MS = 120_000; // two minutes, the server allows no more
 export const BITS = 64_000; // about 1 MB for two minutes; the bucket takes 3 MB
 
-// First what plays everywhere (AAC in mp4: iPhone and Android), then Opus in webm or ogg.
-const TYPES = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+// First what plays everywhere (AAC in mp4), then Opus in webm. A bare audio/mp4 only after that: Chrome may put Opus in
+// it, and iPhones do not play Opus in mp4 (iPhone check 12.12., iOS 26.5: mp4/AAC and webm/Opus yes, mp4/Opus no).
+const TYPES = ['audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
 export const pickType = (isSupported) => TYPES.find((type) => { try { return isSupported(type); } catch { return false; } }) || '';
 
 // "audio/webm;codecs=opus" -> "audio/webm": the bucket knows the types without codecs.
