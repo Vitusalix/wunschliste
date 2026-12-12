@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pickType, baseType, extOf, audioPath, clock, clampMs, isVoice, isVoiceOnly, MAX_MS } from './voice.js';
 
-test('the format: AAC in mp4 first (plays on iPhones and Android), else Opus', () => {
-  assert.equal(pickType((x) => ['audio/mp4', 'audio/webm'].includes(x)), 'audio/mp4');
+test('the format: AAC in mp4 first (plays on iPhones and Android), else Opus in webm, a bare mp4 only after that', () => {
+  assert.equal(pickType((x) => ['audio/mp4', 'audio/webm'].includes(x)), 'audio/webm');
+  assert.equal(pickType((x) => x === 'audio/mp4'), 'audio/mp4'); // an older Safari
   assert.equal(pickType((x) => x.startsWith('audio/webm')), 'audio/webm;codecs=opus');
   assert.equal(pickType((x) => x === 'audio/mp4;codecs=mp4a.40.2' || x === 'audio/webm'), 'audio/mp4;codecs=mp4a.40.2');
   assert.equal(pickType(() => false), '');
