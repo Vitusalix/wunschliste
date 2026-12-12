@@ -39,7 +39,16 @@ http.createServer((req, res) => {
     if (!url.pathname.startsWith('/now/') || !full.startsWith(APP + path.sep) || file.startsWith('.')) throw new Error('outside');
     let body = file === 'js/config.js' ? CONFIG : fs.readFileSync(file === 'js/fake-client.js' ? path.join(import.meta.dirname, 'fake-client.js') : full);
     if (file === 'index.html') body = String(body).replace('<script src="js/look.js">', `${SHIM}<script src="js/look.js">`);
-    res.writeHead(200, { 'Content-Type': TYPES[file.split('.').pop()] || 'text/plain', 'Cache-Control': 'no-store', 'Content-Security-Policy': CSP });
+    const type = TYPES[file.split('.').pop()] || 'text/plain';
+    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (url.searchParams.has('range') && range) { // byte ranges, as the storage of the real server answers them (Safari wants them for audio)
+      const size = body.length, start = range[1] ? Number(range[1]) : size - Number(range[2]);
+      const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+      res.writeHead(206, { 'Content-Type': type, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1, 'Cache-Control': 'no-store' });
+      res.end(body.subarray(start, end + 1));
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store', 'Content-Security-Policy': CSP, ...(url.searchParams.has('range') ? { 'Accept-Ranges': 'bytes' } : {}) });
     res.end(body);
   } catch { res.writeHead(404); res.end('not found'); }
 }).listen(PORT, '127.0.0.1', () => console.log('server ready'));
