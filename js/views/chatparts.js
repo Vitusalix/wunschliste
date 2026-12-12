@@ -5,6 +5,8 @@ import { state, person, nameOf, reservationOf, messageById, wishById } from '../
 import { wishImage, pathsOf } from '../images.js';
 import { showWish } from '../nav.js';
 import { trSwitch } from '../trview.js';
+import { isVoice, isVoiceOnly } from '../voice.js';
+import { voicePlayer } from './voiceplay.js';
 
 const URL_RE = /\bhttps?:\/\/[^\s<>"']+|\bwww\.[a-z0-9-]+\.[^\s<>"']+/gi;
 
@@ -30,6 +32,9 @@ function shortLink(href) {
   const shown = hostOf(href) + rest;
   return shown.length > 38 ? `${shown.slice(0, 36)}…` : shown;
 }
+
+// What a message says in a line (lists, quotes): a recording as "🎤 Sprachnachricht".
+export const messageText = (message) => (isVoiceOnly(message) ? `🎤 ${t('Sprachnachricht')}` : message?.body || '');
 
 export function snippet(text, max = 70) {
   const flat = String(text || '').replace(/\s+/g, ' ').trim();
@@ -76,7 +81,7 @@ function quote(message) {
     setTimeout(() => target.classList.remove('flash'), 1600);
   } },
   h('span', { class: 'quote-name' }, nameOf(original.author_id)),
-  h('span', { class: 'quote-text' }, snippet(original.body, 90)));
+  h('span', { class: 'quote-text' }, snippet(messageText(original), 90)));
 }
 
 // Messages of one person in a row are one group (06.12.2026, Vitus: A + C): name and picture only above the first.
@@ -97,8 +102,9 @@ export function bubble(message, onTap, first = true) {
   h('div', { class: first ? 'bubble-meta' : 'bubble-meta visually-hidden' }, name, ' · ', relTime(message.created_at)),
   message.reply_to ? quote(message) : null,
   wish ? wishRef(wish) : null,
-  h('div', { class: 'bubble-text' }, linkify(message.body)),
-  trSwitch('messages', message));
+  isVoice(message) ? voicePlayer(message) : null,
+  isVoiceOnly(message) ? null : h('div', { class: 'bubble-text' }, linkify(message.body)),
+  isVoiceOnly(message) ? null : trSwitch('messages', message));
   body.addEventListener('click', (event) => {
     if (event.target.closest('a, button')) return;
     onTap(message);

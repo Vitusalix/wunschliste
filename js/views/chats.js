@@ -3,7 +3,7 @@ import { t, mark } from '../i18n.js';
 import { h, icon, avatar, relTime, busy, toast } from '../ui.js';
 import { chatSummaries, nameOf } from '../store.js';
 import { pushStatus, enablePush, disablePush } from '../push.js';
-import { snippet } from './chatparts.js';
+import { snippet, messageText } from './chatparts.js';
 import { groupOf } from '../chatgroups.js';
 
 let lastStatus = null; // shown right away on re-render, refreshed in the background
@@ -25,7 +25,7 @@ export function renderChats() {
 
 function chatRow({ person, last, unread }) {
   const group = groupOf(last); // with a chat per group: where the last message is
-  const line = last ? `${group ? `${group} · ` : ''}${nameOf(last.author_id)}: ${snippet(last.body, 60)}` : t('Noch keine Nachrichten');
+  const line = last ? `${group ? `${group} · ` : ''}${nameOf(last.author_id)}: ${snippet(messageText(last), 60)}` : t('Noch keine Nachrichten');
   return h('li', null,
     h('a', { class: `card person-card chat-row ${unread ? 'has-unread' : ''}`, href: `#/p/${person.id}/chat` },
       avatar(person.display_name, '', person.photo_path),

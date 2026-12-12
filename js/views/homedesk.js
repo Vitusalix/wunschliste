@@ -10,7 +10,7 @@ import { showWish } from '../nav.js';
 import { pickWish } from '../listbar.js';
 import { sortWishes } from '../listview.js';
 import { arrange, tally, wishCount } from '../orview.js';
-import { snippet } from './chatparts.js';
+import { snippet, messageText } from './chatparts.js';
 import { hasMoney, moneyMeta } from './money.js';
 import { yearCard } from './yearcheck.js';
 import { groupBlock } from './homegroups.js';
@@ -89,7 +89,7 @@ function chatTile() {
   return tile('bento-chat', t('Letzte Nachrichten'), last.length
     ? h('div', { class: 'bento-talk' }, last.map((m) => h('a', { class: 'bento-msg', href: `#/p/${m.list_owner_id}/chat` },
       h('span', { class: 'muted small' }, t('Liste von {name}', { name: person(m.list_owner_id)?.display_name || t('jemand') })),
-      h('span', null, h('strong', null, `${nameOf(m.author_id)}: `), snippet(m.body, 90)))))
+      h('span', null, h('strong', null, `${nameOf(m.author_id)}: `), snippet(messageText(m), 90)))))
     : h('p', { class: 'muted' }, t('Noch keine Nachrichten.')));
 }
 
