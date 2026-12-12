@@ -1,4 +1,5 @@
-// Push notices. Since migration 023 there is one chat per list and circle; since 026 there are news from an admin.
+// Push notices. Since migration 023 there is one chat per list and circle; since 026 there are news from an admin;
+// since 030 a chat message may be a recording (needs 030 on the server: audio_path).
 // { key: true }      -> { publicKey } so a device can subscribe
 // { message: <id> }  -> notifies everyone who may read that chat (the members of its circle), except the author.
 //                       Once per message. Never sent to the list owner.
@@ -99,9 +100,9 @@ async function deliver(admin: any, subs: Sub[], payloadFor: (person: string) => 
 // deno-lint-ignore no-explicit-any
 async function chatPush(admin: any, me: string, id: string) {
   // Only the author may trigger it, only for a fresh message, and only once.
-  const message = must(await admin.from('messages').select('id, list_owner_id, author_id, circle_id, created_at')
+  const message = must(await admin.from('messages').select('id, list_owner_id, author_id, circle_id, created_at, audio_path')
     .eq('id', id).maybeSingle()) as
-    { id: string; list_owner_id: string; author_id: string; circle_id: string; created_at: string } | null;
+    { id: string; list_owner_id: string; author_id: string; circle_id: string; created_at: string; audio_path: string | null } | null;
   if (!message || message.author_id !== me) return json({ error: 'not your message' }, 403);
   if (Date.now() - new Date(message.created_at).getTime() > MAX_AGE_MS) return json({ sent: 0, reason: 'old' });
   const { error: claimError } = await admin.from('push_sent').insert({ message_id: message.id });
@@ -134,7 +135,8 @@ async function chatPush(admin: any, me: string, id: string) {
     circleName = found?.name ?? '';
   }
   const payloadFor = (person: string): Payload => ({
-    ...chatNotice(who.lang(person), who.name(owner), who.name(message.author_id), several.has(person) ? circleName : ''),
+    ...chatNotice(who.lang(person), who.name(owner), who.name(message.author_id), several.has(person) ? circleName : '',
+      !!message.audio_path),
     url: `#/p/${owner}/chat/${circle}`,
     tag: `chat-${owner}-${circle}`,
   });

@@ -3,7 +3,8 @@
 // { action: 'invite', code, addresses, lang }  -> the group link to up to 10 typed-in addresses (admin of that circle; not stored)
 // { action: 'announce', event }          -> "something new" to the circle of a new event (admin, once per event)
 // { action: 'remind' }                   -> the reminders due today, and to the admins the errors since the last time (021),
-//                                           only if there were any; needs no sign-in, because each goes out only once anyway
+//                                           only if there were any; needs no sign-in, because each goes out only once anyway.
+//                                           The same daily run removes chat recordings no message points to (030).
 // { action: 'feedback', ticket }         -> "new feedback" to the admins, once per ticket, only by the device that wrote it (021)
 // The account: secrets SMTP_USER and SMTP_PASS (a Gmail app password), set by hand in Supabase, never in the repo.
 // Language: code and invitation as the device asks (its own language, or the one picked for the invitation); announcements
@@ -63,6 +64,19 @@ async function adminAddresses(admin: any): Promise<{ mail: string; lang: string 
   return data as { mail: string; lang: string }[];
 }
 
+// Recordings no chat message points to any more (030), a day old at least; nothing before 030 is on the server.
+// The database may not delete stored files itself, so this daily run does it through the Storage API.
+// deno-lint-ignore no-explicit-any
+async function audioCleanup(admin: any): Promise<number> {
+  const { data, error } = await admin.rpc('chat_audio_orphans');
+  if (error) { console.warn('chat_audio_orphans failed', error.code); return 0; }
+  const paths = data as string[];
+  if (!paths.length) return 0;
+  const { data: gone, error: removeError } = await admin.storage.from('chat-audio').remove(paths);
+  if (removeError) { console.warn('chat audio cleanup failed', removeError.message); return 0; }
+  return (gone ?? []).length;
+}
+
 // The errors since the last daily mail, to the admins; nothing when there were none (or 021 is not on the server yet).
 // deno-lint-ignore no-explicit-any
 async function errorDigest(admin: any, today: ReturnType<typeof berlinDay>): Promise<number> {
@@ -93,7 +107,7 @@ Deno.serve(async (req) => {
       const langs = await langsOf(admin, due.map((d) => d.mail));
       const today = berlinDay();
       const sent = await send(due.map((d) => remindMail(d.mail, d.weeks, today, langs.get(d.mail))));
-      return json({ sent, errors: await errorDigest(admin, today) });
+      return json({ sent, errors: await errorDigest(admin, today), audio_removed: await audioCleanup(admin) });
     }
 
     // Everything else only for a signed-in device, and the database checks the rest as that device.
