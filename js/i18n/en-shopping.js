@@ -53,6 +53,13 @@ export default {
   'Budget für {name} festlegen': 'Set a budget for {name}',
   'Budget für {name}: {amount}': 'Budget for {name}: {amount}',
   '{amount} von {budget}': '{amount} of {budget}',
+  // views/shopfree.js
+  'Noch frei bei den anderen': 'Still free on the others’ lists',
+  'Wünsche, die noch niemand besorgt.': 'Wishes nobody is getting yet.',
+  'alles vergeben ✓': 'all taken ✓',
+  '{free} von {n} Wunsch noch frei': '{free} of {n} wish still free',
+  '{free} von {n} Wünschen noch frei': '{free} of {n} wishes still free',
+  '{n} frei': '{n} free',
   // views/list.js, views/ideas.js
   ' Auf deiner Einkaufsliste ist es schon als gekauft abgehakt.': ' It is already ticked off as bought on your shopping list.',
   // ui.js

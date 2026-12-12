@@ -2,13 +2,14 @@
 // the person it is for, with a tick "gekauft" (027) and what it costs me (views/shopcost.js, 029), all of it only for
 // me. What it lists: js/shopping.js. The people the presents are for never see any of it.
 // Ticking off moves nothing (Vitus 08.12.): it only looks quieter. People whose presents are all bought start folded
-// when the page opens, never while ticking.
+// when the page opens, never while ticking. At the bottom: what is still free on the lists of the others (shopfree.js).
 import { h, icon, avatar, busy, safeUrl, hostOf, toast, friendlyError } from '../ui.js';
 import { t } from '../i18n.js';
 import { nameOf, person, actions, canBuy, canPrice, myShopping, state } from '../store.js';
 import { potSummary } from './pot.js';
 import { euro } from '../split.js';
 import { costCard, priceButton, personBudgetButton } from './shopcost.js';
+import { freeSection } from './shopfree.js';
 
 const folded = new Set(); // person ids folded on this visit of the page
 
@@ -31,7 +32,8 @@ export function renderShopping() {
     list.given.length ? h('details', { class: 'gifted shop-given' },
       h('summary', null, t('Schon verschenkt ({n})', { n: list.given.length })),
       h('ul', { class: 'shop-given-list' }, list.given.map((item) =>
-        h('li', null, t('{title} für {name}', { title: item.title, name: nameOf(item.recipient) }))))) : null);
+        h('li', null, t('{title} für {name}', { title: item.title, name: nameOf(item.recipient) }))))) : null,
+    freeSection());
 }
 
 function group({ personId, items, cents }) {

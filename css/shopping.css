@@ -1,5 +1,6 @@
 /* The shopping list (#/einkauf, js/views/shopping.js, shopcost.js): what I get for whom, ticked off as bought (027),
-   and what it costs me with my own prices and budget (029). Ticking off only makes a row quieter, nothing moves. */
+   and what it costs me with my own prices and budget (029). Ticking off only makes a row quieter, nothing moves.
+   At the bottom what is still free on the lists of the others (views/shopfree.js). */
 .shop-cost { display: flex; flex-direction: column; gap: 10px; padding: 14px; margin: 0 0 18px; }
 .shop-cost-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .shop-cost-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -55,6 +56,20 @@
 .shop-arrow { color: var(--accent); font-size: 1.4rem; line-height: 1; }
 .shop-given-list { margin: 6px 0 0; padding-left: 20px; color: var(--muted); }
 .shop-given-list li { padding: 3px 0; }
+
+/* "Noch frei bei den anderen" (views/shopfree.js): who has nothing free left stands there quietly */
+.shop-free { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--line); }
+.shop-free > h2 { margin: 0 0 4px; }
+.shop-free-note { margin: 0 0 10px; font-size: 0.9rem; color: var(--muted); }
+a.card.shop-free-row { gap: 12px; min-height: 60px; padding: 10px 14px; color: inherit; text-decoration: none; }
+.shop-free-row .grow { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.shop-free-name { font-weight: 650; overflow-wrap: anywhere; }
+.shop-free-row .progress { margin-top: 3px; }
+.shop-free-count { flex: none; font-weight: 700; color: var(--free); white-space: nowrap; }
+.card.shop-free-row.is-quiet { background: transparent; box-shadow: none; border-style: dashed; }
+.shop-free-row.is-quiet .shop-free-name { color: var(--muted); }
+.shop-free-row.is-quiet .avatar { opacity: 0.6; }
+.shop-free-row.is-empty .shop-meta { font-style: italic; }
 
 /* "Rückgängig" in a toast (ui.js): the toast is otherwise not tappable */
 .toast.has-action { pointer-events: auto; display: flex; align-items: center; gap: 12px; text-align: left; }

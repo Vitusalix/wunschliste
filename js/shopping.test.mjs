@@ -1,7 +1,7 @@
 // node js/shopping.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shoppingList, boughtKey, estimateCents } from './shopping.js';
+import { shoppingList, boughtKey, estimateCents, stillFree } from './shopping.js';
 
 const at = (min) => `2026-12-08T12:${String(min).padStart(2, '0')}:00.000+00:00`;
 const base = () => ({
@@ -109,4 +109,19 @@ test('shared costs: my own presents carry their pot, others\' presents I give to
 test('nothing taken on: an empty list', () => {
   const list = shoppingList({ me: 'me', wishes: [], reservations: [], gifts: [], pots: [], bought: [] });
   assert.deepEqual(list, { groups: [], chipIn: [], given: [], open: 0, done: 0, cost: { planned: 0, spent: 0, unpriced: 0 } });
+});
+
+test('still free: an or-group counts once, taken as soon as one of its wishes is; the order stays', () => {
+  const wishes = {
+    anna: [{ id: 'a1' }, { id: 'a2', or_group: 'x' }, { id: 'a3', or_group: 'x' }, { id: 'a4' }],
+    ben: [{ id: 'b1' }],
+    cara: [],
+  };
+  const taken = new Set(['a3', 'b1']);
+  const people = [{ id: 'ben' }, { id: 'anna' }, { id: 'cara' }];
+  assert.deepEqual(stillFree(people, (id) => wishes[id], (w) => taken.has(w.id)), [
+    { id: 'ben', total: 1, free: 0 },
+    { id: 'anna', total: 3, free: 2 },
+    { id: 'cara', total: 0, free: 0 },
+  ]);
 });

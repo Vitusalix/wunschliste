@@ -4,6 +4,17 @@
 // prices and budget (029) are mine alone.
 // The order never changes when something is ticked off (Vitus 08.12.): items as I took them on, people likewise.
 import { splitPot, parseCents } from './split.js';
+import { arrange, tally } from './orview.js';
+
+// "Noch frei bei den anderen" (Vitus 12.12.: variant A, under my own things): per person how many wishes nobody takes
+// care of yet. An or-group counts once and is taken as soon as one of its wishes is: the same count as on the overview.
+// The people stay in the order given, nothing moves when something gets taken.
+export function stillFree(people, wishesOf, isTaken) {
+  return people.map((p) => {
+    const { taken, total } = tally(arrange(wishesOf(p.id)), isTaken);
+    return { id: p.id, total, free: total - taken };
+  });
+}
 
 // What a "bought" or "my price" row belongs to: a reservation of a wish, or an idea I took on.
 export const boughtKey = (row) => (row.reservation_id ? `r:${row.reservation_id}` : `g:${row.gift_id}`);
