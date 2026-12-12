@@ -57,7 +57,7 @@ begin
 
   -- ---------- rights and bucket ----------
   select count(*) into n from storage.buckets b
-  where b.id = 'chat-audio' and not b.public and b.file_size_limit = 2097152 and 'audio/webm' = any (b.allowed_mime_types)
+  where b.id = 'chat-audio' and not b.public and b.file_size_limit = 3145728 and 'audio/webm' = any (b.allowed_mime_types)
     and 'audio/mp4' = any (b.allowed_mime_types) and not 'image/jpeg' = any (b.allowed_mime_types);
   perform private.test_check(n = 1, 'the bucket is not private, small and audio only');
   perform private.test_check(not has_function_privilege('authenticated', 'public.chat_audio_orphans()', 'EXECUTE')
@@ -104,7 +104,8 @@ begin
   set local role authenticated;
   perform private.test_as(uB);
   perform private.test_check(private.test_do(format('insert into storage.objects (bucket_id, name) values (%L, %L)',
-    'chat-audio', cF || '/' || pA || '/' || pB || '/many.webm')) like '!%', 'Ben uploads a 31st recording today');
+    'chat-audio', cF || '/' || pA || '/' || pB || '/many.webm')) = '!too many voice messages',
+    'Ben uploads a 31st recording today');
   reset role;
 
   -- ---------- messages with a recording ----------

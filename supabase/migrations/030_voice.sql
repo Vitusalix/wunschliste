@@ -2,7 +2,8 @@
 -- is only a recording has the text "🎤", so older app versions still show something.
 -- The recording lies in the private bucket chat-audio as "<circle>/<list owner>/<author>/<file>". Whoever may read the
 -- message hears it, nobody else: never the list owner, and nobody once the message is gone or they left the circle.
--- Authors may always reach their own files (to delete them). At most 2 MB and 2 minutes, audio only, 30 a day per device.
+-- Authors may always reach their own files (to delete them). At most 3 MB (an iPhone may record AAC at 128 kbit/s) and
+-- 2 minutes, audio only, 30 a day per device; the 31st upload of a day fails with 'too many voice messages'.
 -- The database cannot delete stored files itself: the app deletes the file with its message, and once a day the mail
 -- function removes files that no message points to any more (chat_audio_orphans). There is no translation for audio.
 
@@ -17,7 +18,7 @@ alter table private.report_quota add constraint report_quota_kind_check
   check (kind in ('feedback', 'error', 'new_error', 'audio'));
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('chat-audio', 'chat-audio', false, 2097152,
+values ('chat-audio', 'chat-audio', false, 3145728,
   array['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/aac', 'audio/x-m4a'])
 on conflict (id) do nothing;
 
@@ -49,7 +50,8 @@ begin
     return false;
   end if;
   if not private.sees_gift(f[2]::uuid, f[1]::uuid) then return false; end if;
-  return private.report_spend('audio', 30);
+  if not private.report_spend('audio', 30) then raise exception 'too many voice messages'; end if;
+  return true;
 end;
 $$;
 
