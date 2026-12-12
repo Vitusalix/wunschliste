@@ -50,9 +50,9 @@ try {
   r.context = ctx.state;
   for (const file of ANDROID) r[`decode ${file}`] = await decode(await (await fetch(file)).arrayBuffer());
   // as in the app after loading: a whole file in memory (this test server answers no byte ranges, Safari wants them)
-  const types = { webm: 'audio/webm', m4a: 'audio/mp4', mp4: 'audio/mp4' };
+  const mime = { webm: 'audio/webm', m4a: 'audio/mp4', mp4: 'audio/mp4' };
   for (const file of ANDROID) {
-    const blob = new Blob([await (await fetch(file)).arrayBuffer()], { type: types[file.split('.').pop()] });
+    const blob = new Blob([await (await fetch(file)).arrayBuffer()], { type: mime[file.split('.').pop()] });
     r[`blob ${file}`] = await meta(URL.createObjectURL(blob));
   }
   for (const file of ANDROID) r[`ranged ${file}`] = await meta(`${file}?range=1`); // like the bucket: byte ranges
