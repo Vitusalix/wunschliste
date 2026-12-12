@@ -10,7 +10,7 @@ import { celebrate } from '../fx.js';
 import { shownPrice } from '../price.js';
 import { wishSection, isSlim, slimRow, wishNo, detailTitle } from '../listbar.js';
 import { arrange, tally, groupState } from '../orview.js';
-import { snippet } from './chatparts.js';
+import { snippet, messageText } from './chatparts.js';
 import { ideasSection } from './ideas.js';
 import { wishPotBlock, potLoss } from './pot.js';
 import { trSwitch } from '../trview.js';
@@ -186,7 +186,7 @@ function giverDetail(wish, n) {
       wish.price ? h('div', { class: 'wish-price' }, shownPrice(wish.price)) : null, wishMore(wish), status, chat),
     h('div', { class: 'detail-talk' },
       h('h3', null, t('Im Chat zur Liste von {name}', { name: nameOf(wish.owner_id) })),
-      talk.length ? talk.map((m) => h('p', null, h('strong', null, `${nameOf(m.author_id)}: `), snippet(m.body, 140)))
+      talk.length ? talk.map((m) => h('p', null, h('strong', null, `${nameOf(m.author_id)}: `), snippet(messageText(m), 140)))
         : h('p', { class: 'muted' }, t('Noch keine Nachrichten.')),
       h('a', { class: 'btn ghost small', href: `#/p/${wish.owner_id}/chat` }, t('Zum Chat')))];
 }

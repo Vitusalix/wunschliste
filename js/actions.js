@@ -3,8 +3,11 @@ import { sb } from './supa.js';
 import { refusePersonal } from './ownlink.js';
 import { orJoin } from './orgroup.js';
 import { removeImages } from './images.js';
+import { audioPath, clampMs, isVoiceOnly, VOICE_BODY } from './voice.js';
 import { catchUp, translateFields, translateRows } from './translate.js';
 import { state, must, loadAll, raw, TR_FIELDS, canTranslate, scheduleReload, showAll, emit, originals, showSent } from './store.js';
+
+const AUDIO_BUCKET = 'chat-audio';
 
 async function act(promise) {
   must(await promise);
@@ -59,7 +62,7 @@ async function catchUpMine() {
   let saved = 0;
   saved += await catchUp(raw.wishes.filter((w) => w.owner_id === me && !w.deleted_at).filter(fresh('wishes')), TR_FIELDS.wishes,
     async (row, tr) => must(await sb.from('wishes').update({ tr: merged(row, tr) }).eq('id', row.id)));
-  saved += await catchUp(raw.messages.filter((m) => m.author_id === me && !m.tr).filter(fresh('messages')), TR_FIELDS.messages,
+  saved += await catchUp(raw.messages.filter((m) => m.author_id === me && !m.tr && !isVoiceOnly(m)).filter(fresh('messages')), TR_FIELDS.messages,
     async (row, tr) => must(await SET_TR.messages(row.id, tr)));
   saved += await catchUp(raw.news.filter((n) => n.author_id === me && !n.tr).filter(fresh('news')), TR_FIELDS.news,
     async (row, tr) => must(await SET_TR.news(row.id, tr)));
@@ -140,7 +143,23 @@ export const actions = {
     translateLater(row);
     return row.id;
   },
-  deleteMessage: (id) => act(sb.from('messages').delete().eq('id', id)),
+  // A voice message (030): first the recording into my own folder of this chat, then the message pointing at it. If the
+  // message cannot be saved, the file goes again (whatever is left over, the server clears away daily).
+  sendVoice: async (listOwnerId, { blob, ms, type }, extra = {}) => {
+    const path = audioPath({ circle: extra.circle_id, owner: listOwnerId, me: state.me.id, type, name: crypto.randomUUID() });
+    must(await sb.storage.from(AUDIO_BUCKET).upload(path, blob, { contentType: type }));
+    const res = await sb.from('messages').insert({ list_owner_id: listOwnerId, author_id: state.me.id, body: VOICE_BODY,
+      audio_path: path, audio_ms: clampMs(ms), ...extra }).select('*').single();
+    if (res.error) sb.storage.from(AUDIO_BUCKET).remove([path]).catch(() => {});
+    const row = must(res);
+    showSent(row); // no translation: there is no text
+    return row.id;
+  },
+  deleteMessage: async (id) => {
+    const path = raw.messages.find((m) => m.id === id && m.author_id === state.me.id)?.audio_path;
+    await act(sb.from('messages').delete().eq('id', id));
+    if (path) sb.storage.from(AUDIO_BUCKET).remove([path]).catch(() => {}); // if not, the server clears it away
+  },
   // Gift ideas: only through the functions of 016. fields: { title, url, price, note, image_paths }.
   // The translation goes on after the idea is there (gift_set_tr); if that fails, it is caught up on later.
   addGift: async (circle, recipient, fields) => {

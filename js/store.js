@@ -5,6 +5,7 @@ import { sortWishes } from './listview.js';
 import { langOf, localize } from './trtext.js';
 import { readerFill, withKeptHere } from './translate.js';
 import { catchUpSoon } from './actions.js';
+import { isVoiceOnly } from './voice.js';
 
 export * from './storeread.js';
 export { actions } from './actions.js';
@@ -84,6 +85,19 @@ async function withCircle(load) {
   return res;
 }
 
+// Voice messages (030, messages.audio_path/audio_ms): null not known yet, true there, false not yet on the server.
+let voiceCols = null;
+export const canVoice = () => voiceCols === true;
+async function withVoice(load) {
+  if (voiceCols !== false) {
+    const res = await load(', audio_path, audio_ms');
+    if (!res.error) { voiceCols = true; return res; }
+  }
+  const res = await load('');
+  if (!res.error) voiceCols = false;
+  return res;
+}
+
 // Whether the server knows children and caretakers (025); before that nobody can be made one.
 let careReady = false;
 export const canCare = () => careReady;
@@ -107,8 +121,8 @@ export async function loadAll() {
     sb.from('circle_members').select('circle_id, person_id'),
     sb.from('wishes').select('*').order('created_at'),
     sb.from('reservations').select('id, wish_id, reserved_by, created_at'),
-    withCircle((more) => withTr((cols) => sb.from('messages').select(cols).order('created_at', { ascending: false }).limit(1000),
-      `id, list_owner_id, author_id, body, reply_to, wish_id, created_at${more}`, 'tr')),
+    withVoice((voice) => withCircle((more) => withTr((cols) => sb.from('messages').select(cols).order('created_at', { ascending: false }).limit(1000),
+      `id, list_owner_id, author_id, body, reply_to, wish_id, created_at${more}${voice}`, 'tr'))),
     sb.rpc('gift_list'),
     sb.rpc('pot_list'),
     trReady === false ? { data: [] } : sb.rpc('gift_tr_list'),
@@ -166,7 +180,7 @@ const fresh = (m) => Date.now() - Date.parse(m.created_at) < FRESH_MS;
 const lookedAgain = new Set();
 function lookAgainForTr() {
   if (!canTranslate()) return;
-  const due = raw.messages.filter((m) => m.author_id !== state.me?.id && !m.tr && !lookedAgain.has(m.id) && fresh(m));
+  const due = raw.messages.filter((m) => m.author_id !== state.me?.id && !m.tr && !isVoiceOnly(m) && !lookedAgain.has(m.id) && fresh(m));
   if (!due.length) return;
   due.forEach((m) => lookedAgain.add(m.id));
   setTimeout(scheduleReload, TR_LATER_MS);
@@ -177,7 +191,7 @@ function readSoon() {
   if (!canTranslate() || langOf(state.me) !== 'en') return;
   const others = (rows, by) => rows.filter((row) => row[by] !== state.me.id);
   // fresh messages not yet: their writer's device is translating them right now, that would be asking twice
-  const messages = others(raw.messages, 'author_id').filter((m) => !fresh(m));
+  const messages = others(raw.messages, 'author_id').filter((m) => !fresh(m) && !isVoiceOnly(m)); // a recording has no text
   const news = others(raw.news, 'author_id').filter((n) => !fresh(n)); // the same for news (026)
   readerFill({ wishes: others(raw.wishes, 'owner_id'), messages, gifts: others(raw.gifts, 'created_by'), news },
     TR_FIELDS).then((added) => { if (added) { showAll(); emit(); } }, (e) => console.warn('reading translation failed', e?.message));

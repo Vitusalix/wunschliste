@@ -185,7 +185,7 @@ export function scan(file) {
   const keys = [];
   const bad = [];
   toks.forEach((tok, k) => {
-    if (tok.type !== 'word' || !(tok.value in CALLS)) return;
+    if (tok.type !== 'word' || !Object.hasOwn(CALLS, tok.value)) return;
     const before = toks[k - 1];
     if (toks[k + 1]?.value !== '(' || (before && (NOT_A_CALL.has(before.value)))) return;
     const { list } = args(toks, k + 1);

@@ -3,9 +3,11 @@
 // has one chat per group and switches between them at the top (js/chatgroups.js).
 import { t } from '../i18n.js';
 import { h, icon, busy, toast, confirmSheet, sheet } from '../ui.js';
-import { state, person, nameOf, messagesOf, markChatSeen, wishById, actions } from '../store.js';
+import { state, person, nameOf, messagesOf, markChatSeen, wishById, actions, canVoice } from '../store.js';
 import { listHeader, notFound } from './list.js';
-import { bubble, startsGroup, wishRef, pickWish, snippet } from './chatparts.js';
+import { bubble, startsGroup, wishRef, pickWish, snippet, messageText } from './chatparts.js';
+import { voiceBar } from './voicebar.js';
+import { canRecord, isVoiceOnly } from '../voice.js';
 import { takeChatWish } from '../nav.js';
 import { notifyOthers } from '../push.js';
 import { chatGroups, inGroup, pickedGroup, rememberGroup, writeGroup, unreadIn } from '../chatgroups.js';
@@ -29,7 +31,16 @@ export function mountChat(ownerId) {
   const attach = h('button', { class: 'btn ghost icon-only composer-attach', type: 'button',
     'aria-label': t('Wunsch anhängen'), title: t('Über einen Wunsch reden') }, icon('gift'));
   const send = h('button', { class: 'btn primary icon-only', type: 'submit', 'aria-label': t('Senden') }, icon('send'));
-  const composer = h('form', { class: 'composer' }, context, h('div', { class: 'composer-row' }, attach, input, send));
+  const row = h('div', { class: 'composer-row' }, attach, input, send);
+  const composer = h('form', { class: 'composer' }, context, row);
+  // Voice messages (030): the microphone stands where "send" is while nothing is typed (js/views/voicebar.js).
+  const voice = canVoice() && canRecord() && writeGroup(ownerId, circle) ? voiceBar(composer, { send: sendVoice }) : null;
+  if (voice) {
+    composer.classList.add('can-voice');
+    row.append(...voice.panel, voice.mic);
+    composer.insertBefore(voice.note, row);
+  }
+  const typed = () => composer.classList.toggle('has-text', Boolean(input.value.trim()));
 
   const renderContext = () => {
     const items = [];
@@ -37,7 +48,7 @@ export function mountChat(ownerId) {
       items.push(h('div', { class: 'context-item' },
         h('span', { class: 'context-label' }, replyTo.author_id === state.me.id
           ? t('Antwort auf dich:') : t('Antwort an {name}:', { name: nameOf(replyTo.author_id) })),
-        h('span', { class: 'context-text' }, snippet(replyTo.body, 60)),
+        h('span', { class: 'context-text' }, snippet(messageText(replyTo), 60)),
         h('button', { class: 'context-close', type: 'button', 'aria-label': t('Antwort entfernen'),
           onClick: () => { replyTo = null; renderContext(); } }, '×')));
     }
@@ -68,10 +79,10 @@ export function mountChat(ownerId) {
   const actionsFor = (message) => sheet(t('Nachricht'), (close) => {
     const mine = message.author_id === state.me.id;
     return h('div', { class: 'stack' },
-      h('p', { class: 'muted' }, snippet(message.body, 140)),
+      h('p', { class: 'muted' }, snippet(messageText(message), 140)),
       h('button', { class: 'btn primary', type: 'button', onClick: () => { close(); startReply(message); } },
         t('Antworten')),
-      h('button', { class: 'btn ghost', type: 'button', onClick: async () => {
+      isVoiceOnly(message) ? null : h('button', { class: 'btn ghost', type: 'button', onClick: async () => {
         close();
         try {
           await navigator.clipboard.writeText(message.body);
@@ -82,7 +93,7 @@ export function mountChat(ownerId) {
       } }, t('Text kopieren')),
       mine ? h('button', { class: 'btn danger-ghost', type: 'button', onClick: async () => {
         close();
-        const ok = await confirmSheet(t('Nachricht löschen?'), snippet(message.body, 140), t('Löschen'), true);
+        const ok = await confirmSheet(t('Nachricht löschen?'), snippet(messageText(message), 140), t('Löschen'), true);
         if (ok) busy(null, async () => {
           await actions.deleteMessage(message.id);
           toast(t('Nachricht gelöscht'));
@@ -94,7 +105,26 @@ export function mountChat(ownerId) {
     input.style.height = 'auto';
     input.style.height = `${Math.min(input.scrollHeight, 140)}px`;
   };
-  input.addEventListener('input', grow);
+  input.addEventListener('input', () => { grow(); typed(); });
+  // What goes along with a message: the answer, the wish, the group.
+  const extraNow = () => {
+    const extra = {};
+    if (replyTo) extra.reply_to = replyTo.id;
+    if (wishId) extra.wish_id = wishId;
+    const group = writeGroup(ownerId, circle);
+    if (group) extra.circle_id = group;
+    return extra;
+  };
+  const sent = (id) => {
+    notifyOthers(id);
+    replyTo = null;
+    wishId = null;
+    renderContext();
+    requestAnimationFrame(() => scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }));
+  };
+  async function sendVoice(recording) {
+    sent(await actions.sendVoice(ownerId, recording, extraNow()));
+  }
   composer.addEventListener('submit', (event) => {
     event.preventDefault();
     const body = input.value.trim();
@@ -103,19 +133,11 @@ export function mountChat(ownerId) {
       return;
     }
     busy(send, async () => {
-      const extra = {};
-      if (replyTo) extra.reply_to = replyTo.id;
-      if (wishId) extra.wish_id = wishId;
-      const group = writeGroup(ownerId, circle);
-      if (group) extra.circle_id = group;
-      const id = await actions.sendMessage(ownerId, body, extra);
-      notifyOthers(id);
+      const id = await actions.sendMessage(ownerId, body, extraNow());
       input.value = '';
-      replyTo = null;
-      wishId = null;
-      renderContext();
       grow();
-      requestAnimationFrame(() => scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }));
+      typed();
+      sent(id);
     });
   });
 

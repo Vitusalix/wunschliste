@@ -28,6 +28,13 @@ test('chat in English', () => {
   assert.deepEqual(chatNotice('en', undefined, undefined), { title: 'Chat about Someone', body: 'Someone wrote.' });
 });
 
+test('voice messages, never with their content', () => {
+  assert.deepEqual(chatNotice('de', 'Kim', 'Ben', '', true), { title: 'Chat zu Kim', body: 'Ben hat eine Sprachnachricht geschickt.' });
+  assert.deepEqual(chatNotice('en', 'Kim', 'Ben', 'Family', true),
+    { title: 'Chat about Kim (Family)', body: 'Ben sent a voice message.' });
+  assert.deepEqual(chatNotice('de', 'Kim', undefined, '', true).body, 'Jemand hat eine Sprachnachricht geschickt.');
+});
+
 test('news, never with its text', () => {
   assert.deepEqual(newsNotice('de', 'Anna'), { title: 'Neuigkeit von Anna', body: 'Tippe, um sie zu lesen.' });
   assert.deepEqual(newsNotice('en', 'Anna'), { title: 'News from Anna', body: 'Tap to read it.' });

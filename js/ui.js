@@ -42,6 +42,10 @@ export function icon(name) {
     calendar: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
     euro: 'M18 6.5A7 7 0 1 0 18 17.5M4 10h10M4 14h10',
     cart: 'M3 4h2l2.4 11h11L21 7H6.2M9 19.5h.01M18 19.5h.01',
+    mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21',
+    play: 'M8 5l11 7-11 7z',
+    pause: 'M9 5v14M15 5v14',
+    trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   };
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
@@ -271,6 +275,7 @@ export function friendlyError(error) {
   if (/bad amount/i.test(msg)) return t('Bitte einen Betrag zwischen 0 und 100.000 € eingeben.');
   if (/not your reservation|not yours/i.test(msg)) return t('Das besorgst du nicht (mehr). Bitte die App neu laden.');
   if (/duplicate key|unique/i.test(msg)) return t('Das hat gerade schon jemand anderes übernommen.');
+  if (/too many voice messages/i.test(msg)) return t('Für heute genug Sprachnachrichten.'); // 030: 30 a day
   if (/row-level security|permission/i.test(msg)) return t('Das ist leider nicht erlaubt.');
   if (/anonymous/i.test(msg)) return t('Anmeldung ist gerade nicht möglich (Einstellung im Server fehlt).');
   return t('Das hat nicht geklappt. Bitte nochmal versuchen.');

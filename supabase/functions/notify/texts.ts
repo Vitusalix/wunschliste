@@ -5,13 +5,16 @@ export type Notice = { title: string; body: string };
 export const langOf = (value: unknown): Lang => (value === 'en' ? 'en' : 'de');
 
 // A new chat message about a list. circleName only for readers who have more than one chat about that owner.
-export function chatNotice(lang: Lang, owner: string | undefined, author: string | undefined, circleName = ''): Notice {
+// voice: the message carries a recording (030); the notice says so, never more.
+export function chatNotice(lang: Lang, owner: string | undefined, author: string | undefined, circleName = '',
+  voice = false): Notice {
   const someone = lang === 'en' ? 'Someone' : 'Jemand';
   const about = lang === 'en' ? `Chat about ${owner ?? someone}` : `Chat zu ${owner ?? someone}`;
-  return {
-    title: circleName ? `${about} (${circleName})` : about,
-    body: lang === 'en' ? `${author ?? someone} wrote.` : `${author ?? someone} hat geschrieben.`,
-  };
+  const who = author ?? someone;
+  const body = voice
+    ? (lang === 'en' ? `${who} sent a voice message.` : `${who} hat eine Sprachnachricht geschickt.`)
+    : (lang === 'en' ? `${who} wrote.` : `${who} hat geschrieben.`);
+  return { title: circleName ? `${about} (${circleName})` : about, body };
 }
 
 // New feedback for the admins (028): only its kind, as in the mail (021), never what was written.
