@@ -43,10 +43,11 @@ try {
     .map((t) => `${t}=${probe.canPlayType(t) || 'no'}`).join(', ');
   show();
 
+  // Decoding needs no running sound (an offline context); playing does, and without a tap Safari never starts it.
+  const decode = decodeWith(new OfflineAudioContext(1, 44100, 44100));
   const ctx = new AudioContext();
-  await ctx.resume().catch(() => {});
+  await Promise.race([ctx.resume().catch(() => {}), wait(1500)]);
   r.context = ctx.state;
-  const decode = decodeWith(ctx);
   for (const file of ANDROID) r[`decode ${file}`] = await decode(await (await fetch(file)).arrayBuffer());
   for (const file of ANDROID) r[`element ${file}`] = await meta(file);
   show();
