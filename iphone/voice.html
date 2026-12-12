@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice try</title>
+<style>body { font: 15px/1.4 system-ui; margin: 16px; background: #111; color: #eee; } pre { white-space: pre-wrap; }</style>
+<h1>Voice messages on this iPhone</h1>
+<pre id="out">running …</pre>
+<!-- Voice messages (030): what this Safari records, and whether it plays its own recordings and those of Android Chrome
+     (android-*.webm/m4a/mp4, recorded by Chrome with the app's settings). There is no microphone in the simulator: the
+     recording comes from a tone. Reports to /report?page=voice like the other pages. -->
+<script type="module">
+import { pickType, baseType, BITS } from '../js/voice.js';
+
+const r = { page: 'voice' };
+const out = document.getElementById('out');
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const ANDROID = ['android-opus.webm', 'android-aac.m4a', 'android-opus.mp4'];
+const show = () => { out.textContent = Object.entries(r).map(([k, v]) => `${k}: ${v}`).join('\n'); };
+const decodeWith = (ctx) => async (buf) => {
+  try { const audio = await ctx.decodeAudioData(buf); return `yes ${audio.duration.toFixed(2)} s`; } catch (e) { return `no (${e?.name || e})`; }
+};
+// What an <audio> element makes of it: the length once the metadata is there, or the error.
+const meta = (src) => new Promise((resolve) => {
+  const a = new Audio();
+  const stop = setTimeout(() => resolve('no answer in 6 s'), 6000);
+  a.preload = 'metadata';
+  a.onloadedmetadata = () => { clearTimeout(stop); resolve(`yes ${a.duration}`); };
+  a.onerror = () => { clearTimeout(stop); resolve(`error ${a.error?.code}`); };
+  a.src = src;
+  a.load();
+});
+
+try {
+  r.ua = navigator.userAgent;
+  r.recorder = 'MediaRecorder' in window;
+  r.getUserMedia = Boolean(navigator.mediaDevices?.getUserMedia);
+  const types = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+  r.supported = types.map((t) => `${t}=${window.MediaRecorder?.isTypeSupported(t)}`).join(', ');
+  r.picked = window.MediaRecorder ? pickType((t) => MediaRecorder.isTypeSupported(t)) : '';
+  const probe = new Audio();
+  r.canPlay = ['audio/mp4; codecs="mp4a.40.2"', 'audio/mp4; codecs="opus"', 'audio/webm; codecs="opus"', 'audio/ogg; codecs="opus"']
+    .map((t) => `${t}=${probe.canPlayType(t) || 'no'}`).join(', ');
+  show();
+
+  const ctx = new AudioContext();
+  await ctx.resume().catch(() => {});
+  r.context = ctx.state;
+  const decode = decodeWith(ctx);
+  for (const file of ANDROID) r[`decode ${file}`] = await decode(await (await fetch(file)).arrayBuffer());
+  for (const file of ANDROID) r[`element ${file}`] = await meta(file);
+  show();
+
+  if (r.picked) {
+    const osc = ctx.createOscillator();
+    const dest = ctx.createMediaStreamDestination();
+    osc.connect(dest);
+    osc.start();
+    const rec = new MediaRecorder(dest.stream, { mimeType: r.picked, audioBitsPerSecond: BITS });
+    const chunks = [];
+    rec.ondataavailable = (e) => { if (e.data?.size) chunks.push(e.data); };
+    rec.start(1000);
+    await wait(1500);
+    rec.pause();
+    r.pauseState = rec.state;
+    await wait(300);
+    rec.resume();
+    await wait(1000);
+    const stopped = new Promise((resolve) => { rec.onstop = resolve; });
+    rec.stop();
+    await Promise.race([stopped, wait(5000)]);
+    const own = new Blob(chunks, { type: baseType(rec.mimeType || r.picked) });
+    r.ownType = rec.mimeType;
+    r.ownSize = own.size;
+    r['decode own'] = own.size ? await decode(await own.arrayBuffer()) : 'nothing recorded';
+    r['element own'] = own.size ? await meta(URL.createObjectURL(own)) : 'nothing recorded';
+  }
+  r.done = true;
+} catch (e) {
+  r.error = `${e?.name}: ${e?.message}`;
+  r.done = false;
+}
+show();
+fetch(`/report?${new URLSearchParams(Object.entries(r).map(([k, v]) => [k.replace(/[^a-z]/gi, '_'), String(v).slice(0, 300)]))}`);
+</script>
+</html>
