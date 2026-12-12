@@ -1,6 +1,6 @@
 // Unit test for texts.ts. Run: node supabase/functions/notify/texts.test.mjs   (Node 24 runs the .ts file directly)
 import assert from 'node:assert/strict';
-import { langOf, chatNotice, newsNotice, feedbackNotice } from './texts.ts';
+import { langOf, chatNotice, dmNotice, newsNotice, feedbackNotice } from './texts.ts';
 
 let passed = 0;
 function test(name, fn) {
@@ -20,6 +20,13 @@ test('chat in German, as before', () => {
   assert.deepEqual(chatNotice('de', 'Kim', 'Ben'), { title: 'Chat zu Kim', body: 'Ben hat geschrieben.' });
   assert.deepEqual(chatNotice('de', 'Kim', 'Ben', 'Familie'), { title: 'Chat zu Kim (Familie)', body: 'Ben hat geschrieben.' });
   assert.deepEqual(chatNotice('de', undefined, undefined), { title: 'Chat zu Jemand', body: 'Jemand hat geschrieben.' });
+});
+
+test('chat of two, text and voice, both languages', () => {
+  assert.deepEqual(dmNotice('de', 'Ben'), { title: 'Nachricht von Ben', body: 'Ben hat dir geschrieben.' });
+  assert.deepEqual(dmNotice('de', 'Ben', true), { title: 'Nachricht von Ben', body: 'Ben hat dir eine Sprachnachricht geschickt.' });
+  assert.deepEqual(dmNotice('en', 'Ben'), { title: 'Message from Ben', body: 'Ben sent you a message.' });
+  assert.deepEqual(dmNotice('en', undefined, true), { title: 'Message from Someone', body: 'Someone sent you a voice message.' });
 });
 
 test('chat in English', () => {

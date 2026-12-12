@@ -17,6 +17,16 @@ export function chatNotice(lang: Lang, owner: string | undefined, author: string
   return { title: circleName ? `${about} (${circleName})` : about, body };
 }
 
+// A new message in a chat of two (031). voice: it carries a recording. Never more than that.
+export function dmNotice(lang: Lang, author: string | undefined, voice = false): Notice {
+  const who = author ?? (lang === 'en' ? 'Someone' : 'Jemand');
+  const title = lang === 'en' ? `Message from ${who}` : `Nachricht von ${who}`;
+  const body = voice
+    ? (lang === 'en' ? `${who} sent you a voice message.` : `${who} hat dir eine Sprachnachricht geschickt.`)
+    : (lang === 'en' ? `${who} sent you a message.` : `${who} hat dir geschrieben.`);
+  return { title, body };
+}
+
 // New feedback for the admins (028): only its kind, as in the mail (021), never what was written.
 const KINDS: Record<Lang, Record<string, string>> = {
   de: { bug: 'Fehler', annoy: 'Stört mich', idea: 'Wunsch oder Idee' },
