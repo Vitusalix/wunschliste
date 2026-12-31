@@ -7,6 +7,7 @@
 // { feedback: <id> } -> notifies the admins' devices (not the writer's own). Only the device that wrote the ticket,
 //                       once per fresh ticket (028). Says only the kind, never the text.
 // { dm: <id> }       -> notifies the other person of a chat of two (031). Only the author, once per fresh message.
+//                       An admin's test chat with themselves (032) notifies their own devices as a test message.
 // A notice never contains the text of a message or note. Its words follow the reader's language (persons.lang).
 import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
 import { generateVapidKeys, sendPush, type VapidKeys } from './webpush.ts';
@@ -177,13 +178,13 @@ async function dmPush(admin: any, me: string, id: string) {
     .eq('id', message.id).is('pushed_at', null).select('id')) as { id: string }[];
   if (!claimed.length) return json({ sent: 0, reason: 'already sent' });
 
-  // Only the other person of the chat reads it, so only their devices.
+  // Only the other person of the chat reads it, so only their devices (in a test chat: one's own).
   const subs = must(await admin.from('push_subscriptions').select('id, person_id, endpoint, p256dh, auth')
     .eq('person_id', message.to_id)) as Sub[];
   if (!subs.length) return json({ sent: 0 });
   const who = await people(admin, [me, message.to_id]);
   const payloadFor = (person: string): Payload => ({
-    ...dmNotice(who.lang(person), who.name(me), !!message.audio_path),
+    ...dmNotice(who.lang(person), who.name(me), !!message.audio_path, message.to_id === me),
     url: `#/dm/${me}`,
     tag: `dm-${me}`,
   });

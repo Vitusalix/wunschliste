@@ -29,6 +29,13 @@ test('chat of two, text and voice, both languages', () => {
   assert.deepEqual(dmNotice('en', undefined, true), { title: 'Message from Someone', body: 'Someone sent you a voice message.' });
 });
 
+test('test chat with oneself, text and voice, both languages', () => {
+  assert.deepEqual(dmNotice('de', 'Ben', false, true), { title: 'Testnachricht', body: 'Ben hat dir geschrieben.' });
+  assert.deepEqual(dmNotice('de', 'Ben', true, true), { title: 'Testnachricht', body: 'Ben hat dir eine Sprachnachricht geschickt.' });
+  assert.deepEqual(dmNotice('en', 'Ben', false, true), { title: 'Test message', body: 'Ben sent you a message.' });
+  assert.deepEqual(dmNotice('en', undefined, true, true), { title: 'Test message', body: 'Someone sent you a voice message.' });
+});
+
 test('chat in English', () => {
   assert.deepEqual(chatNotice('en', 'Kim', 'Ben'), { title: 'Chat about Kim', body: 'Ben wrote.' });
   assert.deepEqual(chatNotice('en', 'Kim', 'Ben', 'Family'), { title: 'Chat about Kim (Family)', body: 'Ben wrote.' });

@@ -18,9 +18,11 @@ export function chatNotice(lang: Lang, owner: string | undefined, author: string
 }
 
 // A new message in a chat of two (031). voice: it carries a recording. Never more than that.
-export function dmNotice(lang: Lang, author: string | undefined, voice = false): Notice {
+// self: an admin's test chat with themselves (032), so the notice says it is a test.
+export function dmNotice(lang: Lang, author: string | undefined, voice = false, self = false): Notice {
   const who = author ?? (lang === 'en' ? 'Someone' : 'Jemand');
-  const title = lang === 'en' ? `Message from ${who}` : `Nachricht von ${who}`;
+  const title = self ? (lang === 'en' ? 'Test message' : 'Testnachricht')
+    : (lang === 'en' ? `Message from ${who}` : `Nachricht von ${who}`);
   const body = voice
     ? (lang === 'en' ? `${who} sent you a voice message.` : `${who} hat dir eine Sprachnachricht geschickt.`)
     : (lang === 'en' ? `${who} sent you a message.` : `${who} hat dir geschrieben.`);
