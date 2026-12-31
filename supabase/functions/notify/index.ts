@@ -6,10 +6,11 @@
 // { news: <id> }     -> notifies every device except the author's. Only the admin who wrote the note, once per note.
 // { feedback: <id> } -> notifies the admins' devices (not the writer's own). Only the device that wrote the ticket,
 //                       once per fresh ticket (028). Says only the kind, never the text.
+// { dm: <id> }       -> notifies the other person of a chat of two (031). Only the author, once per fresh message.
 // A notice never contains the text of a message or note. Its words follow the reader's language (persons.lang).
 import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
 import { generateVapidKeys, sendPush, type VapidKeys } from './webpush.ts';
-import { chatNotice, feedbackNotice, langOf, newsNotice, type Notice } from './texts.ts';
+import { chatNotice, dmNotice, feedbackNotice, langOf, newsNotice, type Notice } from './texts.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -165,6 +166,31 @@ async function newsPush(admin: any, me: string, id: string) {
 }
 
 // deno-lint-ignore no-explicit-any
+async function dmPush(admin: any, me: string, id: string) {
+  // Only the author, only for a fresh message, and only once (pushed_at).
+  const message = must(await admin.from('direct_messages').select('id, author_id, to_id, created_at, audio_path')
+    .eq('id', id).maybeSingle()) as
+    { id: string; author_id: string; to_id: string; created_at: string; audio_path: string | null } | null;
+  if (!message || message.author_id !== me) return json({ error: 'not your message' }, 403);
+  if (Date.now() - new Date(message.created_at).getTime() > MAX_AGE_MS) return json({ sent: 0, reason: 'old' });
+  const claimed = must(await admin.from('direct_messages').update({ pushed_at: new Date().toISOString() })
+    .eq('id', message.id).is('pushed_at', null).select('id')) as { id: string }[];
+  if (!claimed.length) return json({ sent: 0, reason: 'already sent' });
+
+  // Only the other person of the chat reads it, so only their devices.
+  const subs = must(await admin.from('push_subscriptions').select('id, person_id, endpoint, p256dh, auth')
+    .eq('person_id', message.to_id)) as Sub[];
+  if (!subs.length) return json({ sent: 0 });
+  const who = await people(admin, [me, message.to_id]);
+  const payloadFor = (person: string): Payload => ({
+    ...dmNotice(who.lang(person), who.name(me), !!message.audio_path),
+    url: `#/dm/${me}`,
+    tag: `dm-${me}`,
+  });
+  return json(await deliver(admin, subs, payloadFor, await topicOf(`dm/${me}/${message.to_id}`)));
+}
+
+// deno-lint-ignore no-explicit-any
 async function feedbackPush(asUser: any, admin: any, me: string, id: string) {
   // Asked as the device that wrote it: the kind once for an own fresh ticket (028), otherwise nothing.
   const kind = must(await asUser.rpc('feedback_push_take', { ticket: id })) as string | null;
@@ -203,6 +229,7 @@ Deno.serve(async (req) => {
     if (typeof body?.message === 'string') return await chatPush(admin, device.person_id, body.message);
     if (typeof body?.news === 'string') return await newsPush(admin, device.person_id, body.news);
     if (typeof body?.feedback === 'string') return await feedbackPush(asUser, admin, device.person_id, body.feedback);
+    if (typeof body?.dm === 'string') return await dmPush(admin, device.person_id, body.dm);
     return json({ error: 'bad request' }, 400);
   } catch (error) {
     return json({ error: String((error as Error)?.message ?? error) }, 502);
