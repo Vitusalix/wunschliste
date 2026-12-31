@@ -67,6 +67,7 @@ export function renderHelp() {
       h('h2', null, t('Chat')),
       h('p', null, t('Zu jeder Liste gibt es einen Chat der Schenkenden. Eine Nachricht antippen, um darauf zu antworten. Mit dem Geschenk-Knopf neben dem Eingabefeld hängst du einen Wunsch an, über den ihr reden wollt. Links in Nachrichten lassen sich antippen.')),
       h('p', null, t('Über die drei Punkte an einer Nachricht kannst du antworten und deine eigenen Nachrichten löschen. Mit dem Mikrofon schickst du eine Sprachnachricht: gedrückt halten und loslassen, oder kurz tippen und ohne Halten sprechen. Sprachnachrichten werden nicht übersetzt.')),
+      h('p', null, t('Unter „Chats“ → „Zu zweit“ schreibst du einer Person direkt. Das lest nur ihr zwei. Die Person liest alles, also nichts über ihre Geschenke schreiben.')),
       h('p', null, t('Unter „Chats“ (unten in der Leiste) siehst du alle Chats auf einen Blick und kannst Benachrichtigungen einschalten. Auf dem iPhone geht das nur, wenn die Wunschliste auf dem Home-Bildschirm liegt.'))),
     h('section', { class: 'card stack' },
       h('h2', null, t('Aussehen')),

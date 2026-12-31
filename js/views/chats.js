@@ -1,19 +1,28 @@
 // All chats in one place, newest first, plus the switch for push notices on this device.
-import { t, mark } from '../i18n.js';
+import { t, tn, mark } from '../i18n.js';
 import { h, icon, avatar, relTime, busy, toast } from '../ui.js';
-import { chatSummaries, nameOf } from '../store.js';
+import { chatSummaries, nameOf, canDirect, directUnread } from '../store.js';
 import { pushStatus, enablePush, disablePush } from '../push.js';
 import { snippet, messageText } from './chatparts.js';
 import { groupOf } from '../chatgroups.js';
+import { directList } from './direct.js';
 
 let lastStatus = null; // shown right away on re-render, refreshed in the background
 
-export function renderChats() {
+// two: the part "Zu zweit" (031, #/chats/zwei), else the chats about the lists.
+export function renderChats(two = false) {
   const chats = chatSummaries();
-  return h('div', { class: 'page' },
-    h('header', { class: 'page-head' },
-      h('a', { class: 'back', href: '#/' }, icon('back'), t('Übersicht')),
-      h('h1', null, t('Alle Chats'))),
+  const part = (on, href, name, unread) => h('a', { class: `tab ${on ? 'active' : ''}`, href, 'aria-current': on ? 'page' : null }, name,
+    unread ? h('span', { class: 'badge', 'aria-label': tn(unread, '{n} neue Nachricht', '{n} neue Nachrichten') }, String(unread)) : null);
+  const direct = canDirect();
+  const head = h('header', { class: 'page-head' },
+    h('a', { class: 'back', href: '#/' }, icon('back'), t('Übersicht')),
+    h('h1', null, direct ? t('Chats') : t('Alle Chats')),
+    direct ? h('nav', { class: 'tabs', 'aria-label': t('Welche Chats') },
+      part(!two, '#/chats', t('Über die Listen'), chats.reduce((sum, c) => sum + c.unread, 0)),
+      part(two, '#/chats/zwei', t('Zu zweit'), directUnread())) : null);
+  if (two && direct) return h('div', { class: 'page' }, head, directList());
+  return h('div', { class: 'page' }, head,
     h('p', { class: 'secret-note' }, icon('lock'),
       t('Zu jeder Liste gibt es einen eigenen Chat. Die Person, der die Liste gehört, sieht ihn nie.')),
     pushCard(),

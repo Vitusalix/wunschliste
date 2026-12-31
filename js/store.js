@@ -20,6 +20,7 @@ export const state = {
   wishes: [],
   reservations: [],
   messages: [],
+  direct: [], // chats between me and one other person (031, js/direct.js), oldest first
   gifts: [], // ideas for others (016_gifts.sql); never one for me
   pots: [], // shared costs of ideas and reserved wishes (017_costs.sql); never one for a present for me
   caretakers: [], // { child_id, person_id }: who looks after the list of someone without a phone (025)
@@ -48,8 +49,8 @@ export function must({ data, error }) {
 // ---------- translations (018_translate.sql, js/trtext.js) ----------
 // What others write is shown in my language; my own texts as I wrote them. The rows as loaded stay in `raw`, so that
 // "Original" can show the text as written again. Without 018 on the server everything works as before.
-export const TR_FIELDS = { wishes: ['title', 'note'], messages: ['body'], gifts: ['title', 'note'], news: ['body'] };
-export const raw = { wishes: [], messages: [], gifts: [], news: [] };
+export const TR_FIELDS = { wishes: ['title', 'note'], messages: ['body'], gifts: ['title', 'note'], news: ['body'], direct: ['body'] };
+export const raw = { wishes: [], messages: [], gifts: [], news: [], direct: [] };
 export const originals = new Set(); // `${kind}:${id}` the reader wants to see as written
 let trReady = null; // null: not known yet, true: 018 is there, false: not yet
 export const canTranslate = () => trReady === true;
@@ -60,6 +61,7 @@ export function showAll() {
     : localize(withKeptHere(kind, row, TR_FIELDS[kind]), TR_FIELDS[kind], lang, originals.has(`${kind}:${row.id}`)));
   state.wishes = raw.wishes.map((w) => view('wishes', w, w.owner_id));
   state.messages = raw.messages.map((m) => view('messages', m, m.author_id));
+  state.direct = raw.direct.map((m) => view('direct', m, m.author_id));
   state.gifts = raw.gifts.map((g) => view('gifts', g, g.created_by));
   state.news = raw.news.map((n) => view('news', n, n.author_id));
 }
@@ -99,6 +101,10 @@ async function withVoice(load) {
   return res;
 }
 
+// Whether the server knows chats between two people (031).
+let directReady = false;
+export const canDirect = () => directReady;
+
 // Whether the server knows children and caretakers (025); before that nobody can be made one.
 let careReady = false;
 export const canCare = () => careReady;
@@ -116,7 +122,7 @@ let pricesReady = false;
 export const canPrice = () => pricesReady;
 
 export async function loadAll() {
-  const [persons, circles, members, wishes, reservations, messages, gifts, pots, giftTr, caretakers, news, bought, myPrices, myBudget] = await Promise.all([
+  const [persons, circles, members, wishes, reservations, messages, gifts, pots, giftTr, caretakers, news, bought, myPrices, myBudget, direct] = await Promise.all([
     withTr((cols) => sb.from('persons').select(cols).order('created_at'), 'id, display_name, is_admin, created_at, photo_path', 'lang'),
     sb.from('circles').select('id, name, created_at').order('created_at'),
     sb.from('circle_members').select('circle_id, person_id'),
@@ -132,6 +138,7 @@ export async function loadAll() {
     sb.from('bought').select('reservation_id, gift_id, bought_at'),
     sb.from('my_prices').select('reservation_id, gift_id, cents'),
     sb.from('my_budget').select('recipient_id, cents'),
+    sb.from('direct_messages').select('id, author_id, to_id, body, reply_to, audio_path, audio_ms, tr, created_at').order('created_at', { ascending: false }).limit(1000),
   ]);
   state.persons = must(persons);
   setPeople(state.persons);
@@ -141,6 +148,8 @@ export async function loadAll() {
   raw.wishes = sortWishes(must(wishes)); // also for places without a choice of sorting, like the chat
   state.reservations = must(reservations);
   raw.messages = must(messages).reverse();
+  raw.direct = direct.error ? [] : (direct.data || []).reverse(); // without 031: no such chats
+  directReady = !direct.error;
   const giftTrs = new Map((giftTr.error ? [] : giftTr.data || []).map((row) => [row.id, row.tr]));
   // without 016 on the server there are simply no ideas yet
   raw.gifts = (gifts.error ? [] : gifts.data || []).map((g) => ({ ...g, tr: giftTrs.get(g.id) ?? null }));
@@ -167,8 +176,8 @@ export async function loadAll() {
 }
 
 // A message I just sent, on the screen at once; the reload after it runs in the background (actions.sendMessage).
-export function showSent(row) {
-  if (!raw.messages.some((m) => m.id === row.id)) raw.messages.push(row);
+export function showSent(row, kind = 'messages') {
+  if (!raw[kind].some((m) => m.id === row.id)) raw[kind].push(row);
   showAll();
   emit();
   scheduleReload();
@@ -182,7 +191,7 @@ const fresh = (m) => Date.now() - Date.parse(m.created_at) < FRESH_MS;
 const lookedAgain = new Set();
 function lookAgainForTr() {
   if (!canTranslate()) return;
-  const due = raw.messages.filter((m) => m.author_id !== state.me?.id && !m.tr && !isVoiceOnly(m) && !lookedAgain.has(m.id) && fresh(m));
+  const due = [...raw.messages, ...raw.direct].filter((m) => m.author_id !== state.me?.id && !m.tr && !isVoiceOnly(m) && !lookedAgain.has(m.id) && fresh(m));
   if (!due.length) return;
   due.forEach((m) => lookedAgain.add(m.id));
   setTimeout(scheduleReload, TR_LATER_MS);
@@ -194,8 +203,9 @@ function readSoon() {
   const others = (rows, by) => rows.filter((row) => row[by] !== state.me.id);
   // fresh messages not yet: their writer's device is translating them right now, that would be asking twice
   const messages = others(raw.messages, 'author_id').filter((m) => !fresh(m) && !isVoiceOnly(m)); // a recording has no text
+  const direct = others(raw.direct, 'author_id').filter((m) => !fresh(m) && !isVoiceOnly(m));
   const news = others(raw.news, 'author_id').filter((n) => !fresh(n)); // the same for news (026)
-  readerFill({ wishes: others(raw.wishes, 'owner_id'), messages, gifts: others(raw.gifts, 'created_by'), news },
+  readerFill({ wishes: others(raw.wishes, 'owner_id'), messages, gifts: others(raw.gifts, 'created_by'), news, direct },
     TR_FIELDS).then((added) => { if (added) { showAll(); emit(); } }, (e) => console.warn('reading translation failed', e?.message));
 }
 

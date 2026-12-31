@@ -278,6 +278,7 @@ export function friendlyError(error) {
   if (/bad amount/i.test(msg)) return t('Bitte einen Betrag zwischen 0 und 100.000 € eingeben.');
   if (/not your reservation|not yours/i.test(msg)) return t('Das besorgst du nicht (mehr). Bitte die App neu laden.');
   if (/duplicate key|unique/i.test(msg)) return t('Das hat gerade schon jemand anderes übernommen.');
+  if (/direct_messages_two_people/i.test(msg)) return t('Der Testchat geht erst nach dem nächsten Update des Servers.'); // before 032
   if (/too many voice messages/i.test(msg)) return t('Für heute genug Sprachnachrichten.'); // 030: 30 a day
   if (/row-level security|permission/i.test(msg)) return t('Das ist leider nicht erlaubt.');
   if (/anonymous/i.test(msg)) return t('Anmeldung ist gerade nicht möglich (Einstellung im Server fehlt).');
