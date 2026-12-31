@@ -20,7 +20,11 @@
   background: var(--surface-2); color: var(--ink); font-size: 1.2rem; line-height: 1;
 }
 
-.bubble-body { cursor: pointer; min-width: 0; }
+.bubble-body { position: relative; cursor: pointer; min-width: 0; padding-right: 40px; }
+.bubble-more { /* answer, copy, delete: the same sheet as a tap on the message */
+  position: absolute; top: 0; right: 0; width: 40px; height: 40px; display: grid; place-items: center; padding: 0;
+  border: 0; background: none; color: inherit; opacity: 0.75; font: 700 1.15rem/1 var(--font-body); cursor: pointer;
+}
 .bubble-body:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .chat-link { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 
@@ -67,7 +71,8 @@ span.wish-ref { cursor: default; }
 .bubble.flash { animation: none; }
 
 /* Overview of all chats */
-.push-card { margin: 0 0 18px; }
+.push-card { display: flex; flex-direction: column; gap: 10px; margin: 0 0 18px; }
+.group + .push-card { margin-top: 24px; }
 .push-card h2 { margin: 0; }
 .push-card p { margin: 0; }
 .chat-row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }

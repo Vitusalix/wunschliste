@@ -58,6 +58,8 @@ export default {
   'Ausschalten': 'Switch off',
   'Benachrichtigungen sind aus': 'Notifications are off',
   'Prüfe …': 'Checking …',
+  'Antworten oder löschen': 'Reply or delete',
+  'Antworten oder kopieren': 'Reply or copy',
   // voice messages (030): views/voicebar.js, voiceplay.js, chatparts.js, ui.js
   'Sprachnachricht': 'Voice message',
   'Sprachnachricht aufnehmen': 'Record a voice message',

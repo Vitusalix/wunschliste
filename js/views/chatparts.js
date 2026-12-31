@@ -104,7 +104,9 @@ export function bubble(message, onTap, first = true) {
   wish ? wishRef(wish) : null,
   isVoice(message) ? voicePlayer(message) : null,
   isVoiceOnly(message) ? null : h('div', { class: 'bubble-text' }, linkify(message.body)),
-  isVoiceOnly(message) ? null : trSwitch('messages', message));
+  isVoiceOnly(message) ? null : trSwitch('messages', message),
+  h('button', { class: 'bubble-more', type: 'button', 'aria-label': mine ? t('Antworten oder löschen') : t('Antworten oder kopieren'),
+    onClick: () => onTap(message) }, h('span', { 'aria-hidden': 'true' }, '⋮')));
   body.addEventListener('click', (event) => {
     if (event.target.closest('a, button')) return;
     onTap(message);

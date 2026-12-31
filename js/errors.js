@@ -1,5 +1,5 @@
 // Unexpected errors, reported by themselves without content (021, public.report_error): script errors, promises nobody
-// caught and failed server calls. What a report may carry is decided in reportrules.js. The same error goes out once per
+// caught, bugs the app caught itself, and failed server calls. What a report may carry is decided in reportrules.js. The same error goes out once per
 // visit, and never more than 20 per visit; the server counts them together and limits each device per day.
 // Before sign-in nothing is sent: reports wait (up to 10) until startReports() hands over the way to the server.
 import { VERSION } from './version.js';
@@ -47,6 +47,13 @@ addEventListener('unhandledrejection', (event) => {
   const message = reason instanceof Error ? `${reason.name}: ${reason.message}` : typeof reason?.message === 'string' ? reason.message : String(reason);
   if (/fetch|network|load failed/i.test(message) && !navigator.onLine) return; // offline is no error of the app
   report('promise', placeOf(reason?.stack, BASE), message);
+});
+
+// Caught by the app, which only says "that did not work" (ui.js noteError). place: for errors the browser gives no stack.
+addEventListener('caught-error', (event) => {
+  const { error, place } = event.detail;
+  const found = placeOf(error.stack, BASE);
+  report('error', found === 'unknown' && place ? place : found, `${error.name}: ${error.message}`);
 });
 
 // fetch for the Supabase client (js/supa.js): answers as they are, failed ones reported on the side.

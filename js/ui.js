@@ -3,6 +3,9 @@ import { dragToClose } from './sheetdrag.js';
 import { OWN_LINK_FIX } from './ownlink.js';
 import { joinError } from './joinrules.js';
 import { t, locale } from './i18n.js';
+import { toneOf } from './tones.js';
+
+export { toneOf };
 
 export function h(tag, props, ...children) {
   const el = document.createElement(tag);
@@ -70,13 +73,7 @@ export function hostOf(value) {
   try { return new URL(value).hostname.replace(/^www\./, ''); } catch { return ''; }
 }
 
-// Each person has one of seven colors, always the same for the same name (css/theme-edel.css: tone-0 to tone-6).
-// It colors the avatar and the ribbons of their presents (css/gift.css).
-export function toneOf(name) {
-  let hash = 0;
-  for (const ch of name || '?') hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
-  return `tone-${hash % 7}`;
-}
+// The color of a person (js/tones.js) is on the avatar and on the ribbons of their presents (css/gift.css).
 // photo: the storage path of a profile photo (019), shown over the letter once it has loaded.
 let photoUrl = null;
 export function setPhotoSource(load) { photoUrl = load; } // js/photos.js: path -> Promise<url>
@@ -253,6 +250,12 @@ export async function busy(button, action) {
   }
 }
 
+// A caught error that points at a bug, not at the connection or the server: js/errors.js reports it like an uncaught one.
+const BUG = /^(TypeError|ReferenceError|RangeError|InvalidStateError|NotSupportedError|EncodingError|NotReadableError)$/;
+export function noteError(error, place = '') {
+  if (BUG.test(error?.name)) dispatchEvent(new CustomEvent('caught-error', { detail: { error, place } }));
+}
+
 export function friendlyError(error) {
   if (error?.friendly) return error.message; // already said in plain words (see mail.js)
   const msg = String(error?.message || error || '');
@@ -278,5 +281,6 @@ export function friendlyError(error) {
   if (/too many voice messages/i.test(msg)) return t('Für heute genug Sprachnachrichten.'); // 030: 30 a day
   if (/row-level security|permission/i.test(msg)) return t('Das ist leider nicht erlaubt.');
   if (/anonymous/i.test(msg)) return t('Anmeldung ist gerade nicht möglich (Einstellung im Server fehlt).');
+  noteError(error);
   return t('Das hat nicht geklappt. Bitte nochmal versuchen.');
 }

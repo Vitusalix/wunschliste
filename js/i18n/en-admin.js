@@ -60,6 +60,8 @@ export default {
   'Gruppe anlegen': 'Create group',
   'Wer in mehreren Gruppen ist, wird bei „Bearbeiten“ zugeordnet.': 'Anyone in several groups is assigned under ‘Edit’.',
   // views/mailcard.js
+  'Deine Mail-Adresse': 'Your email address',
+  'Code aus der Mail': 'Code from the email',
   'Mail bei Terminen': 'Email for occasions',
   'Freiwillig. Du bekommst eine kurze Mail, wenn ein Termin neu ist, und drei Wochen und eine Woche vorher. Ohne Wünsche und ohne Chat, nur mit dem Link zur App. Deine Adresse sieht niemand sonst, auch nicht die Verwaltung.': 'Optional. You get a short email when an occasion is new, and again three weeks and one week before. No wishes and no chat, just the link to the app. Nobody else sees your address, not even the admin.',
   'name@beispiel.de': 'name@example.com',

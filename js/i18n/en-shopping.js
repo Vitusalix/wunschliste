@@ -53,6 +53,7 @@ export default {
   'Budget für {name} festlegen': 'Set a budget for {name}',
   'Budget für {name}: {amount}': 'Budget for {name}: {amount}',
   '{amount} von {budget}': '{amount} of {budget}',
+  '{amount} drüber': '{amount} over',
   // views/shopfree.js
   'Noch frei bei den anderen': 'Still free on the others’ lists',
   'Wünsche, die noch niemand besorgt.': 'Wishes nobody is getting yet.',

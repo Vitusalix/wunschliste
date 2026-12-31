@@ -6,6 +6,7 @@ import { langOf, localize } from './trtext.js';
 import { readerFill, withKeptHere } from './translate.js';
 import { catchUpSoon } from './actions.js';
 import { isVoiceOnly } from './voice.js';
+import { setPeople } from './tones.js';
 
 export * from './storeread.js';
 export { actions } from './actions.js';
@@ -133,6 +134,7 @@ export async function loadAll() {
     sb.from('my_budget').select('recipient_id, cents'),
   ]);
   state.persons = must(persons);
+  setPeople(state.persons);
   trReady = persons.tr;
   state.circles = must(circles);
   state.members = must(members);

@@ -2,7 +2,7 @@
 // send; pull down while holding and it goes on recording without holding; a short tap starts it that way at once.
 // Recording without holding: throw away, pause and go on, send. At two minutes it pauses by itself.
 // The composer gets the class is-holding or is-locked (css/chat.css); what is recorded: js/voice.js.
-import { h, icon, toast, friendlyError } from '../ui.js';
+import { h, icon, toast, friendlyError, noteError } from '../ui.js';
 import { t } from '../i18n.js';
 import { Recorder, clock, MAX_MS } from '../voice.js';
 
@@ -67,6 +67,7 @@ export function voiceBar(composer, { send }) {
     } catch (e) {
       if (rec === mine) reset();
       const denied = e?.name === 'NotAllowedError';
+      noteError(e, 'js/views/voicebar.js');
       toast(denied ? t('Das Mikrofon ist nicht erlaubt. Du kannst es in den Einstellungen des Browsers freigeben.')
         : t('Aufnehmen geht hier leider nicht.'), 'error');
       return;

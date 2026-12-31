@@ -72,7 +72,7 @@ function split(items, row) {
     open.length ? h('ul', { class: 'cards' }, open.map(row)) : h('p', { class: 'muted' }, t('Nichts offen.')),
     closed.length ? h('details', { class: 'gifted' }, h('summary', null, t('Erledigt und verworfen ({n})', { n: closed.length })),
       h('ul', { class: 'cards' }, closed.map(row))) : null,
-  ];
+  ].filter(Boolean); // replaceChildren would write "null"
 }
 
 // At the top of "Verwaltung": how many are new, and a jump down to them (the section is the last one).

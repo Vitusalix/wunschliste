@@ -66,8 +66,10 @@ function group({ personId, items, cents }) {
 function headSum(personId, cents) {
   const budget = canPrice() ? state.personBudgets[personId] ?? null : null;
   if (budget == null) return cents ? h('span', { class: 'shop-head-sum' }, euro(cents)) : null;
-  return h('span', { class: `shop-head-sum${cents > budget ? ' is-over' : ''}` },
-    t('{amount} von {budget}', { amount: euro(cents), budget: euro(budget) }));
+  const over = cents - budget;
+  return h('span', { class: `shop-head-sum${over > 0 ? ' is-over' : ''}` },
+    t('{amount} von {budget}', { amount: euro(cents), budget: euro(budget) }),
+    over > 0 ? h('span', { class: 'shop-head-over' }, t('{amount} drüber', { amount: euro(over) })) : null);
 }
 
 function itemCard(item) {
