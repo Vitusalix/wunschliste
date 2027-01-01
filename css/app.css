@@ -93,7 +93,8 @@ strong { font-weight: 650; }
 }
 .card h2 { margin-top: 0; }
 .card-title { font-weight: 650; font-size: 1.05rem; font-family: var(--font-card-title); }
-a.card { display: flex; align-items: center; gap: 14px; }
+a.card, .card.person-card { display: flex; align-items: center; gap: 14px; }
+button.card { width: 100%; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
 .chev { font-size: 1.6rem; color: var(--muted); line-height: 1; }
 
 .avatar {

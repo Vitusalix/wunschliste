@@ -15,7 +15,7 @@ export function newsSection() {
   const push = h('input', { type: 'checkbox' });
   const send = h('button', { class: 'btn primary', type: 'submit' }, icon('send'), t('An alle schicken'));
   const form = h('form', { class: 'card stack' },
-    field(t('Neuigkeit an alle'), box, t('Alle sehen sie beim nächsten Öffnen oben auf der Übersicht, bis sie sie wegtippen, und unter „?“. Antworten geht nicht.')),
+    field(t('Neuigkeit an alle'), box, t('Alle sehen sie beim nächsten Öffnen oben auf der Übersicht, bis sie sie wegtippen, und später unter „Neuigkeiten“. Antworten geht nicht.')),
     h('label', { class: 'check' }, push, h('span', null, t('Auch als Push-Nachricht'))),
     h('p', { class: 'muted small' }, t('Die Push-Nachricht sagt nur „Neuigkeit von …“, der Text steht nicht darin.')),
     h('div', { class: 'row end' }, send));
@@ -49,7 +49,7 @@ function newsRow(item) {
     h('div', { class: 'row wrap' },
       h('button', { class: 'btn ghost small', type: 'button', onClick: () => editNews(item) }, icon('pen'), t('Bearbeiten')),
       h('button', { class: 'btn danger-ghost small', type: 'button', onClick: async () => {
-        if (!(await confirmSheet(t('Neuigkeit löschen?'), t('Sie verschwindet bei allen, auch unter „?“.'), t('Löschen'), true))) return;
+        if (!(await confirmSheet(t('Neuigkeit löschen?'), t('Sie verschwindet bei allen, auch unter „Neuigkeiten“.'), t('Löschen'), true))) return;
         busy(null, async () => {
           await actions.deleteNews(item.id);
           toast(t('Neuigkeit gelöscht'));

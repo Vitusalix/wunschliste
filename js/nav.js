@@ -22,11 +22,11 @@ export function showWish(ownerId, wishId) {
   go(`#/p/${ownerId}`);
 }
 
-// Scrolls the wish card into view and lets it glow briefly (after the list is on screen).
+// Scrolls the wish card into view and lets it glow briefly (after the list is on screen). Says which wish it is, or null.
 export function focusPendingWish() {
   const wishId = pending.focusWish;
   pending.focusWish = null;
-  if (!wishId) return;
+  if (!wishId) return null;
   requestAnimationFrame(() => {
     const card = document.getElementById(`w-${wishId}`);
     if (!card) return;
@@ -35,4 +35,5 @@ export function focusPendingWish() {
     card.classList.add('flash');
     setTimeout(() => card.classList.remove('flash'), 1800);
   });
+  return wishId;
 }

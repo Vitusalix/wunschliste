@@ -3,6 +3,9 @@ import { dragToClose } from './sheetdrag.js';
 import { OWN_LINK_FIX } from './ownlink.js';
 import { joinError } from './joinrules.js';
 import { t, locale } from './i18n.js';
+import { toneOf } from './tones.js';
+
+export { toneOf };
 
 export function h(tag, props, ...children) {
   const el = document.createElement(tag);
@@ -38,6 +41,8 @@ export function icon(name) {
     lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
     home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
     bauble: 'M12 9a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zM10 6.5h4V9h-4zM12 6.5V4M7 13.5h10',
+    help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.6h.01',
+    gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1',
     look: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M12 8h6M12 12h9M12 16h6',
     calendar: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
     euro: 'M18 6.5A7 7 0 1 0 18 17.5M4 10h10M4 14h10',
@@ -70,13 +75,7 @@ export function hostOf(value) {
   try { return new URL(value).hostname.replace(/^www\./, ''); } catch { return ''; }
 }
 
-// Each person has one of seven colors, always the same for the same name (css/theme-edel.css: tone-0 to tone-6).
-// It colors the avatar and the ribbons of their presents (css/gift.css).
-export function toneOf(name) {
-  let hash = 0;
-  for (const ch of name || '?') hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
-  return `tone-${hash % 7}`;
-}
+// The color of a person (js/tones.js) is on the avatar and on the ribbons of their presents (css/gift.css).
 // photo: the storage path of a profile photo (019), shown over the letter once it has loaded.
 let photoUrl = null;
 export function setPhotoSource(load) { photoUrl = load; } // js/photos.js: path -> Promise<url>
@@ -253,6 +252,12 @@ export async function busy(button, action) {
   }
 }
 
+// A caught error that points at a bug, not at the connection or the server: js/errors.js reports it like an uncaught one.
+const BUG = /^(TypeError|ReferenceError|RangeError|InvalidStateError|NotSupportedError|EncodingError|NotReadableError)$/;
+export function noteError(error, place = '') {
+  if (BUG.test(error?.name)) dispatchEvent(new CustomEvent('caught-error', { detail: { error, place } }));
+}
+
 export function friendlyError(error) {
   if (error?.friendly) return error.message; // already said in plain words (see mail.js)
   const msg = String(error?.message || error || '');
@@ -275,8 +280,10 @@ export function friendlyError(error) {
   if (/bad amount/i.test(msg)) return t('Bitte einen Betrag zwischen 0 und 100.000 € eingeben.');
   if (/not your reservation|not yours/i.test(msg)) return t('Das besorgst du nicht (mehr). Bitte die App neu laden.');
   if (/duplicate key|unique/i.test(msg)) return t('Das hat gerade schon jemand anderes übernommen.');
+  if (/direct_messages_two_people/i.test(msg)) return t('Der Testchat geht erst nach dem nächsten Update des Servers.'); // before 032
   if (/too many voice messages/i.test(msg)) return t('Für heute genug Sprachnachrichten.'); // 030: 30 a day
   if (/row-level security|permission/i.test(msg)) return t('Das ist leider nicht erlaubt.');
   if (/anonymous/i.test(msg)) return t('Anmeldung ist gerade nicht möglich (Einstellung im Server fehlt).');
+  noteError(error);
   return t('Das hat nicht geklappt. Bitte nochmal versuchen.');
 }

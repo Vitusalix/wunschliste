@@ -1,19 +1,17 @@
-// Overview: two tiles (my list, chats), then everyone I share a circle with, each with a progress bar, by group (homegroups.js).
+// Overview: what is open right now (strip.js), then everyone I share a circle with, each with a progress bar, by group (homegroups.js).
 import { h, icon, avatar, toneOf } from '../ui.js';
 import { t, tn } from '../i18n.js';
 import { wrapping } from '../gift.js';
 import { christmasButton } from '../chrome.js';
 import { desk } from '../desk.js';
 import { renderHomeDesk } from './homedesk.js';
-import { state, openWishesOf, reservationOf, unreadCount, totalUnread, caresFor } from '../store.js';
+import { state, openWishesOf, reservationOf, unreadCount, caresFor } from '../store.js';
 import { homeGroups, groupBlock } from './homegroups.js';
-import { arrange, tally, wishCount } from '../orview.js';
-import { hasMoney, moneyMeta } from './money.js';
-import { yearCard } from './yearcheck.js';
-import { newsBanner } from './news.js';
+import { arrange, tally } from '../orview.js';
+import { homeCards, greetsNew } from './homecards.js';
+import { openStrip } from './strip.js';
 
 export function renderHome() {
-  const mine = wishCount(openWishesOf(state.me.id)); // an or-group counts once, as in the lists
   const groups = homeGroups();
 
   if (desk.matches) return renderHomeDesk(groups, { greeting: greeting(), days: daysLeft(), bauble: christmasButton() });
@@ -21,44 +19,16 @@ export function renderHome() {
   return h('div', { class: 'page' },
     h('section', { class: 'hello' },
       h('p', { class: 'hello-small' }, greeting()),
-      h('h1', null, t('Hallo {name}!', { name: state.me.display_name })),
+      h('h1', null, greetsNew() ? t('Willkommen, {name}!', { name: state.me.display_name }) : t('Hallo {name}!', { name: state.me.display_name })),
       h('span', { class: 'ornament', 'aria-hidden': 'true' }, h('span', { class: 'ornament-mid' })),
       christmasButton()),
-    newsBanner(),
-    yearCard(),
-    h('div', { class: 'tiles' },
-      h('a', { class: 'card tile', href: '#/me' },
-        h('span', { class: 'tile-icon' }, icon('star')),
-        h('span', null,
-          h('span', { class: 'card-title' }, t('Meine Wünsche')),
-          h('span', { class: 'tile-meta' }, mine ? tn(mine, '{n} Wunsch', '{n} Wünsche') : t('Noch leer')))),
-      chatsTile(),
-      moneyTile()),
+    homeCards(),
+    openStrip(),
     groups.map((group) => h('section', { class: 'group' }, groupBlock(group, group.people.length
       ? h('ul', { class: 'cards tray' }, group.people.map(personCard))
       : h('p', { class: 'muted' }, state.me.is_admin
         ? t('Noch niemand da. Lade die anderen unter „Verwaltung“ ein.')
         : t('Hier ist noch niemand.'))))));
-}
-
-function chatsTile() {
-  const unread = totalUnread();
-  return h('a', { class: 'card tile', href: '#/chats' },
-    h('span', { class: 'tile-icon' }, icon('chat')),
-    h('span', null,
-      h('span', { class: 'card-title' }, t('Alle Chats')),
-      h('span', { class: 'tile-meta' }, unread ? tn(unread, '{n} neue Nachricht', '{n} neue Nachrichten') : t('Alles gelesen'))),
-    unread ? h('span', { class: 'badge', 'aria-label': tn(unread, '{n} neue Nachricht', '{n} neue Nachrichten') }, String(unread)) : null);
-}
-
-// Only for whoever shares costs of a present (017): what is still open, and the way to "Was zahle ich an wen".
-function moneyTile() {
-  if (!hasMoney()) return null;
-  return h('a', { class: 'card tile tile-wide', href: '#/geld' },
-    h('span', { class: 'tile-icon' }, icon('euro')),
-    h('span', null,
-      h('span', { class: 'card-title' }, t('Was zahle ich an wen')),
-      h('span', { class: 'tile-meta' }, moneyMeta())));
 }
 
 function personCard(p) {
@@ -74,12 +44,12 @@ function personCard(p) {
     h('a', { class: `card person-card package ${toneOf(p.display_name)}`, href: caresFor(p.id) ? `#/p/${p.id}/pflegen` : `#/p/${p.id}` },
       avatar(p.display_name, '', p.photo_path),
       h('span', { class: 'grow' },
-        h('span', { class: 'card-title' }, p.display_name),
+        h('span', { class: 'person-head' }, h('span', { class: 'card-title' }, p.display_name),
+          unread ? h('span', { class: 'badge', title: t('neue Nachrichten') }, icon('chat'), String(unread)) : null),
         h('span', { class: 'person-meta' }, lines.join(' · ')),
         open.length ? h('span', { class: 'progress', 'aria-hidden': 'true' }, h('span', { style: `--p:${pct}%` })) : null,
-        mineCount ? h('span', { class: 'pill mine small' }, icon('gift'), t('du besorgst {n}', { n: mineCount })) : null,
-        caresFor(p.id) ? h('span', { class: 'pill care small' }, icon('pen'), t('du pflegst die Liste')) : null), // 025
-      unread ? h('span', { class: 'badge', title: t('neue Nachrichten') }, icon('chat'), String(unread)) : null,
+        mineCount ? h('span', { class: 'person-note mine' }, icon('gift'), t('du besorgst {n}', { n: mineCount })) : null,
+        caresFor(p.id) ? h('span', { class: 'person-note' }, icon('pen'), t('du pflegst die Liste')) : null), // 025
       h('span', { class: 'chev' }, '›'),
       wrapping()));
 }

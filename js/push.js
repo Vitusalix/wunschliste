@@ -98,6 +98,11 @@ export function notifyOthers(messageId) {
   sb.functions.invoke('notify', { body: { message: messageId } }).catch(() => {});
 }
 
+// The same for a chat between two (031): only the other one gets it.
+export function notifyDirect(messageId) {
+  sb.functions.invoke('notify', { body: { dm: messageId } }).catch(() => {});
+}
+
 // After an admin wrote a note to everyone and ticked the push (026): once per note, without its text.
 export function notifyNews(newsId) {
   sb.functions.invoke('notify', { body: { news: newsId } }).catch(() => {});

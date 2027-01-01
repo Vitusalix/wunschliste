@@ -21,7 +21,7 @@ const home = () => { location.replace('#/'); };
 const laterButton = () => button(mark('Später'), () => {
   later();
   home();
-  toast(t('Du findest das jederzeit in der Hilfe: oben rechts auf ? tippen.'));
+  toast(t('Du findest das jederzeit in der Hilfe, oben rechts unter „Mehr“.'));
 }, 'ghost later');
 
 // The bare link only, never the message around it: pasted into a browser that is an address and not a search.
@@ -148,7 +148,7 @@ function doneNote() {
     return t('Es liegt auf deinem Startbildschirm. Siehst du es nicht, warte eine Minute. Oder wische auf dem Startbildschirm nach oben: Dort stehen alle deine Apps.');
   }
   return cameByGroupLink()
-    ? t('Beim ersten Öffnen fragt die Wunschliste einmal nach deinem Link. Du findest ihn hier im Browser in der Hilfe (oben rechts auf ? tippen). Kopiere ihn und füge ihn dort in das Feld „Dein Link oder Code“ ein.')
+    ? t('Beim ersten Öffnen fragt die Wunschliste einmal nach deinem Link. Du findest ihn hier im Browser in der Hilfe (oben rechts unter „Mehr“). Kopiere ihn und füge ihn dort in das Feld „Dein Link oder Code“ ein.')
     : t('Beim ersten Öffnen fragt die Wunschliste einmal nach deinem Link. Kopiere dafür die Nachricht, in der er steht, und füge sie dort in das Feld „Dein Link oder Code“ ein.');
 }
 

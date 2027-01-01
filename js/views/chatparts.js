@@ -69,8 +69,8 @@ export function wishRef(wish, { link = true } = {}) {
     } }, inner);
 }
 
-function quote(message) {
-  const original = messageById(message.reply_to);
+function quote(message, rows) {
+  const original = rows ? rows.find((m) => m.id === message.reply_to) : messageById(message.reply_to);
   if (!original) return null;
   return h('button', { class: 'quote', type: 'button', onClick: (event) => {
     event.stopPropagation();
@@ -90,7 +90,8 @@ export const startsGroup = (message, before) => !before || before.author_id !== 
   || Date.parse(message.created_at) - Date.parse(before.created_at) > GROUP_MS;
 
 // onTap(message) opens the actions (reply, copy, delete). first: the first of a group (the name in the person's color).
-export function bubble(message, onTap, first = true) {
+// kind and rows: for a chat between two (031), whose messages are not in state.messages.
+export function bubble(message, onTap, first = true, { kind = 'messages', rows = null } = {}) {
   const mine = message.author_id === state.me.id;
   const author = person(message.author_id);
   const who = author?.display_name || '?';
@@ -100,11 +101,13 @@ export function bubble(message, onTap, first = true) {
     'aria-label': t('Nachricht: antworten oder mehr') },
   // the rest of a group says who and when only to screen readers
   h('div', { class: first ? 'bubble-meta' : 'bubble-meta visually-hidden' }, name, ' · ', relTime(message.created_at)),
-  message.reply_to ? quote(message) : null,
+  message.reply_to ? quote(message, rows) : null,
   wish ? wishRef(wish) : null,
   isVoice(message) ? voicePlayer(message) : null,
   isVoiceOnly(message) ? null : h('div', { class: 'bubble-text' }, linkify(message.body)),
-  isVoiceOnly(message) ? null : trSwitch('messages', message));
+  isVoiceOnly(message) ? null : trSwitch(kind, message),
+  h('button', { class: 'bubble-more', type: 'button', 'aria-label': mine ? t('Antworten oder löschen') : t('Antworten oder kopieren'),
+    onClick: () => onTap(message) }, h('span', { 'aria-hidden': 'true' }, '⋮')));
   body.addEventListener('click', (event) => {
     if (event.target.closest('a, button')) return;
     onTap(message);

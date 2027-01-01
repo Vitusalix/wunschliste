@@ -1,0 +1,68 @@
+/* The overview and the way to everything else: what is open right now (js/views/strip.js), the people, the
+   first steps (js/views/startcard.js), "Mehr" at the top right (js/views/more.js) and the bell in the chats (js/views/pushbell.js). */
+
+/* ---------- what is open right now ---------- */
+.strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 0 0 6px; }
+.strip-item {
+  display: flex; flex-direction: column; gap: 3px; min-height: 60px; padding: 10px; border: 1px solid var(--card-border); border-radius: var(--radius);
+  background: var(--surface); color: var(--ink); text-decoration: none; box-shadow: var(--card-shadow);
+}
+.strip-big { display: flex; align-items: center; gap: 6px; font-weight: 700; line-height: 1.2; color: var(--accent); font-variant-numeric: tabular-nums; }
+.strip-small { font-size: 0.8rem; line-height: 1.25; color: var(--muted); overflow-wrap: anywhere; }
+
+/* ---------- the people: low enough that several are in sight ---------- */
+.hello h1 { max-width: calc(100% - 72px); } /* the bauble stands beside it */
+.person-card.package { padding-block: 11px 12px; }
+.person-head { display: flex; align-items: center; gap: 10px; }
+.person-head .card-title { min-width: 0; overflow-wrap: anywhere; }
+.person-head .badge { flex: none; }
+.person-note { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 0.86rem; font-weight: 600; line-height: 1.2; color: var(--muted); }
+.person-note.mine { color: var(--ok); }
+.person-note .icon { width: 14px; height: 14px; }
+
+/* ---------- the first steps ---------- */
+.start-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; margin: 0 0 14px; border-color: var(--frame, var(--accent)); }
+.start-card[hidden] { display: none; }
+.start-head { display: flex; align-items: flex-start; gap: 10px; }
+.start-head h2, .start-head p { margin: 0; }
+[data-look] .start-head h2 { font-size: 1.5rem; }
+.start-head .context-close { width: 40px; height: 40px; margin: -6px -6px 0 0; }
+.start-steps { list-style: none; margin: 0; padding: 0; }
+.start-steps li { border-top: 1px solid var(--line); }
+.start-step {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 6px 0; border: 0; background: none;
+  color: inherit; font: inherit; text-align: left;
+}
+button.start-step { cursor: pointer; }
+.start-mark {
+  flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent-fill); color: var(--accent-ink); font-weight: 700; font-size: 0.88rem;
+}
+.start-steps .done .start-mark { background: transparent; color: var(--ok); box-shadow: inset 0 0 0 2px currentColor; }
+.start-title { font-weight: 650; }
+.start-steps .done .start-title { color: var(--muted); }
+.start-why { font-size: 0.86rem; color: var(--muted); }
+.desk-home > .start-card, .desk-home > .yearcheck { max-width: 720px; }
+
+/* ---------- "Mehr" ---------- */
+.more-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; }
+.more-item {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 58px; padding: 8px 12px; border: 1px solid var(--card-border);
+  border-radius: var(--radius); background: var(--field-bg); color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+}
+.more-sign { flex: none; display: grid; place-items: center; color: var(--accent); }
+.more-sign .icon { width: 22px; height: 22px; }
+.more-title { font-weight: 650; }
+.more-meta { font-size: 0.86rem; color: var(--muted); overflow-wrap: anywhere; }
+.more-item .badge.dot { flex: none; }
+.more-button { position: relative; }
+.topbar .more-button > .badge:not(.dot) { top: -9px; right: -9px; }
+/* an answer to my own feedback, in the corner where the number of people waiting is: that number comes first */
+.topbar .more-button:has(> .badge:not(.help-news):not(.dot)) > .help-news { display: none; }
+
+/* ---------- the bell in the chats ---------- */
+.chats-title { flex-wrap: wrap; justify-content: space-between; }
+.push-bell { color: var(--head-muted); border-color: var(--head-line); }
+.push-bell[hidden] { display: none; }
+[data-look] .push-bell.is-off { color: var(--brand-ink); font-weight: 600; }
+.chats-note { margin-top: 18px; }

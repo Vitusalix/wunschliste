@@ -3,6 +3,7 @@ import { suffix } from './supa.js';
 import { t } from './i18n.js';
 import { state } from './store.js';
 import { shoppingList, boughtKey } from './shopping.js';
+import { between, threads, unreadFrom } from './direct.js';
 
 export function person(id) {
   return state.persons.find((p) => p.id === id);
@@ -54,7 +55,31 @@ export function unreadCount(listOwnerId) {
   return messagesOf(listOwnerId).filter((m) => m.author_id !== state.me?.id && m.created_at > seen).length;
 }
 export function totalUnread() {
-  return others().reduce((sum, p) => sum + unreadCount(p.id), 0);
+  return others().reduce((sum, p) => sum + unreadCount(p.id), 0) + directUnread();
+}
+
+// ---------- chats between two people (031, js/direct.js) ----------
+export const dmKey = (id) => `dm:${id}`; // when I last looked is kept with the other chats (markChatSeen)
+export const directWith = (id) => between(state.direct, state.me?.id, id);
+export const unreadDirect = (id) => unreadFrom(state.direct, state.me?.id, id, seenAt(dmKey(id)));
+export const directUnread = () => threads(state.direct, state.me?.id).reduce((sum, x) => sum + unreadDirect(x.id), 0);
+// Whom I can write to: a group in common and a device of their own. Children (025) would never read it, and those who
+// look after them do not read along. Myself: admins, to try things out (032).
+export const directPeople = () => others().filter((p) => !isChild(p.id) && sharedCircles(p.id).length);
+export const canWriteTo = (id) => (id === state.me?.id ? Boolean(state.me.is_admin) : directPeople().some((p) => p.id === id));
+
+// Somebody I share no group with any more is not among the persons; their name stays known on this device.
+const NAMES_KEY = `wunschliste-dm-names${suffix}`;
+const keptNames = () => { try { return JSON.parse(localStorage.getItem(NAMES_KEY)) || {}; } catch { return {}; } };
+export function directName(id) {
+  if (id === state.me?.id) return t('Testchat');
+  return person(id)?.display_name || keptNames()[id] || t('Jemand von früher');
+}
+export function directThreads() {
+  const list = threads(state.direct, state.me?.id);
+  const names = Object.fromEntries(list.filter((x) => person(x.id)).map((x) => [x.id, person(x.id).display_name]));
+  try { localStorage.setItem(NAMES_KEY, JSON.stringify({ ...keptNames(), ...names })); } catch { /* private mode */ }
+  return list;
 }
 
 // Ideas for this person that I may see, in the order they were noted.

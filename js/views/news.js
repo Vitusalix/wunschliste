@@ -54,7 +54,7 @@ export function renderNews() {
   const items = canNews() ? state.news : [];
   return h('div', { class: 'page' },
     h('header', { class: 'page-head' },
-      h('a', { class: 'back', href: '#/hilfe' }, icon('back'), t('Hilfe')),
+      h('a', { class: 'back', href: '#/' }, icon('back'), t('Übersicht')),
       h('h1', null, t('Neuigkeiten'))),
     h('p', { class: 'muted' }, t('Kurze Nachrichten aus der Verwaltung an alle. Antworten geht hier nicht.')),
     items.length

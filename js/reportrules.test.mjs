@@ -10,6 +10,7 @@ const SB = 'https://x.supabase.co';
 test('the page is only its kind: never whose list, never a code', () => {
   assert.equal(pageKind('', 'me1'), 'home');
   assert.equal(pageKind('#/', 'me1'), 'home');
+  assert.equal(pageKind('#/dm/abc', 'me1'), 'chat'); // never with whom
   assert.equal(pageKind(`#/p/${ID}`, 'me1'), 'list');
   assert.equal(pageKind(`#/p/${ID}/chat`, 'me1'), 'chat');
   assert.equal(pageKind('#/p/me1', 'me1'), 'me');

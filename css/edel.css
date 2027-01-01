@@ -39,15 +39,13 @@
 [data-look] .card-title { font: 700 1.4rem/1.1 var(--font-display); }
 [data-look] .card h2, [data-look] .sheet h2 { font-size: 1.7rem; font-weight: 700; }
 [data-look] .empty-title { font: 700 1.5rem/1.2 var(--font-display); }
-[data-look] .tile-meta, [data-look] .person-meta { font-size: 0.86rem; }
+[data-look] .person-meta { font-size: 0.86rem; }
 
 /* ---------- my list: the dark card with the gold frame ---------- */
-[data-look] .tiles > a.tile:first-child, [data-look] .bento-me {
+[data-look] .bento-me {
   overflow: hidden; background: var(--mine-bg); color: var(--mine-ink); border-color: transparent;
   box-shadow: var(--mine-frame), 0 14px 24px -16px rgba(31, 42, 58, 0.8);
 }
-[data-look] .tiles > a.tile:first-child .tile-meta { color: var(--mine-muted); }
-[data-look] .tiles > a.tile:first-child .tile-icon { color: var(--mine-label); }
 [data-look] .bento-me .bento-label { color: var(--mine-label); }
 [data-look] .bento-count { font-family: var(--font-display); font-size: 1.9rem; }
 [data-look] .bento-me .bento-count { color: var(--mine-ink); }
@@ -130,8 +128,4 @@
   [data-look] .brand { gap: 6px; font-size: 0.68rem; letter-spacing: 0.12em; }
   [data-look] .top-actions .btn:not(.icon-only) { padding-inline: 9px; font-size: 0.8rem; }
 }
-/* the admin has one more button in the top bar: then only the logo stays, without its word */
-@media (max-width: 380px) {
-  [data-look] .topbar:has(.top-actions > .btn:not(.icon-only)) .brand { font-size: 0; letter-spacing: 0; gap: 0; }
-}
-@media (max-width: 340px) { [data-look] .topbar { padding-inline: 12px; } [data-look] .top-actions { gap: 4px; } }
+@media (max-width: 340px) { [data-look] .topbar { padding-inline: 12px; } }

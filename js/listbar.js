@@ -6,16 +6,20 @@ import { shownPrice } from './price.js';
 import { desk } from './desk.js';
 import { SORTS, VIEWS, sortWishes, mixedCurrencies, loadChoice, saveChoice } from './listview.js';
 import { arrange, flatten, orTitle } from './orview.js';
-import { t } from './i18n.js';
+import { FILTERS, counts, visible } from './listfilter.js';
+import { t, tn } from './i18n.js';
 
 const storage = (() => { try { return localStorage; } catch { return null; } })();
 const choice = loadChoice(storage);
 const opened = new Set(); // slim rows that are unfolded stay so while the app is open
 const picked = new Map(); // wide screen: the wish shown on the right, per list
+const filters = new Map(); // which wishes of somebody else's list are shown: { name, kept }, per list while the app is open
 let focus = null; // wide screen: which task of which wish had the focus, because the lists are redrawn every minute
 
 export const isSlim = () => choice.view === 'slim' || desk.matches;
 export const pickWish = (key, id) => picked.set(key, id);
+// Somebody is led to one wish of this list: it must not be hidden.
+export const showAllWishes = (key) => filters.delete(key);
 
 // Four squares and four lines, drawn here because only this bar needs them.
 function glyph(name) {
@@ -30,10 +34,12 @@ function glyph(name) {
 }
 
 // cards(sorted) builds the list elements, detail(wish, n) the right side of a wide screen; key tells the lists apart.
+// cards gets a second function, the number of a wish in the whole list: a filter changes no numbers.
+// filter: { who(wish), me } adds "Alle | Frei | Von mir" (listfilter.js), only on a list I give from.
 // groupHead(wishes) is what stands above an or-group (orview.js): its wishes come one after the other, framed together.
 // The returned node has fill(wishes): only the cards are replaced, so that an open picker keeps standing when something
 // changes in the background.
-export function wishSection(wishes, cards, { key = '', detail = () => [], groupHead = () => [] } = {}) {
+export function wishSection(wishes, cards, { key = '', detail = () => [], groupHead = () => [], filter = null } = {}) {
   let current = wishes;
   let shown; // wide screen: the wish on the right
   const list = h('ul', { class: 'cards' });
@@ -48,14 +54,48 @@ export function wishSection(wishes, cards, { key = '', detail = () => [], groupH
   const bar = h('div', { class: 'list-bar' },
     h('span', { class: 'sort-box' }, pick, glyph('down')),
     h('span', { class: 'view-box', role: 'group', 'aria-label': t('Ansicht') }, views));
-  const blocks = () => arrange(sortWishes(current, choice.sort));
+  const filterBar = filter && h('div', { class: 'list-filter', role: 'group', 'aria-label': t('Welche Wünsche') },
+    FILTERS.map(([name, text]) => h('button', { type: 'button', 'data-filter': name, onClick: () => {
+      filters.set(key, { name, kept: new Set() });
+      tidy = true;
+      draw();
+    } }, t(text), ' ', h('span', { class: 'list-filter-count' }))));
+  const rest = filter && h('p', { class: 'filter-rest' });
+  const chosen = () => (filter && filters.get(key)) || { name: 'all', kept: new Set() };
+  // A new visit, not a redraw after a tap: then only what fits is shown, also what was kept before.
+  let tidy = document.querySelector('main .wish-section')?.dataset.key !== key;
+  if (tidy) chosen().kept.clear();
+  let numbers = new Map();
+  const blocks = () => {
+    const all = arrange(sortWishes(current, choice.sort));
+    numbers = new Map(flatten(all).map((wish, i) => [wish.id, i + 1]));
+    const now = chosen();
+    const shownNow = filter ? visible(all, now.name, filter.who, filter.me, now.kept) : all;
+    if (filter) drawFilter(all, shownNow, now.name);
+    return shownNow;
+  };
+  function drawFilter(all, shownNow, name) {
+    const sum = counts(all, filter.who, filter.me);
+    filterBar.hidden = all.length < 2;
+    filterBar.querySelectorAll('button').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.filter === name));
+      button.lastElementChild.textContent = sum[button.dataset.filter];
+    });
+    const more = all.length - shownNow.length;
+    rest.hidden = !more;
+    rest.textContent = [shownNow.length ? '' : name === 'free' ? t('Hier ist gerade nichts mehr frei.') : t('Du besorgst hier noch nichts.'),
+      tn(more, '{n} weiterer unter „Alle“', '{n} weitere unter „Alle“')].filter(Boolean).join(' ');
+  }
   const draw = () => {
     views.forEach((button, i) => button.setAttribute('aria-pressed', String(VIEWS[i][0] === choice.view)));
     node.classList.toggle('is-slim', isSlim());
     bar.hidden = current.length < 2;
     hint.hidden = !['cheap', 'dear'].includes(choice.sort) || !mixedCurrencies(current);
     const all = blocks();
-    const items = cards(flatten(all));
+    // The chosen wish (wide screen) is hidden by a filter just picked: the first one shown is the chosen one.
+    if (tidy && chosen().name !== 'all' && !flatten(all).some((wish) => wish.id === picked.get(key))) picked.delete(key);
+    tidy = false;
+    const items = cards(flatten(all), (wish) => numbers.get(wish.id));
     let next = 0;
     list.replaceChildren(...all.map((block) => {
       const own = items.slice(next, next += block.wishes.length);
@@ -64,7 +104,7 @@ export function wishSection(wishes, cards, { key = '', detail = () => [], groupH
     if (desk.matches) showDetail();
   };
   const changed = () => { saveChoice(storage, choice); draw(); };
-  const node = h('section', { class: 'wish-section' }, bar, hint, list);
+  const node = h('section', { class: 'wish-section', 'data-key': key }, filterBar, bar, hint, list, rest);
   node.fill = (next) => { current = next; draw(); };
 
   // ---------- wide screen ----------
@@ -79,7 +119,7 @@ export function wishSection(wishes, cards, { key = '', detail = () => [], groupH
     shown = sorted[at]?.id;
     const top = panel.scrollTop;
     rows().forEach((row, i) => row.setAttribute('aria-current', String(i === at)));
-    panel.replaceChildren(...(sorted[at] ? detail(sorted[at], at + 1) : [h('p', { class: 'muted' }, t('Diesen Wunsch gibt es hier nicht mehr. Wähl links einen anderen.'))])
+    panel.replaceChildren(...(sorted[at] ? detail(sorted[at], numbers.get(sorted[at].id)) : [h('p', { class: 'muted' }, t('Diesen Wunsch gibt es hier nicht mehr. Wähl links einen anderen.'))])
       .flat(Infinity).filter(Boolean));
     panel.scrollTop = top;
     panel.hidden = !sorted.length;
@@ -104,7 +144,7 @@ export function wishSection(wishes, cards, { key = '', detail = () => [], groupH
     const stops = () => [...node.querySelectorAll('button, a[href], select')];
     const label = (el) => `${el.tagName} ${el.getAttribute('aria-label') || el.textContent.replace(/\(\d+\)/, '')} ${el.getAttribute('href') || ''}`;
     const task = (el) => (el.matches('.slim-row') ? `row ${el.closest('li').dataset.wish}`
-      : panel.contains(el) ? `${shown} ${label(el)}` : `bar ${label(el)}`);
+      : el.dataset.filter ? `filter ${el.dataset.filter}` : panel.contains(el) ? `${shown} ${label(el)}` : `bar ${label(el)}`);
     const again = (what) => stops().find((el) => task(el) === what)
       || rows().find((row) => row.getAttribute('aria-current') === 'true');
     node.addEventListener('focusin', (event) => { focus = { key, what: task(event.target) }; });

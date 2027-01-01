@@ -50,6 +50,10 @@ No personal data lives in this repository. Names, wishes and messages are stored
 | `js/linkflow.js` | making a personal link in an order in which it can never get lost; test: `node js/linkflow.test.mjs` |
 | `js/join.js`, `js/joinrules.js`, `js/views/join.js`, `js/views/joinadmin.js` | the invitation link of a circle: asking, waiting, approving, and a warning if a name sounds like somebody who is in already; test: `node js/joinrules.test.mjs` |
 | `js/listview.js`, `js/listbar.js` | sorting, numbers and the big or slim view of a wish list, saved per device; order and numbers never depend on reservations; test: `node js/listview.test.mjs` |
+| `js/listfilter.js` | "Alle, Frei, Von mir" above somebody else's list: or-groups stay whole, numbers stay those of the whole list, what was shown does not slip away when it gets taken; never on the own list; test: `node js/listfilter.test.mjs` |
+| `js/views/strip.js`, `js/views/homecards.js`, `js/views/more.js`, `css/home.css` | the overview on a phone: a small bar with what is open, at most one card that asks for something, and "Mehr" at the top right with everything that is not in the bar at the bottom |
+| `js/givencheck.js`, `js/views/given.js` | "Alles verschenkt?" from 27 December to 31 January: what I got for others is marked as given in one go; asked per device; test: `node js/givencheck.test.mjs` |
+| `js/firststeps.js`, `js/views/startcard.js` | the first steps for somebody new (first wish, notices, home screen), until done or closed, kept per device; test: `node js/firststeps.test.mjs` |
 | `js/desk.js`, `css/desktop.css`, `js/views/homedesk.js` | the layout for wide screens (from 1000 px): list and details side by side, the overview as one bento |
 | `supabase/migrations/` | schema, access rules, functions, realtime/storage, ping |
 | `supabase/tests/access_test.sql` | access checks, run as one statement; ends with `RESULT x/y passed` and rolls back |
@@ -67,6 +71,7 @@ No personal data lives in this repository. Names, wishes and messages are stored
 | `supabase/tests/feedback_push_test.sql` | a push to the admins for new feedback (migration 028): only the device that wrote a fresh ticket takes it, once, apart from the mail; run the same way |
 | `supabase/tests/my_prices_test.sql` | own prices and budgets for the shopping list (migration 029): only who gets a present notes its price, a budget in total or per person sharing a circle, and reads them, never other givers or the gifted person; only their own devices get a pulse; a price goes when the reservation is released or the idea changes hands; run the same way |
 | `supabase/tests/voice_test.sql` | voice messages (migration 030): a recording lies in the author's folder of a chat they may write in, at most 3 MB and 30 uploads a day per device ('too many voice messages'); whoever reads the message hears it, never the list owner, nobody after deleting or leaving; leftovers for the daily clean-up in the mail function; run the same way |
+| `supabase/tests/direct_messages_test.sql` | chats of two (migration 031): only the two read it, writing needs a shared circle (without one the chat stays readable), authors delete their own, no edits, replies only within the chat, recordings under `dm/<to>/<author>/` with the same daily limit, pulses only to the two, push `{ dm: id }` once; run the same way |
 | `supabase/functions/notify/texts.ts` | the words of a push notice in the reader's language, never the text itself; test: `node supabase/functions/notify/texts.test.mjs` |
 | `supabase/rollback/` | takes the migration with the same number back |
 | `.github/workflows/keep-alive.yml` | pings the free project every 3 days so it does not pause |

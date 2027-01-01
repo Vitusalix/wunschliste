@@ -119,7 +119,7 @@ async function keepPush() {
 // What the own link means for this device. signedIn: true, false or 'late' (see linkflow.js).
 function ownNote(signedIn, retry) {
   if (signedIn === true) {
-    return [h('p', null, t('Dieses Gerät ist mit dem neuen Link angemeldet. Schick ihn dir selbst, dann kommst du auch auf deinen anderen Geräten wieder rein. Du findest ihn später auch oben rechts unter „?“.'))];
+    return [h('p', null, t('Dieses Gerät ist mit dem neuen Link angemeldet. Schick ihn dir selbst, dann kommst du auch auf deinen anderen Geräten wieder rein. Du findest ihn später auch in der Hilfe (oben rechts unter „Mehr“, am Computer „?“).'))];
   }
   if (signedIn === 'late') return [h('p', null, t('Dieses Gerät wird noch angemeldet. Lass dieses Fenster so lange offen.'))];
   const again = h('button', { class: 'btn ghost', type: 'button', onClick: () => busy(again, async () => {

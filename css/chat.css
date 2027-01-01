@@ -20,7 +20,11 @@
   background: var(--surface-2); color: var(--ink); font-size: 1.2rem; line-height: 1;
 }
 
-.bubble-body { cursor: pointer; min-width: 0; }
+.bubble-body { position: relative; cursor: pointer; min-width: 0; padding-right: 40px; }
+.bubble-more { /* answer, copy, delete: the same sheet as a tap on the message */
+  position: absolute; top: 0; right: 0; width: 40px; height: 40px; display: grid; place-items: center; padding: 0;
+  border: 0; background: none; color: inherit; opacity: 0.75; font: 700 1.15rem/1 var(--font-body); cursor: pointer;
+}
 .bubble-body:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .chat-link { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 
@@ -47,7 +51,7 @@ span.wish-ref { cursor: default; }
 .wish-ref .pill.small { margin-top: 0; }
 
 .pick-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.pick-item { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.pick-item { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .pick-item .wish-ref { margin: 0; background: var(--surface-2); padding: 8px; }
 
 .chat-about { align-self: flex-start; margin-top: 2px; }
@@ -67,7 +71,8 @@ span.wish-ref { cursor: default; }
 .bubble.flash { animation: none; }
 
 /* Overview of all chats */
-.push-card { margin: 0 0 18px; }
+.push-card { display: flex; flex-direction: column; gap: 10px; margin: 0 0 18px; }
+.group + .push-card { margin-top: 24px; }
 .push-card h2 { margin: 0; }
 .push-card p { margin: 0; }
 .chat-row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
@@ -112,3 +117,8 @@ span.wish-ref { cursor: default; }
 .voice-fill { display: block; width: 0; height: 100%; background: var(--accent); }
 .voice-time { flex: none; font-size: 0.86rem; font-weight: 650; font-variant-numeric: tabular-nums; }
 
+/* Chats between two (031, js/views/direct.js) */
+.direct-new { margin: 0 0 14px; }
+.chat-closed { margin: 18px 0; padding: 14px; border: 1px dashed var(--line-strong); color: var(--muted); }
+.direct-pick { display: flex; align-items: center; gap: 12px; min-height: 52px; font-weight: 650; text-align: left; }
+.composer[hidden] { display: none; }

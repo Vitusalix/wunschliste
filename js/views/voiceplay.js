@@ -1,7 +1,7 @@
 // Playing a voice message in a chat bubble (030): a round play button, a bar and the length, counting while it plays.
 // One player per message for as long as the app runs: the chat redraws its bubbles on every change, a recording that
 // is playing goes on and its player moves along into the new bubble. Only one plays at a time.
-import { h, icon, toast } from '../ui.js';
+import { h, icon, toast, noteError } from '../ui.js';
 import { t } from '../i18n.js';
 import { sb } from '../supa.js';
 import { clock } from '../voice.js';
@@ -56,6 +56,7 @@ export function voicePlayer(message) {
     } catch (e) {
       show(false);
       console.warn('voice message did not play', e?.message);
+      noteError(e, 'js/views/voiceplay.js');
       toast(t('Die Sprachnachricht lässt sich gerade nicht abspielen. Bitte nochmal tippen.'), 'error');
     }
   });

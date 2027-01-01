@@ -64,6 +64,8 @@ async function catchUpMine() {
     async (row, tr) => must(await sb.from('wishes').update({ tr: merged(row, tr) }).eq('id', row.id)));
   saved += await catchUp(raw.messages.filter((m) => m.author_id === me && !m.tr && !isVoiceOnly(m)).filter(fresh('messages')), TR_FIELDS.messages,
     async (row, tr) => must(await SET_TR.messages(row.id, tr)));
+  saved += await catchUp(raw.direct.filter((m) => m.author_id === me && !m.tr && !isVoiceOnly(m)).filter(fresh('direct')), TR_FIELDS.direct,
+    async (row, tr) => must(await SET_TR.direct(row.id, tr)));
   saved += await catchUp(raw.news.filter((n) => n.author_id === me && !n.tr).filter(fresh('news')), TR_FIELDS.news,
     async (row, tr) => must(await SET_TR.news(row.id, tr)));
   saved += await catchUp(raw.gifts.filter((g) => g.created_by === me).filter(fresh('gifts')), TR_FIELDS.gifts,
@@ -77,6 +79,7 @@ async function catchUpMine() {
 const SET_TR = {
   messages: (id, tr) => sb.rpc('message_set_tr', { message: id, tr }),
   news: (id, tr) => sb.rpc('news_set_tr', { news: id, tr }),
+  direct: (id, tr) => sb.rpc('dm_set_tr', { message: id, tr }),
 };
 function translateLater(row, kind = 'messages') {
   if (!canTranslate()) return;
@@ -131,6 +134,17 @@ export const actions = {
   leaveOr: (id) => act(sb.from('wishes').update({ or_group: null }).eq('id', id)),
   reserve: (wishId) => act(sb.from('reservations').insert({ wish_id: wishId, reserved_by: state.me.id })),
   release: (reservationId) => act(sb.from('reservations').delete().eq('id', reservationId)),
+  // Several presents at once ("Alles verschenkt?"), one after the other and one reload: wishes I reserved and ideas I got
+  // (items of js/shopping.js). Resolves with how many did not work.
+  setGivenAll: async (items, gifted) => {
+    let failed = 0;
+    for (const item of items) {
+      const { error } = await (item.kind === 'gift' ? sb.rpc('gift_gifted', { gift: item.id, gifted }) : sb.rpc('set_gifted', { wish: item.id, gifted }));
+      if (error) failed += 1;
+    }
+    await loadAll();
+    return failed;
+  },
   setGifted: (wishId, gifted) => act(sb.rpc('set_gifted', { wish: wishId, gifted })),
   // extra: { reply_to, wish_id, circle_id } (all optional). Resolves with the new message id as soon as it is saved:
   // no waiting for the translation or for loading everything again.
@@ -159,6 +173,29 @@ export const actions = {
     const path = raw.messages.find((m) => m.id === id && m.author_id === state.me.id)?.audio_path;
     await act(sb.from('messages').delete().eq('id', id));
     if (path) sb.storage.from(AUDIO_BUCKET).remove([path]).catch(() => {}); // if not, the server clears it away
+  },
+  // A chat between two people (031): the same three steps in a table of its own. No id or time from here.
+  sendDirect: async (to, body, extra = {}) => {
+    refusePersonal(body);
+    const row = must(await sb.from('direct_messages').insert({ author_id: state.me.id, to_id: to, body, ...extra }).select('*').single());
+    showSent(row, 'direct');
+    translateLater(row, 'direct');
+    return row.id;
+  },
+  sendDirectVoice: async (to, { blob, ms, type }, extra = {}) => {
+    const path = audioPath({ circle: 'dm', owner: to, me: state.me.id, type, name: crypto.randomUUID() });
+    must(await sb.storage.from(AUDIO_BUCKET).upload(path, blob, { contentType: type }));
+    const res = await sb.from('direct_messages').insert({ author_id: state.me.id, to_id: to, body: VOICE_BODY,
+      audio_path: path, audio_ms: clampMs(ms), ...extra }).select('*').single();
+    if (res.error) sb.storage.from(AUDIO_BUCKET).remove([path]).catch(() => {});
+    const row = must(res);
+    showSent(row, 'direct');
+    return row.id;
+  },
+  deleteDirect: async (id) => {
+    const path = raw.direct.find((m) => m.id === id && m.author_id === state.me.id)?.audio_path;
+    await act(sb.from('direct_messages').delete().eq('id', id));
+    if (path) sb.storage.from(AUDIO_BUCKET).remove([path]).catch(() => {});
   },
   // Gift ideas: only through the functions of 016. fields: { title, url, price, note, image_paths }.
   // The translation goes on after the idea is there (gift_set_tr); if that fails, it is caught up on later.

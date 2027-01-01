@@ -11,7 +11,7 @@
 [data-motion="off"] *, [data-motion="off"] *::before, [data-motion="off"] *::after { animation: none !important; transition: none !important; }
 
 /* ---------- screen entrance: list items appear one after another ---------- */
-main.enter .cards > li, main.enter .tiles > * {
+main.enter .cards > li, main.enter .strip > * {
   animation: item-rise 0.6s var(--ease) backwards; animation-delay: calc(var(--i, 0) * var(--stagger));
 }
 main.enter .progress > span { animation: fill-in 1s var(--ease) 0.25s backwards; }
@@ -19,11 +19,11 @@ main.enter :is(.hello, .bento-hello) h1 { animation: item-rise 0.6s var(--ease) 
 main.enter :is(.hello, .bento-hello) .hello-small { animation: item-rise 0.6s var(--ease) 0.16s backwards; }
 main.enter .ornament::before { animation: draw 0.9s var(--ease) 0.2s backwards; }
 /* a gold sheen runs once over the dark card "Meine Wünsche" */
-.tiles > a.tile:first-child::after, .bento-me::after {
+.bento-me::after {
   content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%; pointer-events: none; transform: translateX(-120%);
   background: linear-gradient(100deg, transparent, var(--sheen), transparent);
 }
-main.enter .tiles > a.tile:first-child::after, main.enter .bento-me::after { animation: sheen 1.6s ease-in-out 0.7s both; }
+main.enter .bento-me::after { animation: sheen 1.6s ease-in-out 0.7s both; }
 
 /* ---------- background layer: Edel keeps the paper calm ---------- */
 .ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }

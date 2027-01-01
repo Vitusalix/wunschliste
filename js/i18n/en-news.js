@@ -11,8 +11,8 @@ export default {
   // views/adminnews.js
   'Neuigkeit an alle': 'News for everyone',
   'Was gibt es Neues? Zum Beispiel: Im Chat steht jetzt, wer was geschrieben hat.': 'What’s new? For example: the chat now shows who wrote what.',
-  'Alle sehen sie beim nächsten Öffnen oben auf der Übersicht, bis sie sie wegtippen, und unter „?“. Antworten geht nicht.':
-    'Everyone sees it at the top of the overview the next time they open the app, until they tap it away, and under ‘?’. Nobody can reply.',
+  'Alle sehen sie beim nächsten Öffnen oben auf der Übersicht, bis sie sie wegtippen, und später unter „Neuigkeiten“. Antworten geht nicht.':
+    'Everyone sees it at the top of the overview the next time they open the app, until they tap it away, and later under ‘News’. Nobody can reply.',
   'Auch als Push-Nachricht': 'Also as a push notification',
   'Die Push-Nachricht sagt nur „Neuigkeit von …“, der Text steht nicht darin.': 'The push notification only says ‘News from …’, without the text.',
   'An alle schicken': 'Send to everyone',
@@ -22,7 +22,7 @@ export default {
   'Schicken': 'Send',
   'Neuigkeit verschickt': 'News sent',
   'Neuigkeit löschen?': 'Delete this news?',
-  'Sie verschwindet bei allen, auch unter „?“.': 'It disappears for everyone, also under ‘?’.',
+  'Sie verschwindet bei allen, auch unter „Neuigkeiten“.': 'It disappears for everyone, also under ‘News’.',
   'Neuigkeit gelöscht': 'News deleted',
   'Neuigkeit bearbeiten': 'Edit news',
   'Wer sie schon weggetippt hat, sieht sie nicht noch einmal als Banner.': 'Whoever tapped it away already won’t see it as a banner again.',

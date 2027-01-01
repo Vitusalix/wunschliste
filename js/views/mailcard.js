@@ -1,7 +1,7 @@
 // The own mail address: voluntary, confirmed with a 6-digit code, visible only to this person, deletable at any time.
 // Mails only come for events and reminders (and a code when the address is new); everything else stays push.
 import { t } from '../i18n.js';
-import { h, busy, toast, confirmSheet } from '../ui.js';
+import { h, busy, toast, confirmSheet, field } from '../ui.js';
 import { mailMine, requestCode, confirmCode, deleteMail } from '../mail.js';
 
 let mine; // undefined: not loaded, null: none, else { address, pending }
@@ -48,7 +48,7 @@ function addressForm(redraw) {
     await reload(redraw);
   };
   return h('form', { class: 'stack', onSubmit: submit },
-    input,
+    field(t('Deine Mail-Adresse'), input),
     h('div', { class: 'row' }, send,
       changing ? h('button', { class: 'btn ghost small', type: 'button', onClick: () => { changing = false; redraw(); } }, t('Abbrechen')) : null));
 }
@@ -74,7 +74,7 @@ function codeForm(redraw) {
   };
   return h('form', { class: 'stack', onSubmit: submit },
     h('p', null, t('Wir haben einen 6-stelligen Code an {address} geschickt. Er gilt 15 Minuten.', { address: mine.pending })),
-    input,
+    field(t('Code aus der Mail'), input),
     h('div', { class: 'row' }, ok,
       h('button', { class: 'btn ghost small', type: 'button', onClick: again }, t('Neuer Code')),
       h('button', { class: 'btn ghost small', type: 'button', onClick: cancel }, t('Abbrechen'))),

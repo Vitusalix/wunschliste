@@ -42,8 +42,8 @@ export function renderTermine(redraw) {
           : h('div', { class: 'empty' }, h('p', { class: 'empty-title' }, t('Noch keine Termine')),
             h('p', null, mine.length ? t('Leg Geburtstage und Feste an. Alle in der Gruppe sehen sie hier.')
               : t('Geburtstage und Feste, die die Verwaltung anlegt, stehen hier.'))),
-      mine.length ? h('div', { class: 'row' },
-        h('button', { class: 'btn primary small', type: 'button', onClick: () => edit(null, mine, redraw) }, icon('plus'), t('Termin anlegen')))
+      mine.length ? h('div', { class: 'row events-add' },
+        h('button', { class: 'btn primary', type: 'button', onClick: () => edit(null, mine, redraw) }, icon('plus'), t('Termin anlegen')))
         : null),
     mailCard(redraw));
 }

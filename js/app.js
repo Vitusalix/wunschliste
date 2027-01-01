@@ -28,6 +28,7 @@ import { joinBanner, placeBanner, watchJoins } from './views/joinadmin.js';
 import { joinStatus, askedCode, settle } from './join.js';
 import { groupCodeIn } from './joinrules.js';
 import { startReports } from './errors.js';
+import { mountDirect } from './views/direct.js';
 import { loadNews, lookForNewTickets } from './feedback.js';
 import { jumpToTickets } from './views/tickets.js';
 import { renderNews } from './views/news.js';
@@ -45,7 +46,8 @@ function route() {
   if (parts[0] === 'p' && parts[1] && parts[2] === 'pflegen') return { key: `care:${parts[1]}` };
   // #/p/<id>/chat/<circle>: the chat of that group (a push notice links there, 023); without the group the one picked last
   if (parts[0] === 'p' && parts[1]) return { key: parts[2] === 'chat' ? `chat:${parts[1]}` : `list:${parts[1]}`, circle: parts[2] === 'chat' ? parts[3] : null };
-  if (parts[0] === 'chats') return { key: 'chats' };
+  if (parts[0] === 'chats') return { key: 'chats', two: parts[1] === 'zwei' };
+  if (parts[0] === 'dm' && parts[1]) return { key: `dm:${parts[1]}` }; // a chat between two (031), also from a push
   if (parts[0] === 'admin') return { key: 'admin', tickets: parts[1] === 'rueckmeldungen' }; // a push about new feedback
   if (parts[0] === 'hilfe') return { key: 'help' };
   if (parts[0] === 'neuigkeiten') return { key: 'news' }; // news to everyone (026), also from a push
@@ -56,6 +58,9 @@ function route() {
   return { key: 'home' };
 }
 
+// Chats keep their field for writing at the bottom, instead of the tab bar.
+const isChat = (key) => /^(chat|dm):/.test(key || '');
+
 // Which tab of the bottom bar is lit for a screen (none for help and admin).
 function tabOf(key) {
   if (key === 'home' || key.startsWith('list:') || key.startsWith('care:')) return 'home';
@@ -65,12 +70,12 @@ function tabOf(key) {
 // New screen: its cards and tiles get a running number so they can appear one after another.
 function markEntrance(main) {
   main.classList.add('enter');
-  main.querySelectorAll('.cards > li, .tiles > *').forEach((el, i) => el.style.setProperty('--i', Math.min(i, 12)));
+  main.querySelectorAll('.cards > li, .strip > *').forEach((el, i) => el.style.setProperty('--i', Math.min(i, 12)));
 }
 
 function render(force = false) {
   if (!state.me) return;
-  const { key, circle, tickets } = route();
+  const { key, circle, tickets, two } = route();
   if (!state.loaded) {
     root.replaceChildren(topBar(), h('div', { class: 'page' }, h('p', { class: 'muted' }, t('Lädt …'))));
     return;
@@ -99,7 +104,8 @@ function render(force = false) {
     }
     ({ node: view, update } = mountChat(key.slice(5)));
   }
-  else if (key === 'chats') view = renderChats();
+  else if (key.startsWith('dm:')) ({ node: view, update } = mountDirect(key.slice(3)));
+  else if (key === 'chats') view = renderChats(two);
   else if (key === 'admin') {
     view = renderAdmin(() => render(true));
     if (tickets) { // once: the address loses it, the list of people still loading must not pull the page back down
@@ -126,7 +132,7 @@ function render(force = false) {
   }
   current = { key, update };
   if (key === 'install') root.replaceChildren(main); // nothing else to tap by mistake
-  else root.replaceChildren(topBar(), main, ...(key.startsWith('chat:') ? [] : [tabBar(tabOf(key))]));
+  else root.replaceChildren(topBar(), main, ...(isChat(key) ? [] : [tabBar(tabOf(key))]));
 }
 
 // The app speaks the person's language (persons.lang, chosen under "Darstellung"). A switch draws everything again.
@@ -137,7 +143,7 @@ function followLang() {
 
 // The chat is drawn again too; what is typed in it stays.
 function redraw() {
-  const typed = current.key?.startsWith('chat:') ? root.querySelector('main textarea')?.value : null;
+  const typed = isChat(current.key) ? root.querySelector('main textarea')?.value : null;
   render(true);
   const box = typed ? root.querySelector('main textarea') : null;
   if (box && !box.value) { box.value = typed; box.dispatchEvent(new Event('input')); }
@@ -151,7 +157,7 @@ async function enter() {
   onChange(() => { followLang(); render(); });
   addEventListener('hashchange', () => render(true));
   // Colors follow by themselves; the chat is left alone so a half-typed message is never lost.
-  addEventListener('wishlist-look', () => { if (!current.key?.startsWith('chat:')) render(true); });
+  addEventListener('wishlist-look', () => { if (!isChat(current.key)) render(true); });
   watchJoins(() => render());
   await loadAll();
   // Chosen on the screen before sign-in: from now on that is the person's language, on every device.

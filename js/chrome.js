@@ -6,6 +6,8 @@ import { langOf } from './trtext.js';
 import { t, tn, mark } from './i18n.js';
 import { celebrate } from './fx.js';
 import { logo } from './logo.js';
+import { desk } from './desk.js';
+import { moreButton } from './views/more.js';
 import { waiting } from './join.js';
 import { feedbackNews, newTickets, adminDotLabel } from './feedback.js';
 
@@ -15,7 +17,7 @@ export function topBar() {
   return h('div', { class: 'topbar' },
     h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand-star', 'aria-hidden': 'true' }, logo()), 'Wunschliste'),
     deskNav(),
-    h('nav', { class: 'top-actions' },
+    h('nav', { class: 'top-actions' }, desk.matches ? [
       state.me.is_admin ? h('a', { class: 'btn ghost small', href: '#/admin' }, t('Verwaltung'), waiting().length
         ? h('span', { class: 'badge', 'aria-label': tn(waiting().length, '{n} wartet auf Freigabe', '{n} warten auf Freigabe') }, String(waiting().length)) : null,
         h('span', { class: 'badge dot admin-dot', hidden: !newTickets() }, h('span', { class: 'visually-hidden' }, adminDotLabel()))) : null,
@@ -23,7 +25,8 @@ export function topBar() {
       h('button', { class: 'btn ghost small icon-only', type: 'button', 'aria-label': t('Darstellung'), title: t('Darstellung'),
         onClick: openLookSheet }, icon('look')),
       h('a', { class: 'btn ghost small icon-only help-link', href: '#/hilfe', 'aria-label': t('Hilfe') }, '?',
-        h('span', { class: 'badge help-news', hidden: !feedbackNews(), 'aria-label': t('Neue Antwort auf deine Rückmeldung') }, '!'))));
+        h('span', { class: 'badge help-news', hidden: !feedbackNews(), 'aria-label': t('Neue Antwort auf deine Rückmeldung') }, '!'))]
+      : moreButton())); // a phone: one button with words
 }
 
 // Wide screen only (css/desktop.css): what the bottom bar does on a phone, plus everybody's list.

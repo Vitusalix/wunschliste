@@ -15,7 +15,7 @@
 .shop-budget .grow { flex: 1; min-width: 0; }
 .shop-budget-bar.is-over > span { background: var(--danger); }
 .shop-budget-text { margin: 0; font-weight: 650; }
-.shop-budget-text.is-over { color: var(--warn-ink); }
+.shop-budget-text.is-over { color: var(--danger); }
 
 .shop-group { margin-bottom: 18px; }
 .shop-head { margin: 0 0 10px; }
@@ -30,7 +30,8 @@
 .shop-fold-arrow { width: 18px; text-align: center; color: var(--accent); }
 .shop-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; color: var(--accent); text-decoration: none; }
 .shop-to-list { list-style: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
-.shop-head-sum.is-over { color: var(--warn-ink); }
+.shop-head-sum.is-over { text-align: right; }
+.shop-head-over { display: block; font-size: 0.86rem; color: var(--danger); }
 
 .card.shop-item { padding: 4px 14px; }
 .shop-line { display: flex; align-items: center; gap: 6px; }
