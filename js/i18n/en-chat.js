@@ -41,23 +41,22 @@ export default {
   'Noch niemand da': 'Nobody here yet',
   'Sobald andere dabei sind, findest du hier ihre Chats.': 'As soon as others join, you’ll find their chats here.',
   'Chat zu {name}': 'Chat about {name}’s list',
+  // views/pushbell.js
+  'Mitteilungen': 'Notifications',
+  'Mitteilungen an': 'Notifications on',
+  'Mitteilungen einschalten': 'Turn on notifications',
   'Ist an. Du bekommst eine Mitteilung, wenn jemand in einem Chat schreibt. Was geschrieben wurde, steht nicht darin.':
     'It’s on. You get a notification when someone writes in a chat. What was written isn’t shown in it.',
-  'Bekomm eine Mitteilung aufs Handy, wenn jemand in einem Chat schreibt. Der Text der Nachricht steht nicht darin, falls jemand anderes auf dein Handy schaut.':
-    'Get a notification on your phone when someone writes in a chat. The text of the message isn’t shown in it, in case someone else looks at your phone.',
   'Mitteilungen sind für diese Seite blockiert. Erlauben kannst du sie in den Einstellungen des Browsers (Website-Einstellungen, dann Benachrichtigungen).':
     'Notifications are blocked for this page. You can allow them in your browser’s settings (site settings, then notifications).',
   'Auf dem iPhone geht das nur aus der App auf dem Home-Bildschirm: unten das Teilen-Symbol, dann „Zum Home-Bildschirm“. Danach die Wunschliste von dort öffnen und hier einschalten.':
     'On an iPhone this only works from the app on the home screen: tap the share symbol at the bottom, then ‘Add to Home Screen’. Then open Wunschliste from there and switch it on here.',
   'Dieser Browser kann keine Mitteilungen anzeigen. Am Handy klappt es mit Chrome (Android) oder Safari (iPhone).':
     'This browser can’t show notifications. On a phone it works with Chrome (Android) or Safari (iPhone).',
-  'Benachrichtigungen': 'Notifications',
-  'Einschalten': 'Switch on',
   'Benachrichtigungen sind an': 'Notifications are on',
   'Ohne Erlaubnis geht es leider nicht.': 'Sorry, it doesn’t work without permission.',
   'Ausschalten': 'Switch off',
   'Benachrichtigungen sind aus': 'Notifications are off',
-  'Prüfe …': 'Checking …',
   'Antworten oder löschen': 'Reply or delete',
   // chats between two (031): views/direct.js, views/chats.js, storeread.js, ui.js
   'Welche Chats': 'Which chats',

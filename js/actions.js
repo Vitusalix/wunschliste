@@ -134,6 +134,17 @@ export const actions = {
   leaveOr: (id) => act(sb.from('wishes').update({ or_group: null }).eq('id', id)),
   reserve: (wishId) => act(sb.from('reservations').insert({ wish_id: wishId, reserved_by: state.me.id })),
   release: (reservationId) => act(sb.from('reservations').delete().eq('id', reservationId)),
+  // Several presents at once ("Alles verschenkt?"), one after the other and one reload: wishes I reserved and ideas I got
+  // (items of js/shopping.js). Resolves with how many did not work.
+  setGivenAll: async (items, gifted) => {
+    let failed = 0;
+    for (const item of items) {
+      const { error } = await (item.kind === 'gift' ? sb.rpc('gift_gifted', { gift: item.id, gifted }) : sb.rpc('set_gifted', { wish: item.id, gifted }));
+      if (error) failed += 1;
+    }
+    await loadAll();
+    return failed;
+  },
   setGifted: (wishId, gifted) => act(sb.rpc('set_gifted', { wish: wishId, gifted })),
   // extra: { reply_to, wish_id, circle_id } (all optional). Resolves with the new message id as soon as it is saved:
   // no waiting for the translation or for loading everything again.

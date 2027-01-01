@@ -1,13 +1,11 @@
-// All chats in one place, newest first, plus the switch for push notices on this device.
-import { t, tn, mark } from '../i18n.js';
-import { h, icon, avatar, relTime, busy, toast } from '../ui.js';
+// All chats in one place, newest first, and at the top the bell for push notices on this device (pushbell.js).
+import { t, tn } from '../i18n.js';
+import { h, icon, avatar, relTime } from '../ui.js';
 import { chatSummaries, nameOf, canDirect, directUnread } from '../store.js';
-import { pushStatus, enablePush, disablePush } from '../push.js';
+import { pushBell } from './pushbell.js';
 import { snippet, messageText } from './chatparts.js';
 import { groupOf } from '../chatgroups.js';
 import { directList } from './direct.js';
-
-let lastStatus = null; // shown right away on re-render, refreshed in the background
 
 // two: the part "Zu zweit" (031, #/chats/zwei), else the chats about the lists.
 export function renderChats(two = false) {
@@ -17,19 +15,18 @@ export function renderChats(two = false) {
   const direct = canDirect();
   const head = h('header', { class: 'page-head' },
     h('a', { class: 'back', href: '#/' }, icon('back'), t('Übersicht')),
-    h('h1', null, direct ? t('Chats') : t('Alle Chats')),
+    h('div', { class: 'title-row chats-title' }, h('h1', null, direct ? t('Chats') : t('Alle Chats')), pushBell()),
     direct ? h('nav', { class: 'tabs', 'aria-label': t('Welche Chats') },
       part(!two, '#/chats', t('Über die Listen'), chats.reduce((sum, c) => sum + c.unread, 0)),
       part(two, '#/chats/zwei', t('Zu zweit'), directUnread())) : null);
   if (two && direct) return h('div', { class: 'page' }, head, directList());
   return h('div', { class: 'page' }, head,
-    h('p', { class: 'secret-note' }, icon('lock'),
-      t('Zu jeder Liste gibt es einen eigenen Chat. Die Person, der die Liste gehört, sieht ihn nie.')),
-    pushCard(),
     chats.length
       ? h('ul', { class: 'cards tray' }, chats.map(chatRow))
       : h('div', { class: 'empty' }, h('p', { class: 'empty-title' }, t('Noch niemand da')),
-        h('p', null, t('Sobald andere dabei sind, findest du hier ihre Chats.'))));
+        h('p', null, t('Sobald andere dabei sind, findest du hier ihre Chats.'))),
+    h('p', { class: 'secret-note chats-note' }, icon('lock'),
+      t('Zu jeder Liste gibt es einen eigenen Chat. Die Person, der die Liste gehört, sieht ihn nie.')));
 }
 
 function chatRow({ person, last, unread }) {
@@ -45,47 +42,4 @@ function chatRow({ person, last, unread }) {
         h('span', { class: 'muted chat-row-line' }, line)),
       unread ? h('span', { class: 'badge', title: t('neue Nachrichten') }, String(unread)) : null,
       h('span', { class: 'chev' }, '›')));
-}
-
-const TEXTS = {
-  on: mark('Ist an. Du bekommst eine Mitteilung, wenn jemand in einem Chat schreibt. Was geschrieben wurde, steht nicht darin.'),
-  off: mark('Bekomm eine Mitteilung aufs Handy, wenn jemand in einem Chat schreibt. Der Text der Nachricht steht nicht darin, falls jemand anderes auf dein Handy schaut.'),
-  denied: mark('Mitteilungen sind für diese Seite blockiert. Erlauben kannst du sie in den Einstellungen des Browsers (Website-Einstellungen, dann Benachrichtigungen).'),
-  'install-first': mark('Auf dem iPhone geht das nur aus der App auf dem Home-Bildschirm: unten das Teilen-Symbol, dann „Zum Home-Bildschirm“. Danach die Wunschliste von dort öffnen und hier einschalten.'),
-  unsupported: mark('Dieser Browser kann keine Mitteilungen anzeigen. Am Handy klappt es mit Chrome (Android) oder Safari (iPhone).'),
-};
-
-function pushCard() {
-  const text = h('p', { class: 'muted' });
-  const actions = h('div', { class: 'row' });
-  const card = h('section', { class: 'card stack push-card' }, h('h2', null, t('Benachrichtigungen')), text, actions);
-
-  const show = (status) => {
-    lastStatus = status;
-    text.textContent = TEXTS[status] ? t(TEXTS[status]) : '';
-    actions.replaceChildren();
-    if (status === 'off') {
-      const on = h('button', { class: 'btn primary', type: 'button' }, t('Einschalten'));
-      on.addEventListener('click', () => busy(on, async () => {
-        const result = await enablePush();
-        if (result === 'granted') toast(t('Benachrichtigungen sind an'));
-        else toast(t('Ohne Erlaubnis geht es leider nicht.'), 'error');
-        show(await pushStatus());
-      }));
-      actions.append(on);
-    } else if (status === 'on') {
-      const off = h('button', { class: 'btn ghost small', type: 'button' }, t('Ausschalten'));
-      off.addEventListener('click', () => busy(off, async () => {
-        await disablePush();
-        toast(t('Benachrichtigungen sind aus'));
-        show(await pushStatus());
-      }));
-      actions.append(off);
-    }
-  };
-
-  if (lastStatus) show(lastStatus);
-  else text.textContent = t('Prüfe …');
-  pushStatus().then(show).catch(() => show('unsupported'));
-  return card;
 }

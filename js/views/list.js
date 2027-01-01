@@ -8,7 +8,7 @@ import { openGallery } from '../gallery.js';
 import { chatAbout, focusPendingWish } from '../nav.js';
 import { celebrate } from '../fx.js';
 import { shownPrice } from '../price.js';
-import { wishSection, isSlim, slimRow, wishNo, detailTitle } from '../listbar.js';
+import { wishSection, showAllWishes, isSlim, slimRow, wishNo, detailTitle } from '../listbar.js';
 import { arrange, tally, groupState } from '../orview.js';
 import { snippet, messageText } from './chatparts.js';
 import { ideasSection } from './ideas.js';
@@ -24,21 +24,21 @@ export function renderList(ownerId) {
   const deletedMine = all.filter((w) => w.deleted_at && !w.gifted_at && reservationOf(w.id)?.reserved_by === state.me.id);
   const gifted = all.filter((w) => w.gifted_at);
   const { taken, total } = tally(arrange(open), (w) => Boolean(reservationOf(w.id))); // an or-group counts once
-  focusPendingWish();
+  if (focusPendingWish()) showAllWishes(ownerId);
 
   return h('div', { class: `page desk-list ${toneOf(owner.display_name)}` },
     listHeader(owner, 'wishes'),
     careLine(owner),
     h('p', { class: 'secret-note' }, icon('lock'),
       t('{name} sieht nicht, was hier besorgt wird, und auch nicht den Chat.', { name: owner.display_name })),
-    open.length ? h('div', { class: 'summary' },
+    total === 1 ? h('div', { class: 'summary' }, // with more the numbers are in the filter
       h('span', null, tn(total, '{taken} von {total} Wunsch schon vergeben', '{taken} von {total} Wünschen schon vergeben', { taken, total })),
       h('span', { class: 'progress', 'aria-hidden': 'true' },
         h('span', { style: `--p:${Math.round((taken / total) * 100)}%` }))) : null,
     deletedMine.length ? h('ul', { class: 'cards' }, deletedMine.map((w) => deletedCard(w, owner))) : null,
     open.length
-      ? wishSection(open, (list) => list.map((w, i) => giverWishCard(w, i + 1)),
-        { key: ownerId, detail: giverDetail, groupHead: giverGroupHead })
+      ? wishSection(open, (list, no) => list.map((w) => giverWishCard(w, no(w))),
+        { key: ownerId, detail: giverDetail, groupHead: giverGroupHead, filter: { who: (w) => reservationOf(w.id)?.reserved_by, me: state.me.id } })
       : h('div', { class: 'empty' },
         h('p', { class: 'empty-title' }, t('{name} hat noch keine Wünsche eingetragen.', { name: owner.display_name })),
         h('p', null, t('Ihr könnt im Chat schon mal Ideen sammeln.'))),

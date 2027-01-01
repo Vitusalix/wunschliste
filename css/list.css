@@ -3,6 +3,18 @@
 .cards + .wish-section { margin-top: 12px; }
 .drafts:empty + .wish-section { margin-top: 0; }
 
+/* "Alle | Frei | Von mir" on somebody else's list (js/listfilter.js) */
+.list-filter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 10px; border: 1px solid var(--frame); }
+.list-filter[hidden], .filter-rest[hidden] { display: none; }
+.list-filter button {
+  min-height: 46px; padding: 4px 6px; border: 0; background: transparent; color: var(--ink); font: 600 1rem/1.2 var(--font-body); cursor: pointer;
+}
+.list-filter button[aria-pressed="true"] { background: var(--accent-fill); color: var(--accent-ink); }
+.list-filter button:focus-visible { outline-offset: -3px; }
+.list-filter-count { font-variant-numeric: tabular-nums; }
+.is-slim .list-filter { margin-bottom: 6px; }
+.filter-rest { margin: 14px 0 0; text-align: center; font-size: 0.92rem; color: var(--muted); }
+
 .list-bar { display: flex; gap: 8px; align-items: center; margin: 0 0 10px; }
 .list-bar[hidden] { display: none; }
 .sort-box { position: relative; flex: 1; min-width: 0; }
@@ -102,7 +114,6 @@
 .add-idea { width: 100%; justify-content: center; }
 
 /* Shared costs on a card and the page "Was zahle ich an wen" (js/views/pot.js, js/views/money.js) */
-.tiles > .tile-wide { grid-column: 1 / -1; }
 .pot { display: flex; flex-direction: column; gap: 6px; }
 .pot-line { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-size: 0.92rem; }
 .pot-line .icon { flex: none; margin-top: 2px; color: var(--gold); }

@@ -54,6 +54,7 @@ export function screen() {
 }
 export const hasOffer = () => Boolean(offer);
 export const isStandalone = () => standalone;
+export const installDone = () => choice() === 'done';
 export const secondsWaited = () => waited;
 export const onInstallChange = (fn) => { redraw = fn; };
 

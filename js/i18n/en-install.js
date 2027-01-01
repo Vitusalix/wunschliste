@@ -49,7 +49,7 @@ export default {
 
   // views/install.js
   'Später': 'Later',
-  'Du findest das jederzeit in der Hilfe: oben rechts auf ? tippen.': 'You can find this any time in Help: tap ? at the top right.',
+  'Du findest das jederzeit in der Hilfe, oben rechts unter „Mehr“.': 'You can find this any time in Help, at the top right under ‘More’.',
   'Link kopieren': 'Copy link',
   'Link ist kopiert ✓': 'Link copied ✓',
   'Du bist angemeldet. Hol dir die Wunschliste jetzt als App auf deinen Computer.': 'You are signed in. Get Wunschliste as an app on your computer now.',
@@ -81,7 +81,7 @@ export default {
   'Fertig!': 'Done!',
   'Ab jetzt tippst du immer auf dieses Zeichen:': 'From now on, always tap this icon:',
   'Es liegt auf deinem Startbildschirm. Siehst du es nicht, warte eine Minute. Oder wische auf dem Startbildschirm nach oben: Dort stehen alle deine Apps.': 'It is on your home screen. If you can’t see it, wait a minute. Or swipe up on the home screen: all your apps are there.',
-  'Beim ersten Öffnen fragt die Wunschliste einmal nach deinem Link. Du findest ihn hier im Browser in der Hilfe (oben rechts auf ? tippen). Kopiere ihn und füge ihn dort in das Feld „Dein Link oder Code“ ein.': 'The first time you open it, Wunschliste asks for your link once. You can find it here in the browser, in Help (tap ? at the top right). Copy it and paste it into the ‘Your link or code’ field there.',
+  'Beim ersten Öffnen fragt die Wunschliste einmal nach deinem Link. Du findest ihn hier im Browser in der Hilfe (oben rechts unter „Mehr“). Kopiere ihn und füge ihn dort in das Feld „Dein Link oder Code“ ein.': 'The first time you open it, Wunschliste asks for your link once. You can find it here in the browser, in Help (at the top right under ‘More’). Copy it and paste it into the ‘Your link or code’ field there.',
   'Beim ersten Öffnen fragt die Wunschliste einmal nach deinem Link. Kopiere dafür die Nachricht, in der er steht, und füge sie dort in das Feld „Dein Link oder Code“ ein.': 'The first time you open it, Wunschliste asks for your link once. Copy the message that contains it and paste it into the ‘Your link or code’ field there.',
   'Weiter zur Wunschliste': 'Continue to Wunschliste',
   'Ich sehe das Zeichen nicht': 'I can’t see the icon',

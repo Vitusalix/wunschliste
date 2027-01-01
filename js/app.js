@@ -70,7 +70,7 @@ function tabOf(key) {
 // New screen: its cards and tiles get a running number so they can appear one after another.
 function markEntrance(main) {
   main.classList.add('enter');
-  main.querySelectorAll('.cards > li, .tiles > *').forEach((el, i) => el.style.setProperty('--i', Math.min(i, 12)));
+  main.querySelectorAll('.cards > li, .strip > *').forEach((el, i) => el.style.setProperty('--i', Math.min(i, 12)));
 }
 
 function render(force = false) {
