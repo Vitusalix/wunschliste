@@ -76,7 +76,7 @@ begin
   perform private.test_check(private.test_do(format('insert into storage.objects (bucket_id, name) values (%L, %L)',
     'wish-images', cF || '/' || pA || '/' || pB || '/x.jpg')) like '!%', 'a picture lands in a chat folder of another bucket');
   reset role;
-  select count(*) into n from private.report_quota q where q.kind = 'audio';
+  select count(*) into n from private.report_quota q where q.kind = 'audio' and q.user_id = any (array[uA, uB, uC, uH, uX]);
   perform private.test_check(n = 0, 'a picture counted as a recording: ' || n);
   set local role authenticated;
   perform private.test_as(uB);
@@ -98,7 +98,9 @@ begin
   perform private.test_do(format('insert into storage.objects (bucket_id, name) values (%L, %L), (%L, %L)',
     'chat-audio', f2, 'chat-audio', f3));
   reset role;
-  select count(*) into n from storage.objects o where o.bucket_id = 'chat-audio';
+  -- only the files of this test: real recordings may lie in the same bucket
+  select count(*) into n from storage.objects o where o.bucket_id = 'chat-audio'
+    and o.name like any (array[cF || '/%', cG || '/%', pB || '/%']);
   perform private.test_check(n = 3, 'three recordings stored: ' || n);
   update private.report_quota q set used = 30 where q.kind = 'audio' and q.user_id = uB;
   set local role authenticated;
@@ -174,8 +176,8 @@ begin
   reset role;
 
   -- ---------- leftovers for the daily clean-up ----------
-  update storage.objects o set created_at = now() - interval '2 days' where o.bucket_id = 'chat-audio';
-  select string_agg(x, ',' order by x) into s1 from public.chat_audio_orphans() x;
+  update storage.objects o set created_at = now() - interval '2 days' where o.bucket_id = 'chat-audio' and o.name like cF || '/%';
+  select string_agg(x, ',' order by x) into s1 from public.chat_audio_orphans() x where x like cF || '/%';
   perform private.test_check(s1 = f1 || ',' || f3, 'leftovers are the deleted message''s and the unsent file: ' || coalesce(s1, '-'));
   update storage.objects o set created_at = now() where o.name = f3;
   select count(*) into n from public.chat_audio_orphans() x where x = f3;
